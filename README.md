@@ -95,6 +95,14 @@ GitHub Actions ejecuta `npm test` en `backend` (compilación TypeScript y prueba
 - **Documentación.** CU-13 registra una referencia al documento y CU-16 registra la decisión. Los criterios definitivos de aprobación y subsanación quedan sujetos a la definición del equipo.
 - **Integración.** La suite de CI comprueba compilación y pruebas unitarias. Las operaciones con datos requieren un entorno PostgreSQL con el esquema y las migraciones anteriores.
 
+## Próximos cambios para la entrega final
+
+Seguimiento del 4 de diciembre de 2026 a cargo de [Keith Melani Calle Rivera (@Keith017385)](https://github.com/Keith017385).
+
+- Integrar la cancelación de reservas con anticipo declarado y sin acreditar junto con la migración `15_cancelacion_con_anticipo_declarado.sql`. Ambos cambios se verificaron en una copia local.
+- Repetir las pruebas en la rama de integración. Comprobar que la declaración salga de la bandeja de Administración, que la acreditación tardía devuelva HTTP 409 y que un movimiento bancario incierto siga sujeto a conciliación.
+- Verificar los recorridos de cancelación, desembolsos y pago final desde Angular. Adjuntar evidencia y vincular cada cambio con su commit o pull request.
+
 ## Arquitectura
 
 **¿Por qué aparecen `src` y `dist` y cómo se comparte PostgreSQL?** Consulta [Estructura sencilla para la defensa](docs/ESTRUCTURA_SENCILLA.md).

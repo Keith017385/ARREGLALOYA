@@ -67,7 +67,7 @@
               (click)="seleccionarTrabajador(solicitud.id, trabajador.id)">Seleccionar trabajador</button>
     </article>
   </section>
-  <button class="btn btn-outline" type="button" (click)="consultarOfertas(solicitud.id)" [disabled]="decidiendo">Consultar ofertas</button>
+  <button class="btn btn-outline" type="button" (click)="consultarOfertas(solicitud.id)" [disabled]="decidiendo || guardandoReserva || cargandoReserva">Consultar ofertas</button>
   <section *ngIf="solicitudElegida === solicitud.id">
     <p *ngIf="cargandoOfertas" role="status">Cargando ofertas…</p>
     <p *ngIf="errorOfertas" role="alert">{{ errorOfertas }}</p>
@@ -79,18 +79,23 @@
         <p>{{ oferta.precio }} BOB · Vigente hasta {{ oferta.venceEn | date:'short' }}</p>
         <p *ngIf="oferta.decision">Cotización {{ oferta.decision }}.</p>
         <button *ngIf="oferta.decision === 'aceptada'" class="btn btn-outline" type="button"
-                (click)="consultarReserva(oferta.cotizacionId)" [disabled]="guardandoReserva">Ver reserva y anticipo</button>
-        <section *ngIf="cotizacionReserva === oferta.cotizacionId">
+                (click)="consultarReserva(oferta.cotizacionId)" [disabled]="guardandoReserva || cargandoReserva">Ver reserva y anticipo</button>
+        <section *ngIf="cotizacionReserva === oferta.cotizacionId" aria-label="Resumen de reserva">
+          <p *ngIf="cargandoReserva" role="status">Cargando el resumen…</p>
+          <p *ngIf="guardandoReserva" role="status">Registrando la reserva…</p>
           <p *ngIf="errorReserva" role="alert">{{ errorReserva }}</p>
           <ng-container *ngIf="reservaInicial">
-            <p>Precio {{ reservaInicial.precio }} BOB · Anticipo {{ reservaInicial.anticipo }} BOB · Comisión {{ reservaInicial.comision }} BOB</p>
-            <p *ngIf="reservaInicial.reservaId">Reserva #{{ reservaInicial.reservaId }} · {{ reservaInicial.estado }}</p>
-            <p *ngIf="reservaInicial.estado === 'pendiente_anticipo'">La confirmación depende de la acreditación del anticipo.</p>
+            <p>Precio acordado: {{ reservaInicial.precio }} BOB · Anticipo: {{ reservaInicial.anticipo }} BOB · Comisión incluida en el anticipo: {{ reservaInicial.comision }} BOB</p>
+            <p *ngIf="reservaInicial.reservaId" role="status">Reserva #{{ reservaInicial.reservaId }} · {{ etiquetaEstadoReserva(reservaInicial.estado) }}</p>
+            <p *ngIf="reservaInicial.estado === 'pendiente_anticipo'">La reserva aún no está confirmada. Debe acreditarse el anticipo para confirmarla.</p>
+            <a *ngIf="reservaInicial.reservaId && (reservaInicial.estado === 'pendiente_anticipo' || reservaInicial.estado === 'reservada')"
+               class="btn btn-outline" [href]="'?cancelarReserva=' + reservaInicial.reservaId">Revisar opciones de cancelación</a>
+            <p *ngIf="!reservaInicial.reservaId">Elige cuándo quieres recibir al trabajador. Registrar la reserva no realiza un cobro.</p>
             <form *ngIf="!reservaInicial.reservaId" (ngSubmit)="crearReserva(inicioReserva)">
-              <label>Inicio programado
-                <input type="datetime-local" name="inicio" [(ngModel)]="inicioReserva" required>
+              <label>Fecha y hora de la visita
+                <input type="datetime-local" name="inicio" [(ngModel)]="inicioReserva" required [disabled]="guardandoReserva">
               </label>
-              <button type="submit" class="btn" [disabled]="guardandoReserva || !inicioReserva">Registrar reserva pendiente</button>
+              <button type="submit" class="btn" [disabled]="guardandoReserva || !inicioReserva">{{ guardandoReserva ? 'Registrando…' : 'Registrar reserva' }}</button>
             </form>
           </ng-container>
         </section>

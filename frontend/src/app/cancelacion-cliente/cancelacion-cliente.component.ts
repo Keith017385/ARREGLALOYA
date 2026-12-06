@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
+import { mensajeCancelacion } from '../reservas/estado-reserva';
 import {
   CancelacionClienteApiService,
   CancelacionConfirmada,
@@ -12,13 +13,13 @@ import {
   selector: 'app-cancelacion-cliente',
   template: `
     <section aria-labelledby="cancelacion-titulo">
-      <h2 id="cancelacion-titulo">Cancelar reserva</h2>
-      <p *ngIf="cargando" role="status">Consultando el importe…</p>
+      <h2 id="cancelacion-titulo">Cancelar reserva #{{ reservaId }}</h2>
+      <p *ngIf="cargando" role="status">Cargando el resumen de tu cancelación…</p>
       <p *ngIf="error" role="alert">{{ error }}</p>
 
-      <button *ngIf="error && !vista && !confirmada && !cargando && !guardando"
+      <button *ngIf="error && !confirmada && !cargando && !guardando"
         class="btn btn-outline" type="button" (click)="cargar()">
-        Actualizar vista previa
+        Volver a consultar la reserva
       </button>
 
       <ng-container *ngIf="vista as datos">
@@ -27,7 +28,7 @@ import {
         <dl>
           <dt>Fondo no desembolsado</dt>
           <dd>{{ datos.fondoCentavos / 100 | currency:'BOB':'Bs ' }}</dd>
-          <dt>Reembolso al cliente</dt>
+          <dt>Reembolso estimado</dt>
           <dd>{{ datos.reembolsoCentavos / 100 | currency:'BOB':'Bs ' }}</dd>
           <dt>Compensación al trabajador</dt>
           <dd>{{ datos.compensacionTrabajadorCentavos / 100 | currency:'BOB':'Bs ' }}</dd>
@@ -37,20 +38,31 @@ import {
           <dd>{{ datos.comisionCentavos / 100 | currency:'BOB':'Bs ' }}</dd>
         </dl>
 
-        <form (ngSubmit)="confirmar()">
+        <p *ngIf="datos.reembolsoCentavos > 0">Si confirmas, el reembolso quedará pendiente de gestión. No se hará una transferencia en este paso.</p>
+        <form *ngIf="!revisando" (ngSubmit)="revisar()">
           <label for="motivo-cancelacion">Motivo de la cancelación</label>
           <textarea id="motivo-cancelacion" name="motivo" rows="3"
             required [(ngModel)]="motivo" [disabled]="guardando"></textarea>
           <button class="btn" type="submit" [disabled]="guardando || !motivo.trim()">
-            {{ guardando ? 'Confirmando…' : 'Confirmar cancelación' }}
+            Revisar cancelación
           </button>
         </form>
+        <div *ngIf="revisando" class="paso-confirmacion" aria-label="Confirmar la cancelación">
+          <p role="status"><strong>¿Confirmas la cancelación?</strong> Esta acción no se puede deshacer desde esta pantalla.</p>
+          <p><strong>Motivo:</strong> {{ motivo.trim() }}</p>
+          <div class="acciones-cancelacion">
+            <button class="btn btn-outline" type="button" [disabled]="guardando" (click)="revisando = false">Volver sin cancelar</button>
+            <button class="btn" type="button" [disabled]="guardando" (click)="confirmar()">
+              {{ guardando ? 'Registrando…' : 'Sí, cancelar reserva' }}
+            </button>
+          </div>
+        </div>
       </ng-container>
 
       <div *ngIf="confirmada as resultado" role="status">
         <p>Reserva cancelada. Registro #{{ resultado.cancelacionId }}.</p>
         <p *ngIf="resultado.solicitudFinancieraId">
-          Solicitud financiera #{{ resultado.solicitudFinancieraId }} pendiente de aprobación.
+          Solicitud financiera #{{ resultado.solicitudFinancieraId }} pendiente de aprobación. Si corresponde un reembolso, aún no fue transferido.
         </p>
       </div>
     </section>
@@ -59,7 +71,9 @@ import {
     dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem 1rem; max-width: 34rem; }
     dd { margin: 0; text-align: right; }
     form { display: grid; gap: 0.75rem; max-width: 34rem; }
-    textarea { font: inherit; padding: 0.65rem; resize: vertical; }
+    .paso-confirmacion { max-width: 34rem; padding: 1rem; background: #f6f5fb; border-radius: 0.5rem; overflow-wrap: anywhere; }
+    .acciones-cancelacion { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    textarea { box-sizing: border-box; width: 100%; font: inherit; padding: 0.65rem; resize: vertical; }
     button { justify-self: start; }
   `],
 })
@@ -72,6 +86,7 @@ export class CancelacionClienteComponent implements OnChanges, OnDestroy {
   error = '';
   cargando = false;
   guardando = false;
+  revisando = false;
   private peticiones = new Subscription();
 
   constructor(private readonly api: CancelacionClienteApiService) {}
@@ -81,6 +96,9 @@ export class CancelacionClienteComponent implements OnChanges, OnDestroy {
     this.peticiones = new Subscription();
     this.confirmada = null;
     this.motivo = '';
+    this.revisando = false;
+    this.vista = null;
+    this.error = '';
     this.cargar();
   }
 
@@ -94,6 +112,7 @@ export class CancelacionClienteComponent implements OnChanges, OnDestroy {
     }
 
     this.vista = null;
+    this.revisando = false;
     this.error = '';
     this.cargando = true;
     this.peticiones.add(this.api.consultar(this.reservaId)
@@ -104,10 +123,16 @@ export class CancelacionClienteComponent implements OnChanges, OnDestroy {
       ));
   }
 
+  revisar(): void {
+    if (!this.vista || !this.motivo.trim() || this.guardando) return;
+    this.error = '';
+    this.revisando = true;
+  }
+
   confirmar(): void {
     const vista = this.vista;
     const motivo = this.motivo.trim();
-    if (!vista || !motivo || this.guardando) {
+    if (!this.revisando || !vista || !motivo || this.guardando) {
       return;
     }
 
@@ -118,9 +143,11 @@ export class CancelacionClienteComponent implements OnChanges, OnDestroy {
       .subscribe(
         (resultado) => {
           this.vista = null;
+          this.revisando = false;
           this.confirmada = resultado;
         },
         (error: HttpErrorResponse) => {
+          this.revisando = false;
           if (error.status !== 400) {
             this.vista = null;
           }
@@ -130,18 +157,6 @@ export class CancelacionClienteComponent implements OnChanges, OnDestroy {
   }
 
   private mostrarError(error: HttpErrorResponse): void {
-    if (error.status === 401) {
-      this.error = 'Inicia sesión para gestionar la cancelación.';
-      return;
-    }
-    if (error.status === 404) {
-      this.error = 'No se encontró la reserva.';
-      return;
-    }
-
-    const detalle = error.error && error.error.message;
-    this.error = (error.status === 400 || error.status === 409) && typeof detalle === 'string'
-      ? detalle
-      : 'No se pudo completar la operación. Consulta el estado de la reserva antes de intentar de nuevo.';
+    this.error = mensajeCancelacion(error.status, error.error && error.error.message);
   }
 }

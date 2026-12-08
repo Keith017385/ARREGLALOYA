@@ -1,7 +1,8 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CatalogoService } from '../catalogo/catalogo.service';
 import { Categoria } from '../catalogo/categoria';
+import { etiquetaEstadoReserva } from '../reservas/estado-reserva';
 
 interface Servicio {
   categoriaId: string;
@@ -57,6 +58,10 @@ interface EventoSolicitud {
 })
 export class SolicitudesComponent implements OnInit {
   @Input() categoriaInicial = '';
+  @Input() trabajadorInicialId = '';
+  @Input() trabajadorInicialNombre = '';
+  @Input() zonaInicial = '';
+  @Output() solicitudCreada = new EventEmitter<void>();
   categorias: Categoria[] = [];
   zonas: Array<{ id: string; nombre: string }> = [];
   solicitudes: Solicitud[] = [];
@@ -80,6 +85,8 @@ export class SolicitudesComponent implements OnInit {
   reservaInicial: ReservaInicial | null = null;
   inicioReserva = '';
   guardandoReserva = false;
+  cargandoReserva = false;
+  readonly etiquetaEstadoReserva = etiquetaEstadoReserva;
   errorReserva = '';
   descripcion = '';
   ubicacion = '';
@@ -94,9 +101,16 @@ export class SolicitudesComponent implements OnInit {
 
   ngOnInit(): void {
     this.servicios = [{ categoriaId: this.categoriaInicial, descripcion: '' }];
+    this.zonaId = this.zonaInicial;
     this.catalogo.buscar('').subscribe(datos => this.categorias = datos, error => this.mostrarError(error));
     this.http.get<Array<{ id: string; nombre: string }>>('/api/solicitudes/zonas')
-      .subscribe(datos => this.zonas = datos, error => this.mostrarError(error));
+      .subscribe(
+        datos => {
+          this.zonas = datos;
+          if (this.zonaId && !this.zonas.some(zona => zona.id === this.zonaId)) this.zonaId = '';
+        },
+        error => this.mostrarError(error)
+      );
     this.cargar();
   }
 
@@ -107,18 +121,37 @@ export class SolicitudesComponent implements OnInit {
   publicar(): void {
     this.enviando = true;
     this.error = '';
+    this.errorSeleccion = '';
     this.confirmacion = '';
     const { descripcion, ubicacion, zonaId, urgente, servicios } = this;
+    const trabajadorId = this.trabajadorInicialId;
+    const trabajadorNombre = this.trabajadorInicialNombre;
+    const zonaPreseleccionada = this.zonaInicial;
     this.http.post<{ id: string }>('/api/solicitudes', { descripcion, ubicacion, zonaId, urgente, servicios }).subscribe(
       ({ id }) => {
         this.enviando = false;
+        this.solicitudCreada.emit();
         this.descripcion = '';
         this.ubicacion = '';
-        this.zonaId = '';
+        this.zonaId = zonaPreseleccionada;
         this.urgente = false;
         this.servicios = [{ categoriaId: this.categoriaInicial, descripcion: '' }];
         this.confirmacion = 'Solicitud #' + id + ' publicada.';
         this.cargar();
+
+        if (!trabajadorId) return;
+        this.guardandoSeleccion = true;
+        this.http.post('/api/solicitudes/' + id + '/seleccion', { trabajadorId }).subscribe(
+          () => {
+            this.guardandoSeleccion = false;
+            this.confirmacion = 'Solicitud #' + id + ' publicada y vinculada a ' + trabajadorNombre + '.';
+          },
+          error => {
+            this.guardandoSeleccion = false;
+            this.errorSeleccion = error.error && error.error.message
+              || 'La solicitud se publicó, pero el trabajador ya no está disponible. Puedes buscar otro desde Mis solicitudes.';
+          }
+        );
       },
       error => {
         this.enviando = false;
@@ -131,6 +164,8 @@ export class SolicitudesComponent implements OnInit {
     this.solicitudElegida = solicitudId;
     this.cotizacionReserva = '';
     this.reservaInicial = null;
+    this.cargandoReserva = false;
+    this.inicioReserva = '';
     this.ofertas = [];
     this.errorOfertas = '';
     this.cargandoOfertas = true;
@@ -166,19 +201,34 @@ export class SolicitudesComponent implements OnInit {
   }
 
   consultarReserva(cotizacionId: string): void {
+    if (!cotizacionId || this.guardandoReserva || this.cargandoReserva) return;
+    if (this.cotizacionReserva !== cotizacionId) this.inicioReserva = '';
     this.cotizacionReserva = cotizacionId;
     this.reservaInicial = null;
     this.errorReserva = '';
+    this.cargandoReserva = true;
     this.http.get<ReservaInicial>('/api/solicitudes/cotizaciones/' + cotizacionId + '/reserva').subscribe(
-      resumen => { if (this.cotizacionReserva === cotizacionId) this.reservaInicial = resumen; },
-      error => { if (this.cotizacionReserva === cotizacionId) this.errorReserva = error.error && error.error.message || 'No se pudo consultar la reserva.'; },
+      resumen => {
+        if (this.cotizacionReserva !== cotizacionId) return;
+        this.reservaInicial = resumen;
+        this.cargandoReserva = false;
+      },
+      (error: HttpErrorResponse) => {
+        if (this.cotizacionReserva !== cotizacionId) return;
+        this.cargandoReserva = false;
+        this.errorReserva = error.status === 401
+          ? 'Vuelve a iniciar sesión para consultar la reserva.'
+          : 'No pudimos cargar la reserva. Pulsa «Ver reserva y anticipo» para intentarlo de nuevo.';
+      },
     );
   }
 
   crearReserva(formulario: string): void {
+    if (this.guardandoReserva || this.cargandoReserva ||
+        !this.cotizacionReserva || !this.reservaInicial || this.reservaInicial.reservaId) return;
     const inicio = new Date(formulario);
-    if (!Number.isFinite(inicio.getTime())) {
-      this.errorReserva = 'Selecciona una fecha y hora válidas.';
+    if (!Number.isFinite(inicio.getTime()) || inicio.getTime() <= Date.now()) {
+      this.errorReserva = 'Elige una fecha y hora futuras para la visita.';
       return;
     }
     this.guardandoReserva = true;
@@ -189,9 +239,19 @@ export class SolicitudesComponent implements OnInit {
         this.guardandoReserva = false;
         if (this.cotizacionReserva === id) this.reservaInicial = resumen;
       },
-      error => {
+      (error: HttpErrorResponse) => {
         this.guardandoReserva = false;
-        this.errorReserva = error.error && error.error.message || 'No se pudo registrar la reserva.';
+        if (this.cotizacionReserva !== id) return;
+        if (error.status === 400 || error.status === 422) {
+          const detalle = error.error && error.error.message;
+          this.errorReserva = typeof detalle === 'string' ? detalle : 'Revisa la fecha y hora de la visita.';
+        } else {
+          // No permitir otro POST con un resumen que podría estar desactualizado.
+          this.reservaInicial = null;
+          this.errorReserva = error.status === 401
+            ? 'Vuelve a iniciar sesión y consulta la reserva antes de continuar.'
+            : 'No pudimos confirmar el registro. Pulsa «Ver reserva y anticipo» para comprobar su estado antes de intentarlo otra vez.';
+        }
       },
     );
   }

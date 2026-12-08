@@ -291,6 +291,18 @@ export class AppComponent implements OnInit, OnDestroy {
     this.tipoOperacion = operacion;
   }
 
+  volverDeOperacion(): void {
+    const eraTrabajador = this.tipoOperacion === 'cancelacion-trabajador';
+    const eraCancelacion = eraTrabajador || this.tipoOperacion === 'cancelacion';
+    this.tipoOperacion = '';
+    if (eraCancelacion) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete(eraTrabajador ? 'cancelarServicio' : 'cancelarReserva');
+      window.history.replaceState(null, '', url.toString());
+    }
+    if (eraTrabajador) this.navegar('solicitudes-trabajador');
+  }
+
   ngOnDestroy() { if (this.consulta) { this.consulta.unsubscribe(); } }
   cargar() {
     if (this.consulta) { this.consulta.unsubscribe(); }

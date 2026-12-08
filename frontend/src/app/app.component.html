@@ -305,7 +305,7 @@
     </div>
   </section>
   <section class="page-shell editorial-page" *ngIf="vista === 'solicitud'">
-    <h1>Mis solicitudes</h1>
+    <h1>{{ tipoOperacion === 'cancelacion-trabajador' ? 'Mis servicios' : 'Mis solicitudes' }}</h1>
     <app-solicitudes *ngIf="cuenta && !tipoOperacion" [categoriaInicial]="categoriaSeleccionada"></app-solicitudes>
     <div class="empty-state" *ngIf="!cuenta">
       <h2>Inicia sesión para ver tus solicitudes</h2>
@@ -328,7 +328,9 @@
         <p *ngIf="demoMensaje" role="status">{{ demoMensaje }}</p>
       </article>
     </details>
-    <button *ngIf="tipoOperacion" class="btn btn-outline" type="button" (click)="tipoOperacion=''">Volver a mis solicitudes</button>
+    <button *ngIf="tipoOperacion" class="btn btn-outline" type="button" (click)="volverDeOperacion()">
+      {{ tipoOperacion === 'cancelacion-trabajador' ? 'Volver a mis servicios' : 'Volver a mis solicitudes' }}
+    </button>
     <app-modificacion-precio-conectada *ngIf="tipoOperacion === 'modificacion'" [reservaId]="reservaIdOperacion"></app-modificacion-precio-conectada>
     <app-finalizacion-servicio *ngIf="tipoOperacion === 'finalizacion'" [reservaId]="reservaIdOperacion" [rol]="rolFinalizacion"></app-finalizacion-servicio>
     <app-pago-final-reserva *ngIf="tipoOperacion === 'pago'" [reservaId]="reservaIdOperacion"></app-pago-final-reserva>

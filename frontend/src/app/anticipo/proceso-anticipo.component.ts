@@ -1,5 +1,7 @@
-import { HttpClient } from '@angular/common/http';
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { Component, ElementRef, Input, OnChanges, OnDestroy, SimpleChanges, ViewChild } from '@angular/core';
+import { Subscription } from 'rxjs';
+import { etiquetaEstadoReserva } from '../reservas/estado-reserva';
 
 interface InstruccionesPago {
   configurado: boolean;
@@ -28,53 +30,64 @@ interface ProcesoAnticipo {
 @Component({
   selector: 'app-proceso-anticipo',
   template: `
-    <section class="advance-card" *ngIf="proceso || cargando || error" aria-labelledby="advance-title">
+    <section class="advance-card" *ngIf="proceso || cargando || error" [attr.aria-labelledby]="'advance-title-' + reservaId">
       <div class="advance-heading">
         <div>
           <span class="eyebrow">SEGUIMIENTO DE RESERVA #{{ reservaId }}</span>
-          <h3 id="advance-title">Proceso de tu servicio</h3>
+          <h3 [id]="'advance-title-' + reservaId">Reserva y anticipo</h3>
         </div>
-        <button type="button" class="btn btn-outline" (click)="cargar()" [disabled]="cargando || enviando">Actualizar</button>
+        <button *ngIf="!requiereConsulta" type="button" class="btn btn-outline"
+          (click)="cargar()" [disabled]="cargando || enviando">Actualizar estado</button>
       </div>
 
       <p *ngIf="cargando" role="status">Consultando el estado del anticipo…</p>
       <p *ngIf="error" class="feedback error" role="alert">{{ error }}</p>
+      <div *ngIf="requiereConsulta" class="feedback warning">
+        <p>No vuelvas a transferir. Consulta si se registró la declaración antes de intentar enviarla otra vez.</p>
+        <button #comprobarEnvio type="button" class="btn" (click)="cargar()" [disabled]="cargando || enviando">
+          Comprobar si se registró
+        </button>
+      </div>
       <ng-container *ngIf="proceso">
-        <ol class="steps" aria-label="Etapas de la reserva">
-          <li class="done"><span>1</span><div><strong>Cotización aceptada</strong><small>El trabajador y el precio quedaron acordados.</small></div></li>
-          <li [class.done]="proceso.pagoAcreditado"
-              [class.current]="!proceso.pagoAcreditado && proceso.estadoReserva === 'pendiente_anticipo'">
-            <span>2</span><div><strong>Anticipo · Bs {{ proceso.importe }}</strong><small>{{ textoEstadoAnticipo() }}</small></div>
-          </li>
-          <li [class.done]="pagoAcreditadoYReservaActiva()"
-              [class.current]="pagoAcreditadoYReservaActiva() && proceso.estadoReserva !== 'finalizada'">
-            <span>3</span><div><strong>Reserva confirmada</strong><small>El trabajador puede coordinar el inicio.</small></div>
-          </li>
-          <li [class.done]="proceso.estadoReserva === 'finalizada'"><span>4</span><div><strong>Servicio terminado</strong><small>Luego podrás revisar el pago final y calificar.</small></div></li>
-        </ol>
-
-        <div class="payment-status" [class.pending]="proceso.estadoReserva === 'pendiente_anticipo'"
+        <div #estadoPago tabindex="-1" class="payment-status" [class.pending]="proceso.estadoReserva === 'pendiente_anticipo'"
              [class.success]="proceso.pagoAcreditado">
           <strong>{{ tituloEstadoAnticipo() }}</strong>
-          <p *ngIf="proceso.declaracion?.estado === 'pendiente'">
+          <p class="advance-next" *ngIf="siguientePaso()">{{ siguientePaso() }}</p>
+          <p *ngIf="proceso.estadoReserva === 'pendiente_anticipo' && proceso.declaracion?.estado === 'pendiente'">
             Reportaste el pago el {{ proceso.declaracion?.solicitadaEn | date:'dd/MM/yyyy HH:mm':'-0400' }}.
-            Administración verificará la transferencia antes de confirmar la reserva.
+            La reserva todavía no está confirmada.
           </p>
-          <p *ngIf="proceso.declaracion?.estado === 'rechazada'">
+          <p *ngIf="proceso.estadoReserva === 'pendiente_anticipo' && proceso.declaracion?.estado === 'rechazada'">
             {{ proceso.declaracion?.motivoRevision || 'La transferencia no pudo verificarse.' }}
             Revisa los datos y vuelve a reportar el pago.
           </p>
           <p *ngIf="proceso.pagoAcreditado">
-            El anticipo fue conciliado. Estado actual de la reserva: {{ proceso.estadoReserva }}.
+            El anticipo fue conciliado. Estado actual: {{ etiquetaEstadoReserva(proceso.estadoReserva) }}.
           </p>
           <p *ngIf="proceso.estadoReserva === 'cancelada' && !proceso.pagoAcreditado">La reserva fue cancelada antes de que se acreditara el anticipo.</p>
         </div>
 
+        <ol *ngIf="proceso.estadoReserva !== 'cancelada'" class="steps" aria-label="Etapas de la reserva">
+          <li class="done"><span>1</span><div><strong>Cotización aceptada</strong><span class="step-label">Completada</span><small>El trabajador y el precio quedaron acordados.</small></div></li>
+          <li [class.done]="proceso.pagoAcreditado"
+              [class.current]="proceso.estadoReserva === 'pendiente_anticipo'"
+              [attr.aria-current]="proceso.estadoReserva === 'pendiente_anticipo' ? 'step' : null">
+            <span>2</span><div><strong>Anticipo · Bs {{ proceso.importe }}</strong><span class="step-label">{{ proceso.pagoAcreditado ? 'Acreditado' : 'Pendiente' }}</span><small>{{ textoEstadoAnticipo() }}</small></div>
+          </li>
+          <li [class.done]="pagoAcreditadoYReservaActiva()"
+              [class.current]="pagoAcreditadoYReservaActiva() && proceso.estadoReserva !== 'finalizada'"
+              [attr.aria-current]="pagoAcreditadoYReservaActiva() && proceso.estadoReserva !== 'finalizada' ? 'step' : null">
+            <span>3</span><div><strong>Confirmación</strong><span class="step-label">{{ pagoAcreditadoYReservaActiva() ? 'Confirmada' : 'Pendiente' }}</span><small>El trabajador puede coordinar el inicio.</small></div>
+          </li>
+          <li [class.done]="proceso.estadoReserva === 'finalizada'"><span>4</span><div><strong>Cierre del servicio</strong><span class="step-label">{{ proceso.estadoReserva === 'finalizada' ? 'Terminado' : 'Pendiente' }}</span><small>Luego podrás revisar el pago final y calificar.</small></div></li>
+        </ol>
+
+
         <ng-container *ngIf="proceso.estadoReserva === 'pendiente_anticipo' && !proceso.pagoAcreditado && proceso.declaracion?.estado !== 'pendiente'">
-          <div class="transfer-panel" *ngIf="proceso.instrucciones.configurado; else noTransferConfigured">
-            <div>
+          <div class="transfer-panel" [class.transfer-panel--paused]="requiereConsulta" *ngIf="proceso.instrucciones.configurado; else noTransferConfigured">
+            <div [hidden]="requiereConsulta">
               <span class="eyebrow">PAGO POR TRANSFERENCIA</span>
-              <h4>Realiza el pago exacto del anticipo</h4>
+              <h4>Datos para transferir el anticipo</h4>
               <dl>
                 <div><dt>Banco</dt><dd>{{ proceso.instrucciones.banco }}</dd></div>
                 <div><dt>Titular</dt><dd>{{ proceso.instrucciones.beneficiario }}</dd></div>
@@ -84,7 +97,8 @@ interface ProcesoAnticipo {
               <img *ngIf="proceso.instrucciones.qrUrl" class="payment-qr" [src]="proceso.instrucciones.qrUrl" alt="QR de pago">
             </div>
             <form class="payment-form" #formulario="ngForm" (ngSubmit)="enviar()">
-              <h4>Ya transferí, reportar pago</h4>
+              <h4>{{ requiereConsulta ? 'Datos conservados' : 'Declara una transferencia realizada' }}</h4>
+              <fieldset class="payment-fields" [disabled]="enviando || cargando || requiereConsulta">
               <label>Referencia o número de transacción
                 <input name="referencia" [(ngModel)]="referencia" required maxlength="160" autocomplete="off">
               </label>
@@ -95,9 +109,11 @@ interface ProcesoAnticipo {
                 <input type="file" accept="application/pdf,image/png,image/jpeg" (change)="seleccionarComprobante($event)">
               </label>
               <small *ngIf="comprobante">Archivo: {{ comprobante.name }}</small>
-              <button class="btn" type="submit" [disabled]="formulario.invalid || enviando">
-                {{ enviando ? 'Enviando…' : 'Enviar para verificación' }}
+              <button *ngIf="!requiereConsulta" class="btn" type="submit"
+                      [disabled]="formulario.invalid || enviando || cargando">
+                {{ enviando ? 'Enviando…' : 'Declarar anticipo' }}
               </button>
+              </fieldset>
             </form>
           </div>
           <ng-template #noTransferConfigured>
@@ -110,37 +126,55 @@ interface ProcesoAnticipo {
   `,
   styles: [`
     .advance-card { margin-top: 1.25rem; padding: 1.25rem; border: 1px solid #c9d9e2; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(25, 58, 79, .08); }
-    .advance-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .advance-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; border-bottom: 1px solid #d8e3eb; padding-bottom: .65rem; }
     .eyebrow { color: #65457f; font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
     h3, h4 { margin: .35rem 0 .75rem; color: #173d59; }
     .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; padding: 0; margin: 1.25rem 0; list-style: none; }
-    .steps li { display: flex; gap: .65rem; align-items: flex-start; min-width: 0; padding: .8rem; border: 1px solid #dce6eb; border-radius: 12px; color: #758694; background: #f8fafb; }
+    .steps li { display: flex; gap: .65rem; align-items: flex-start; min-width: 0; padding: .8rem; border: 1px solid #dce6eb; border-radius: 12px; color: #4d6476; background: #f8fafb; }
     .steps li > span { display: grid; place-items: center; flex: 0 0 1.7rem; height: 1.7rem; border-radius: 50%; background: #e8edf0; font-weight: 700; }
     .steps li.done { color: #245942; border-color: #c9e0d4; background: #f3faf6; }
-    .steps li.done > span { color: #fff; background: #538b6f; }
+    .steps li.done > span { color: #fff; background: #33634b; }
     .steps li.current { color: #533b72; border-color: #cbb9de; background: #f8f4fb; }
     .steps li.current > span { color: #fff; background: #694c86; }
     .steps strong, .steps small { display: block; }
+    .step-label { display: inline-block; font-size: .72rem; font-weight: 750; margin-top: .24rem; padding: .15rem .35rem; background: #e8edf0; border-radius: 5px; }
+    .steps .done .step-label { background: #dcefe3; }
+    .steps .current .step-label { background: #e9dff1; }
     .steps small { margin-top: .3rem; line-height: 1.4; }
     .payment-status, .feedback { margin: .9rem 0; padding: .85rem 1rem; border-radius: 12px; }
+    .payment-status { color: #173d59; background: #f0f6f9; border: 1px solid #c8dbe6; }
+    .payment-status strong { font-size: 1.075rem; }
     .payment-status p { margin: .35rem 0 0; }
     .payment-status.pending, .feedback.warning { color: #684913; background: #fff8e8; border: 1px solid #f0dfb4; }
     .payment-status.success, .feedback.success { color: #245942; background: #f1faf5; border: 1px solid #c8e2d3; }
     .feedback.error { color: #9e334f; background: #fff0f3; border: 1px solid #edcbd4; }
     .transfer-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .9fr); gap: 1.25rem; padding: 1rem; border-radius: 14px; background: #f5f8fa; }
+    .transfer-panel--paused { grid-template-columns: 1fr; border: 1px solid #e9d8b4; background: #fffbf2; }
+    dd, input, .advance-card button { max-width: 100%; }
     dl { display: grid; gap: .5rem; }
     dl div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: .5rem; }
     dt { color: #687b89; }
     dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; color: #173d59; }
-    .payment-form { display: grid; gap: .65rem; }
+    .payment-form, .payment-fields { display: grid; min-width: 0; gap: .65rem; }
+    .payment-fields { margin: 0; padding: 0; border: 0; }
+    .advance-next { font-weight: 600; }
+    .advance-card button, .advance-card input { min-height: 44px; }
+    .advance-card :focus-visible, .payment-status:focus { outline: 3px solid #173d59; outline-offset: 3px; }
+    .advance-card input { min-width: 0; }
     label { display: grid; gap: .35rem; color: #28465d; font-weight: 600; }
     input { box-sizing: border-box; width: 100%; padding: .65rem .75rem; border: 1px solid #c8d7df; border-radius: 9px; font: inherit; background: #fff; }
     .payment-qr { display: block; width: min(180px, 100%); max-height: 180px; object-fit: contain; margin-top: .75rem; }
     @media (max-width: 760px) { .steps { grid-template-columns: 1fr 1fr; } .transfer-panel { grid-template-columns: 1fr; } }
-    @media (max-width: 460px) { .steps { grid-template-columns: 1fr; } .advance-heading { align-items: flex-start; flex-direction: column; } dl div { grid-template-columns: 1fr; } }
+    @media (max-width: 460px) {
+      .advance-card, .payment-status, .feedback, .transfer-panel { padding: .75rem; }
+      .steps { grid-template-columns: 1fr; }
+      .advance-heading { align-items: flex-start; flex-direction: column; }
+      .advance-card .btn { white-space: normal; overflow-wrap: normal; }
+      dl div { grid-template-columns: 1fr; }
+    }
   `],
 })
-export class ProcesoAnticipoComponent implements OnChanges {
+export class ProcesoAnticipoComponent implements OnChanges, OnDestroy {
   @Input() reservaId = '';
   proceso: ProcesoAnticipo | null = null;
   cargando = false;
@@ -150,22 +184,58 @@ export class ProcesoAnticipoComponent implements OnChanges {
   referencia = '';
   fechaTransferencia = '';
   comprobante: File | null = null;
+  requiereConsulta = false;
+  readonly etiquetaEstadoReserva = etiquetaEstadoReserva;
+  private peticiones = new Subscription();
+
+  @ViewChild('comprobarEnvio') set botonComprobar(boton: ElementRef<HTMLButtonElement> | undefined) {
+    if (boton) boton.nativeElement.focus();
+  }
+  @ViewChild('estadoPago') private estadoPago?: ElementRef<HTMLElement>;
 
   constructor(private readonly http: HttpClient) {}
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['reservaId'] && this.reservaId) this.cargar();
+    if (!changes['reservaId']) return;
+    this.peticiones.unsubscribe();
+    this.peticiones = new Subscription();
+    this.proceso = null;
+    this.cargando = this.enviando = this.requiereConsulta = false;
+    this.error = this.mensaje = this.referencia = this.fechaTransferencia = '';
+    this.comprobante = null;
+    this.cargar();
+  }
+
+  ngOnDestroy(): void {
+    this.peticiones.unsubscribe();
   }
 
   cargar(): void {
-    if (!this.reservaId || this.cargando) return;
+    if (!this.reservaId || this.cargando || this.enviando) return;
     this.cargando = true;
-    this.error = '';
-    this.http.get<ProcesoAnticipo>('/api/reservas/' + encodeURIComponent(this.reservaId) + '/anticipo')
+    this.error = this.mensaje = '';
+    this.peticiones.add(this.http.get<ProcesoAnticipo>('/api/reservas/' + encodeURIComponent(this.reservaId) + '/anticipo')
       .subscribe(
-        proceso => { this.proceso = proceso; this.cargando = false; },
-        error => { this.cargando = false; this.error = error.error?.message || 'No se pudo cargar el proceso del anticipo.'; },
-      );
+        proceso => {
+          this.proceso = proceso;
+          this.cargando = false;
+          if (!this.requiereConsulta) return;
+          this.requiereConsulta = false;
+          this.estadoPago?.nativeElement.focus();
+          if (proceso.estadoReserva === 'pendiente_anticipo' && !proceso.pagoAcreditado
+              && proceso.declaracion?.estado !== 'pendiente' && proceso.instrucciones.configurado) {
+            this.mensaje = proceso.declaracion?.estado === 'rechazada'
+              ? 'Hay una declaración observada. Revisa el motivo antes de volver a declarar.'
+              : 'No aparece una declaración en revisión. Si ya transferiste, puedes enviar los datos de la misma transferencia.';
+          }
+        },
+        (error: HttpErrorResponse) => {
+          this.cargando = false;
+          this.error = error.status === 401
+            ? 'Tu sesión terminó. Vuelve a iniciar sesión para consultar el anticipo.'
+            : 'No pudimos actualizar el anticipo. Revisa tu conexión y vuelve a consultar.';
+        },
+      ));
   }
 
   seleccionarComprobante(evento: Event): void {
@@ -184,7 +254,10 @@ export class ProcesoAnticipoComponent implements OnChanges {
   }
 
   enviar(): void {
-    if (!this.proceso || this.enviando || !this.referencia.trim() || !this.fechaTransferencia) return;
+    if (!this.reservaId || !this.proceso || this.cargando || this.enviando || this.requiereConsulta
+        || this.proceso.estadoReserva !== 'pendiente_anticipo' || this.proceso.pagoAcreditado
+        || this.proceso.declaracion?.estado === 'pendiente' || !this.proceso.instrucciones.configurado
+        || !this.referencia.trim() || !this.fechaTransferencia) return;
     const fecha = new Date(this.fechaTransferencia);
     if (!Number.isFinite(fecha.getTime())) { this.error = 'Selecciona la fecha real de la transferencia.'; return; }
     const cuerpo = new FormData();
@@ -194,32 +267,52 @@ export class ProcesoAnticipoComponent implements OnChanges {
     this.enviando = true;
     this.error = '';
     this.mensaje = '';
-    this.http.post<ProcesoAnticipo>(
+    this.peticiones.add(this.http.post<ProcesoAnticipo>(
       '/api/reservas/' + encodeURIComponent(this.reservaId) + '/anticipo/declaraciones', cuerpo,
     ).subscribe(
       proceso => {
         this.proceso = proceso;
         this.enviando = false;
         this.comprobante = null;
-        this.mensaje = 'Pago reportado. La reserva se confirmará cuando administración acredite la transferencia.';
+        this.mensaje = 'Anticipo declarado. La reserva aún no está confirmada.';
       },
-      error => { this.enviando = false; this.error = error.error?.message || 'No se pudo reportar la transferencia.'; },
-    );
+      (error: HttpErrorResponse) => {
+        this.enviando = false;
+        this.requiereConsulta = error.status === 0 || error.status === 409 || error.status >= 500;
+        const detalle = error.error?.message;
+        this.error = this.requiereConsulta
+          ? 'No pudimos confirmar el resultado del envío. Tus datos se conservaron.'
+          : typeof detalle === 'string' ? detalle : 'No se pudo declarar el anticipo.';
+      },
+    ));
+  }
+
+  siguientePaso(): string {
+    const proceso = this.proceso;
+    if (!proceso || proceso.estadoReserva === 'cancelada') return '';
+    if (this.requiereConsulta) return 'Te toca comprobar si se registró la declaración.';
+    if (proceso.estadoReserva !== 'pendiente_anticipo' || proceso.pagoAcreditado) return '';
+    if (proceso.declaracion?.estado === 'pendiente') return 'Le toca a Administración verificar la transferencia.';
+    if (!proceso.instrucciones.configurado) return 'Espera a que Administración publique los datos de transferencia.';
+    if (proceso.declaracion?.estado === 'rechazada') return 'Te toca revisar el motivo y corregir los datos de la declaración.';
+    return 'Te toca declarar el anticipo una vez hecha la transferencia.';
   }
 
   textoEstadoAnticipo(): string {
+    if (this.proceso?.estadoReserva === 'cancelada') return 'La reserva fue cancelada.';
     if (this.proceso?.declaracion?.estado === 'pendiente') return 'Pago reportado; esperando verificación administrativa.';
     if (this.proceso?.pagoAcreditado) return 'Pago acreditado y reserva habilitada.';
-    if (this.proceso?.estadoReserva === 'cancelada') return 'La reserva fue cancelada.';
+    if (this.requiereConsulta) return 'Comprueba el resultado del envío antes de continuar.';
+    if (this.proceso && !this.proceso.instrucciones.configurado) return 'Datos bancarios no disponibles por el momento.';
     if (this.proceso?.declaracion?.estado === 'rechazada') return 'Revisa el motivo y reporta el pago nuevamente.';
     return 'Realiza la transferencia y registra su referencia.';
   }
 
   tituloEstadoAnticipo(): string {
-    if (this.proceso?.declaracion?.estado === 'pendiente') return 'Verificación pendiente';
+    if (this.proceso?.estadoReserva === 'cancelada') return 'Reserva cancelada';
+    if (this.proceso?.declaracion?.estado === 'pendiente') return 'Anticipo en verificación';
     if (this.proceso?.declaracion?.estado === 'rechazada') return 'Necesita revisión';
     if (this.proceso?.pagoAcreditado) return 'Anticipo acreditado';
-    if (this.proceso?.estadoReserva === 'cancelada') return 'Reserva cancelada';
     return 'Anticipo pendiente';
   }
 

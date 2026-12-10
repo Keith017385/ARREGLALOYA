@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
+import { Component, ElementRef, Input, OnChanges, OnDestroy, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { etiquetaEstadoReserva, mensajeCancelacion } from '../reservas/estado-reserva';
@@ -12,7 +12,7 @@ import {
 @Component({
   selector: 'app-cancelacion-trabajador',
   template: `
-    <section class="cu15" aria-labelledby="cu15-titulo">
+    <section class="cancelacion-panel cu15" aria-labelledby="cu15-titulo">
       <h2 id="cu15-titulo">Cancelar servicio reservado</h2>
       <p class="cu15-intro">
         Revisa qué pasará con la reserva y el anticipo antes de tomar una decisión.
@@ -21,7 +21,7 @@ import {
       <p *ngIf="cargando" role="status">Consultando la reserva y sus importes…</p>
       <p class="cu15-error" *ngIf="error" role="alert">{{ error }}</p>
 
-      <button *ngIf="error && !confirmada && !cargando && !guardando"
+      <button #reintento *ngIf="error && !vista && !confirmada && !cargando && !guardando"
         class="btn btn-outline" type="button" (click)="cargar()">
         Volver a consultar
       </button>
@@ -49,7 +49,7 @@ import {
 
         <form *ngIf="!revisando" (ngSubmit)="revisar()">
           <label for="cu15-motivo">Motivo de la cancelación</label>
-          <textarea id="cu15-motivo" name="motivo" rows="4" required
+          <textarea #campoMotivo id="cu15-motivo" name="motivo" rows="4" required
             [(ngModel)]="motivo" [disabled]="guardando"
             placeholder="Describe por qué no podrás realizar el servicio."></textarea>
           <button class="btn" type="submit"
@@ -57,11 +57,11 @@ import {
             Revisar cancelación
           </button>
         </form>
-        <div *ngIf="revisando" class="paso-confirmacion" aria-label="Confirmar la cancelación">
+        <div *ngIf="revisando" class="paso-confirmacion" aria-label="Confirmar la cancelación" (keydown.escape)="volverSinCancelar()">
           <p role="status"><strong>¿Confirmas la cancelación?</strong> Esta acción no se puede deshacer desde esta pantalla.</p>
           <p><strong>Motivo:</strong> {{ motivo.trim() }}</p>
           <div class="acciones-cancelacion">
-            <button class="btn btn-outline" type="button" [disabled]="guardando" (click)="revisando = false">Volver sin cancelar</button>
+            <button class="btn btn-outline" type="button" [disabled]="guardando" (click)="volverSinCancelar()" #volver>Volver sin cancelar</button>
             <button class="btn" type="button" [disabled]="guardando" (click)="confirmar()">
               {{ guardando ? 'Registrando…' : 'Sí, cancelar reserva' }}
             </button>
@@ -69,8 +69,8 @@ import {
         </div>
       </ng-container>
 
-      <div class="cu15-confirmacion" *ngIf="confirmada as resultado" role="status">
-        <h3>Cancelación registrada</h3>
+      <div class="cancelacion-resultado cu15-confirmacion" *ngIf="confirmada as resultado" role="status">
+        <h3 #resultadoFoco tabindex="-1">Cancelación registrada</h3>
         <p>La reserva #{{ resultado.reservaId }} cambió de
           <strong>{{ etiquetaEstadoReserva(resultado.estadoAnterior) }}</strong> a <strong>cancelada</strong>.</p>
         <p>Registro de cancelación: #{{ resultado.cancelacionId }}.</p>
@@ -92,16 +92,28 @@ import {
     </section>
   `,
   styles: [`
-    .cu15 { max-width: 48rem; padding: 1rem 0; }
+    .cancelacion-panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: clamp(1rem, 4vw, 1.7rem); box-shadow: var(--elevation-1); }
+    .cancelacion-panel dl { padding: .85rem; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; }
+    .cancelacion-panel dt { color: var(--muted); }
+    .cancelacion-panel dd { color: var(--deep); font-weight: 750; }
+    .cancelacion-resultado { display: grid; gap: .4rem; padding: .85rem; color: #245942; background: #eef8f0; border: 1px solid #b7dac7; border-radius: 12px; }
+    .cancelacion-resultado h3, .cancelacion-resultado p { margin: 0; }
+    .cu15 { max-width: 48rem; }
     .cu15-intro { max-width: 42rem; color: #555; }
-    .cu15-resumen, .cu15-aviso, .cu15-confirmacion { margin: 1rem 0; padding: 1rem; background: #f6f5fb; border-radius: 0.5rem; }
+    .cu15-resumen, .cu15-aviso { margin: 1rem 0; padding: 1rem; background: #fff5eb; border: 1px solid #e5c7a7; border-radius: 12px; }
+    .cu15-confirmacion { margin-top: 1rem; }
     .cu15-resumen p { margin: 0.35rem 0; }
     .cu15-error { color: #a12626; }
     dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.6rem 1rem; max-width: 42rem; }
     dd { margin: 0; text-align: right; font-weight: 600; }
     form { display: grid; gap: 0.75rem; max-width: 42rem; }
-    .paso-confirmacion { max-width: 34rem; padding: 1rem; background: #f6f5fb; border-radius: 0.5rem; overflow-wrap: anywhere; }
+    .paso-confirmacion { max-width: 34rem; padding: 1rem; background: #fff5eb; border: 1px solid #e5c7a7; border-radius: 12px; overflow-wrap: anywhere; }
     .acciones-cancelacion { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    .acciones-cancelacion .btn:not(.btn-outline) { background: #8b2850; color: #fff; }
+    .acciones-cancelacion .btn:not(.btn-outline):not(:disabled):hover { background: #6a1f3e; }
+    @media (max-width: 480px) { .acciones-cancelacion .btn { width: 100%; } }
+    button { min-height: 44px; }
+    :focus-visible { outline: 3px solid #173d59; outline-offset: 3px; }
     textarea { box-sizing: border-box; width: 100%; padding: 0.7rem; font: inherit; resize: vertical; }
     form button { justify-self: start; }
     @media (max-width: 600px) { dl { grid-template-columns: 1fr; } dd { text-align: left; margin-bottom: 0.35rem; } }
@@ -119,12 +131,34 @@ export class CancelacionTrabajadorComponent implements OnChanges, OnDestroy {
   revisando = false;
   readonly etiquetaEstadoReserva = etiquetaEstadoReserva;
   private peticiones = new Subscription();
+  private enfocarMotivo = false;
+  private enfocarReintento = false;
+
+  @ViewChild('volver') set botonVolver(boton: ElementRef<HTMLButtonElement> | undefined) {
+    if (boton) boton.nativeElement.focus();
+  }
+  @ViewChild('campoMotivo') set campoMotivo(campo: ElementRef<HTMLTextAreaElement> | undefined) {
+    if (campo && this.enfocarMotivo) {
+      this.enfocarMotivo = false;
+      campo.nativeElement.focus();
+    }
+  }
+  @ViewChild('reintento') set botonReintento(boton: ElementRef<HTMLButtonElement> | undefined) {
+    if (boton && this.enfocarReintento) {
+      this.enfocarReintento = false;
+      boton.nativeElement.focus();
+    }
+  }
+  @ViewChild('resultadoFoco') set resultadoFoco(resultado: ElementRef<HTMLElement> | undefined) {
+    if (resultado) resultado.nativeElement.focus();
+  }
 
   constructor(private readonly api: CancelacionTrabajadorApiService) {}
 
   ngOnChanges(): void {
     this.peticiones.unsubscribe();
     this.peticiones = new Subscription();
+    this.enfocarMotivo = this.enfocarReintento = false;
     this.vista = null;
     this.confirmada = null;
     this.motivo = '';
@@ -159,6 +193,12 @@ export class CancelacionTrabajadorComponent implements OnChanges, OnDestroy {
     this.revisando = true;
   }
 
+  volverSinCancelar(): void {
+    if (!this.revisando || this.guardando) return;
+    this.enfocarMotivo = true;
+    this.revisando = false;
+  }
+
   confirmar(): void {
     const vista = this.vista;
     const motivo = this.motivo.trim();
@@ -179,7 +219,10 @@ export class CancelacionTrabajadorComponent implements OnChanges, OnDestroy {
         (error: HttpErrorResponse) => {
           this.revisando = false;
           if (error.status !== 400) {
+            this.enfocarReintento = true;
             this.vista = null;
+          } else {
+            this.enfocarMotivo = true;
           }
           this.mostrarError(error);
         },

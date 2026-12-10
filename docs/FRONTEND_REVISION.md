@@ -1,0 +1,25 @@
+# Revisión del frontend | 10 de diciembre de 2026
+
+La rama parte de la [revisión de presentación](https://github.com/Keith017385/ARREGLALOYA/commit/57b58bc9cd02265bc3e2ad30a7a18570940d4fd3). No se agregan estados de negocio ni se cambian roles, contratos de la API, montos, permisos o migraciones.
+
+## Decisiones
+
+- **Portada:** una acción principal y una explicación breve del recorrido real. Se mantienen la identidad local y las fotos existentes; no se añaden servicios ni cifras no verificadas.
+- **Catálogo:** búsqueda y filtros identificables, con selección explícita, carga, error recuperable y estado sin coincidencias.
+- **Accesibilidad:** salto al contenido, menú móvil con estado anunciado y retorno de foco al cerrarlo con Escape. Los controles revisados no dependen solo del color.
+- **Velocidad de la portada:** variantes WebP del material existente, dimensiones declaradas y PNG como respaldo. El archivo principal pasa de 2.233 kB a 16,6 kB o 43,8 kB según la variante; son tamaños de archivo, no tiempos de carga medidos.
+
+## Validación de la rama y siguiente paso
+
+| Flujo | Evidencia esperada |
+| --- | --- |
+| Portada y catálogo | Revisar a 360, 768 y 1366 px: llamada principal visible, filtros accionables y sin desplazamiento horizontal. Probar búsqueda con y sin resultados. |
+| Menú móvil | Tab llega al control; Enter abre; Escape cierra y devuelve el foco al botón. El enlace inicial permite saltar directamente al contenido. |
+| Anticipo | Declarar no significa acreditar. Ante un envío incierto, consultar el estado antes de permitir un nuevo envío; registrar las peticiones que se producen. |
+| Cancelación | Volver no modifica la reserva. Confirmar cambia el estado e historial solo tras la respuesta del sistema. Verificar con teclado y datos ficticios. |
+
+La compilación AOT de Angular y las pruebas del frontend se ejecutan antes de publicar. El recorrido de navegador usa una API local controlada que permite comprobar el envío incierto, la consulta posterior y los estados sin atribuirlos a una base real.
+
+La revisión consultiva de Claude/frontend-design se usó para priorizar jerarquía móvil, estados y foco. Se conserva la pila actual. Separar el módulo de solicitudes y medir rendimiento con datos y usuarios concurrentes son pasos posteriores, no resultados de esta rama.
+
+Antes de fusionar para la defensa, repetir el recorrido con Angular, NestJS y PostgreSQL sobre la misma versión y guardar el resultado en la matriz de trazabilidad. La revisión de UI no sustituye una validación integral.

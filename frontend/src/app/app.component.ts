@@ -332,6 +332,7 @@ export class AppComponent implements OnInit, OnDestroy {
     );
   }
   navegar(vista: string) {
+    const desdeMenu = this.menuAbierto;
     const panelModulo = this.panelParaModulo(vista);
     if (panelModulo && this.acceso(panelModulo)) {
       this.moduloAdministrativo = vista;
@@ -341,6 +342,9 @@ export class AppComponent implements OnInit, OnDestroy {
     }
     this.menuAbierto = false;
     window.scrollTo(0, 0);
+    if (desdeMenu) {
+      window.requestAnimationFrame(() => document.getElementById('contenido-principal')?.focus());
+    }
     if (vista === 'panel-administracion' || vista === 'panel-superadministracion') {
       const secciones = this.seccionesPorPanel[vista] || [];
       if (!secciones.some(seccion => seccion.vista === this.moduloAdministrativo)) {
@@ -348,6 +352,12 @@ export class AppComponent implements OnInit, OnDestroy {
       }
     }
     if (vista === 'inicio' && this.q) { this.filtrar(''); }
+  }
+  cerrarMenu(evento: KeyboardEvent): void {
+    if (!this.menuAbierto) { return; }
+    this.menuAbierto = false;
+    evento.preventDefault();
+    document.getElementById('boton-menu-principal')?.focus();
   }
   buscar() { this.categoriaActiva = ''; this.navegar('servicios'); this.cargar(); }
   filtrar(categoria: string) { this.categoriaActiva = categoria; this.q = categoria; this.cargar(); }

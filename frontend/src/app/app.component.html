@@ -41,7 +41,8 @@
     <path d="m9 5 7 7-7 7"/>
   </symbol>
 </svg>
-<header class="topbar">
+<a class="skip-navigation" href="#contenido-principal">Ir al contenido</a>
+<header class="topbar" (keydown.escape)="cerrarMenu($event)">
   <div class="nav-shell">
     <a class="brand" href="#" (click)="$event.preventDefault(); navegar('inicio')">
       <span class="brand-mark">
@@ -82,11 +83,11 @@
       <button class="btn btn-outline small" type="button" (click)="abrirSesion()">Iniciar sesión</button>
       <button class="btn small" (click)="abrirRegistro()">Registrarse</button>
     </div>
-    <button class="mobile-menu" aria-label="Abrir menú" [attr.aria-expanded]="menuAbierto" (click)="menuAbierto = !menuAbierto">
+    <button id="boton-menu-principal" class="mobile-menu" type="button" [attr.aria-label]="menuAbierto ? 'Cerrar menú' : 'Abrir menú'" [attr.aria-expanded]="menuAbierto" aria-controls="enlaces-menu-principal" (click)="menuAbierto = !menuAbierto">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
     </button>
   </div>
-  <div class="mobile-links" *ngIf="menuAbierto">
+  <nav id="enlaces-menu-principal" class="mobile-links" aria-label="Navegación móvil" [hidden]="!menuAbierto">
     <ng-container *ngIf="!cuenta">
       <button (click)="navegar('inicio')">Inicio</button>
       <button (click)="navegar('servicios'); filtrar('')">Servicios</button>
@@ -115,55 +116,40 @@
       <button (click)="navegar('mi-cuenta')">Mi perfil</button>
       <button (click)="cerrarSesion()">Cerrar sesión</button>
     </ng-container>
-  </div>
+  </nav>
 </header>
-<main>
+<main id="contenido-principal" tabindex="-1">
   <ng-container *ngIf="vista === 'inicio'">
-    <section class="hero">
+    <section class="hero service-hero" aria-labelledby="inicio-titulo">
       <div class="hero-copy">
-        <h1>Reparaciones<br>para tu hogar</h1>
-        <p>Encuentra especialistas para reparaciones y mantenimiento en Cochabamba.</p>
-        <button class="btn" type="button" (click)="navegar('servicios')">Explorar servicios <span aria-hidden="true">→</span></button>
+        <p class="service-locality"><span aria-hidden="true"></span> Servicios en Cochabamba</p>
+        <h1 id="inicio-titulo">Reparaciones para tu hogar</h1>
+        <p>Encuentra a quien pueda ayudarte, cuéntale qué necesitas y revisa la cotización antes de reservar.</p>
+        <div class="service-hero-actions">
+          <button class="btn" type="button" (click)="navegar('servicios')">Explorar servicios</button>
+          <button class="btn btn-outline" type="button" (click)="navegar('como')">Cómo funciona</button>
+        </div>
       </div>
-      <div class="hero-art">
-        <img src="assets/inicio-tecnico.png" alt="Técnico revisando la instalación de un fregadero" width="1672" height="944" fetchpriority="high">
-      </div>
+      <figure class="hero-art service-hero-art">
+        <picture>
+          <source type="image/webp" srcset="assets/inicio-tecnico-480.webp 480w, assets/inicio-tecnico-960.webp 960w" sizes="(max-width: 740px) calc(100vw - 80px), 520px">
+          <img src="assets/inicio-tecnico.png" alt="Técnico revisando la instalación de un fregadero" width="1672" height="944" fetchpriority="high" decoding="async">
+        </picture>
+        <figcaption><svg aria-hidden="true"><use href="#herramienta"/></svg> Reparación y mantenimiento a domicilio</figcaption>
+      </figure>
     </section>
-    <section class="benefits" aria-label="Cómo te ayudamos">
-      <div>
-        <svg>
-          <use href="#escudo"/>
-        </svg>
-        <h3>Encuentra especialistas</h3>
-        <p>El servicio que tu hogar necesita.</p>
-      </div>
-      <div>
-        <svg>
-          <use href="#documento"/>
-        </svg>
-        <h3>Solicita una cotización</h3>
-        <p>Conoce los detalles de tu trabajo.</p>
-      </div>
-      <div>
-        <svg>
-          <use href="#casa"/>
-        </svg>
-        <h3>Organiza tu servicio</h3>
-        <p>Acompaña cada etapa del proceso.</p>
-      </div>
-      <div>
-        <svg>
-          <use href="#estrella"/>
-        </svg>
-        <h3>Comparte tu experiencia</h3>
-        <p>Tu opinión ayuda a la comunidad.</p>
-      </div>
+    <section class="service-process" aria-labelledby="inicio-proceso">
+      <h2 id="inicio-proceso">De la solicitud a la visita</h2>
+      <ol>
+        <li><span class="process-number" aria-hidden="true">01</span><div><h3>Describe el trabajo</h3><p>Elige un servicio y explica qué hay que arreglar.</p></div></li>
+        <li><span class="process-number" aria-hidden="true">02</span><div><h3>Revisa la cotización</h3><p>Consulta el precio y las condiciones antes de reservar.</p></div></li>
+        <li><span class="process-number" aria-hidden="true">03</span><div><h3>Sigue tu reserva</h3><p>Consulta el estado en Mis solicitudes.</p></div></li>
+      </ol>
     </section>
     <section class="home-services">
       <div class="section-heading">
         <div>
-          <span class="eyebrow">¿QUÉ NECESITA TU HOGAR?</span>
-          <h2>Una ayuda para cada tarea</h2>
+          <h2>Servicios para tu hogar</h2>
         </div>
         <button class="text-link" (click)="q=''; navegar('servicios'); cargar()">Explorar servicios <span>→</span>
         </button>
@@ -171,7 +157,8 @@
       <p *ngIf="cargando" role="status">Cargando servicios…</p>
       <p *ngIf="error" role="alert">{{ error }} <button class="text-link" (click)="cargar()">Reintentar</button>
       </p>
-      <div class="category-grid home-grid">
+      <p *ngIf="!cargando && !error && !categorias.length" class="catalogue-feedback">Por ahora no hay categorías disponibles.</p>
+      <div class="category-grid home-grid" *ngIf="!cargando && !error && categorias.length">
         <button class="category-card" *ngFor="let categoria of categorias" (click)="elegir(categoria)">
           <span class="category-icon">
             <svg>
@@ -184,7 +171,10 @@
       </div>
     </section>
     <section class="page-shell home-story">
-      <img src="assets/inicio-equipo.png" alt="Profesionales explicando una reparación a una clienta en su hogar" width="1672" height="944" loading="lazy">
+      <picture>
+        <source type="image/webp" srcset="assets/inicio-equipo-640.webp">
+        <img src="assets/inicio-equipo.png" alt="Profesionales explicando una reparación a una clienta en su hogar" width="1672" height="944" loading="lazy" decoding="async">
+      </picture>
       <div>
         <h2>Encuentra ayuda para tu hogar</h2>
         <p>Explora los servicios disponibles en Cochabamba y describe el trabajo que necesitas.</p>
@@ -192,23 +182,23 @@
       </div>
     </section>
   </ng-container>
-  <section class="page-shell editorial-page" *ngIf="vista === 'servicios'">
+  <section class="page-shell editorial-page service-catalog" *ngIf="vista === 'servicios'">
     <div class="section-heading">
       <div>
         <span class="eyebrow">ENCUENTRA LO QUE NECESITAS</span>
         <h1>Servicios</h1>
         <p class="muted">Elige una categoría y encuentra ayuda cerca de ti.</p>
       </div>
-      <span class="result-count" *ngIf="!cargando">{{ categorias.length }} {{ categorias.length === 1 ? 'categoría' : 'categorías' }}</span>
+      <span class="result-count" *ngIf="!cargando && !error" role="status">{{ categorias.length }} {{ categorias.length === 1 ? 'categoría' : 'categorías' }}</span>
     </div>
     <div class="catalog-layout">
-      <aside class="sidebar">
-        <h3>Categorías</h3>
-        <button (click)="filtrar('')" [class.selected]="!categoriaActiva">
+      <aside class="sidebar" aria-labelledby="titulo-categorias">
+        <h2 id="titulo-categorias">Categorías</h2>
+        <button (click)="filtrar('')" [class.selected]="!categoriaActiva" [attr.aria-pressed]="!categoriaActiva">
           <svg>
             <use href="#casa"/>
           </svg>Todos</button>
-        <button *ngFor="let opcion of catalogoCompleto" (click)="filtrar(opcion.nombre)" [class.selected]="categoriaActiva === opcion.nombre">
+        <button *ngFor="let opcion of catalogoCompleto" (click)="filtrar(opcion.nombre)" [class.selected]="categoriaActiva === opcion.nombre" [attr.aria-pressed]="categoriaActiva === opcion.nombre">
           <svg>
             <use [attr.href]="'#' + icono(opcion.nombre)"/>
           </svg>{{ opcion.nombre }}</button>
@@ -220,25 +210,26 @@
           <p>Empieza por elegir el servicio adecuado.</p>
         </div>
       </aside>
-      <div class="catalog-content">
+      <div class="catalog-content" [attr.aria-busy]="cargando">
         <div class="search-row">
-          <form class="catalog-search" (ngSubmit)="buscar()">
+          <form class="catalog-search" role="search" aria-label="Catálogo de servicios" (ngSubmit)="buscar()">
             <svg>
               <use href="#buscar"/>
             </svg>
-            <input aria-label="Buscar servicio" name="busquedaCatalogo" [(ngModel)]="q" maxlength="80" placeholder="Buscar un servicio…">
+            <input aria-label="Buscar servicio" type="search" name="busquedaCatalogo" [(ngModel)]="q" maxlength="80" placeholder="Buscar un servicio…">
             <button type="submit" class="btn">Buscar</button>
           </form>
-          <button class="btn btn-outline filter-btn" [attr.aria-expanded]="filtros" (click)="filtros = !filtros">
+          <button class="btn btn-outline filter-btn" type="button" aria-controls="filtros-catalogo" [attr.aria-expanded]="filtros" (click)="filtros = !filtros">
             <svg>
               <use href="#filtros"/>
             </svg>Filtros</button>
         </div>
-        <div class="filter-panel" *ngIf="filtros">
+        <div class="filter-panel" id="filtros-catalogo" [hidden]="!filtros">
           <p>Filtra por categoría</p>
-          <button *ngFor="let opcion of catalogoCompleto" (click)="filtrar(opcion.nombre)" class="chip">{{ opcion.nombre }}</button>
+          <button type="button" (click)="filtrar('')" class="chip" [attr.aria-pressed]="!categoriaActiva">Todas</button>
+          <button type="button" *ngFor="let opcion of catalogoCompleto" (click)="filtrar(opcion.nombre)" class="chip" [attr.aria-pressed]="categoriaActiva === opcion.nombre">{{ opcion.nombre }}</button>
         </div>
-        <p role="status" *ngIf="cargando">Buscando servicios…</p>
+        <p class="catalogue-feedback" role="status" *ngIf="cargando">Buscando servicios…</p>
         <div class="empty-state" *ngIf="error" role="alert">
           <h3>No pudimos cargar el catálogo</h3>
           <p>{{ error }}</p>

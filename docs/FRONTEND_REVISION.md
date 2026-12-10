@@ -9,11 +9,14 @@ La rama parte de la [revisión de presentación](https://github.com/Keith017385/
 - **Accesibilidad:** salto al contenido, menú móvil con estado anunciado y retorno de foco al cerrarlo con Escape. Los controles revisados no dependen solo del color.
 - **Carga inicial:** la portada no carga fotografías promocionales; la ilustración es un SVG local. No se ha medido su tiempo de carga en condiciones reales.
 
+- **Vista móvil y coherencia:** la llave ocupa un detalle lateral para mantener el buscador y el directorio cerca del inicio. El botón Entrar queda a la vista, el menú marca la pantalla activa y los controles principales tienen objetivos táctiles de 44 px. Las pantallas internas y ventanas usan la misma barra violeta y marcas inspiradas en una cinta métrica, con fondos claros en las áreas de trabajo para conservar la legibilidad.
+
 ## Validación de la rama y siguiente paso
 
 | Flujo | Evidencia esperada |
 | --- | --- |
-| Portada y catálogo | Revisar a 360, 768 y 1366 px: buscador visible, filtros accionables y sin desplazamiento horizontal. Probar búsqueda con y sin resultados. |
+| Portada y catálogo | Revisar a 320, 360, 768 y 1366 px: buscador visible, filtros accionables y sin desplazamiento horizontal. Probar búsqueda con y sin resultados. |
+| Ventanas y roles | Abrir acceso y registro; navegar como cliente, trabajador, administrador y superadministrador. Verificar que título, menú y acciones permanezcan visibles. |
 | Menú móvil | Tab llega al control; Enter abre; Escape cierra y devuelve el foco al botón. El enlace inicial permite saltar directamente al contenido. |
 | Anticipo | Declarar no significa acreditar. Ante un envío incierto, consultar el estado antes de permitir un nuevo envío; registrar las peticiones que se producen. |
 | Cancelación | Volver no modifica la reserva. Confirmar cambia el estado e historial solo tras la respuesta del sistema. Verificar con teclado y datos ficticios. |

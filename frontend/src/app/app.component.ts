@@ -24,7 +24,6 @@ interface PerfilCuenta {
 
 interface ZonaRegistro { id: string; nombre: string; }
 interface SeccionPanel { vista: string; titulo: string; detalle: string; navTitulo?: string; }
-interface EjemploDemo { nombre: string; detalle: string; accion: string; resultado: string; }
 interface CredencialesCuenta {
   nombre: string;
   identificadorAcceso: string;
@@ -92,13 +91,6 @@ export class AppComponent implements OnInit, OnDestroy {
     { vista: 'apelaciones-trabajador', titulo: 'Apelar una sanción', navTitulo: 'Apelaciones', detalle: 'Presenta evidencias y consulta el estado de tu apelación.' },
     { vista: 'cuenta-trabajador', titulo: 'Mi cuenta de trabajador', navTitulo: 'Mi cuenta', detalle: 'Consulta el estado y administra tu cuenta.' },
   ];
-  readonly ejemplosDemo: EjemploDemo[] = [
-    { nombre: 'Enviar una oferta', detalle: 'El trabajador revisa la solicitud y propone una visita.', accion: 'Simular envío de oferta', resultado: 'La oferta de demostración quedó enviada.' },
-    { nombre: 'Aceptar una cotización', detalle: 'El cliente compara la propuesta antes de reservar.', accion: 'Simular aceptación', resultado: 'La cotización de demostración quedó aceptada.' },
-    { nombre: 'Finalizar un servicio', detalle: 'Cliente y trabajador confirman que el trabajo terminó.', accion: 'Simular finalización', resultado: 'La finalización de demostración quedó registrada.' },
-  ];
-  demoActual: EjemploDemo = this.ejemplosDemo[0];
-  demoMensaje = '';
 
   constructor(private readonly catalogo: CatalogoService, private readonly http: HttpClient) {}
 

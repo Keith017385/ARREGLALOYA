@@ -249,7 +249,7 @@
             <use href="#buscar"/>
           </svg>
           <h3>No encontramos ese servicio</h3>
-          <p>Prueba otra palabra o explora todas las categorías.</p>
+          <p>Usa otra palabra o explora todas las categorías.</p>
           <button class="btn btn-outline" (click)="filtrar('')">Ver todos</button>
         </div>
         <div class="category-grid" *ngIf="!cargando && !error">
@@ -275,7 +275,7 @@
         <p class="muted">{{ seleccion }} · Cochabamba</p>
       </div>
     </div>
-    <p class="demo-note">Se muestran trabajadores activos que ofrecen este servicio y tienen sus documentos de verificación aprobados.</p>
+    <p class="worker-verification-note">Se muestran trabajadores activos que ofrecen este servicio y tienen sus documentos de verificación aprobados.</p>
     <div class="workers-layout">
       <div class="worker-list">
         <p *ngIf="trabajadoresCargando" role="status">Buscando trabajadores verificados…</p>
@@ -326,23 +326,6 @@
       <h2>Inicia sesión para ver tus solicitudes</h2>
       <button class="btn" (click)="solicitar()">Iniciar sesión</button>
     </div>
-    <details class="demo-panel" *ngIf="!tipoOperacion">
-      <summary>Zona de demostración</summary>
-      <p>Explora ejemplos de una reserva ficticia. Las acciones de esta demo son simuladas.</p>
-      <div class="demo-actions">
-        <button class="btn btn-outline" type="button" *ngFor="let ejemplo of ejemplosDemo"
-                [attr.aria-pressed]="demoActual === ejemplo" (click)="demoActual = ejemplo; demoMensaje = ''">
-          {{ ejemplo.nombre }}
-        </button>
-      </div>
-      <article class="demo-preview" *ngIf="demoActual" aria-label="Vista de ejemplo">
-        <p class="demo-badge">DEMO · Reserva de plomería</p>
-        <h2>{{ demoActual.nombre }}</h2>
-        <p>{{ demoActual.detalle }}</p>
-        <button class="btn" type="button" (click)="demoMensaje = demoActual.resultado">{{ demoActual.accion }}</button>
-        <p *ngIf="demoMensaje" role="status">{{ demoMensaje }}</p>
-      </article>
-    </details>
     <button *ngIf="tipoOperacion" class="btn btn-outline" type="button" (click)="volverDeOperacion()">
       {{ tipoOperacion === 'cancelacion-trabajador' ? 'Volver a mis servicios' : 'Volver a mis solicitudes' }}
     </button>

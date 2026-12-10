@@ -568,15 +568,7 @@ nav button.active:after{
 .breadcrumb span{
   margin:0 12px;
 }
-.demo-label{
-  font-size:10px;
-  color:var(--warning-ink);
-  background:var(--warning-surface);
-  border-radius:20px;
-  padding:8px 12px;
-  white-space:nowrap;
-}
-.demo-note{
+.worker-verification-note{
   color:var(--muted);
   font-size:12px;
   margin-bottom:25px;
@@ -1181,9 +1173,6 @@ footer small{
   .worker-actions .btn{
     flex:1;
   }
-  .demo-label{
-    font-size:9px;
-  }
   .timeline li{
     font-size:9px;
     line-height:1.5;
@@ -1383,7 +1372,7 @@ app-solicitudes > form:first-of-type {
   .page-shell form:not(.catalog-search) > button.btn { width: 100%; }
 }
 
-/* Portada y demostración local */
+/* Portada */
 .hero { background: radial-gradient(ellipse at 80% 20%, var(--secondary-container), var(--paper) 74%); }
 .hero-art img {
   display: block;
@@ -1414,20 +1403,6 @@ app-solicitudes > form:first-of-type {
   border-radius: 14px;
 }
 .home-story h2 { margin-top: 0; color: var(--on-primary-container); }
-.demo-panel {
-  margin: 24px 0;
-  padding: clamp(16px, 4vw, 26px);
-  background: var(--surface-tint);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-}
-.demo-panel summary { color: var(--deep); cursor: pointer; font-size: 1.1rem; font-weight: 700; }
-.demo-panel p { color: var(--muted); }
-.demo-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.demo-actions button[aria-pressed="true"] { background: var(--secondary-container); border-color: var(--primary); }
-.demo-preview { margin-top: 20px; padding: 20px; background: #fff; border-radius: 12px; }
-.demo-preview h2 { margin: 6px 0; }
-.demo-preview .demo-badge { margin: 0; color: var(--on-primary-container); font-size: .8rem; font-weight: 700; }
 @media (max-width: 680px) {
   .home-story { grid-template-columns: 1fr; }
 }
@@ -1518,7 +1493,7 @@ body, .topbar { background: var(--paper); }
 .home-story { background: var(--primary-container); }
 .hero, .home-story, .modal { border-radius: 20px; }
 .sidebar, .filter-panel, .category-card, .worker-card, .help-card,
-.editorial-card, .role-card, .demo-panel, .demo-preview,
+.editorial-card, .role-card,
 .document-card, .request-card, .decision-form, .review-form, .claim-detail, .solicitud-card {
   background-color: var(--surface);
   box-shadow: var(--elevation-1);

@@ -4,10 +4,10 @@ La rama parte de la [revisión de presentación](https://github.com/Keith017385/
 
 ## Decisiones
 
-- **Portada:** empieza con una búsqueda conectada al catálogo y una lista de categorías de la API. La guía breve queda después de las categorías. Se retiraron las fotos de stock y el área promocional para poner el servicio primero.
+- **Portada:** empieza con una búsqueda conectada al catálogo y una lista de categorías de la API. La guía breve queda después de las categorías. Las referencias visuales de Keith se adaptaron con un fondo oscuro, un acento violeta y una llave vectorial original. No se reutilizan imágenes, textos ni marcas de las referencias.
 - **Catálogo:** búsqueda y filtros identificables, con selección explícita, carga, error recuperable y estado sin coincidencias.
 - **Accesibilidad:** salto al contenido, menú móvil con estado anunciado y retorno de foco al cerrarlo con Escape. Los controles revisados no dependen solo del color.
-- **Carga inicial:** la portada no requiere descargar imágenes promocionales. No se ha medido su tiempo de carga en condiciones reales.
+- **Carga inicial:** la portada no carga fotografías promocionales; la ilustración es un SVG local. No se ha medido su tiempo de carga en condiciones reales.
 
 ## Validación de la rama y siguiente paso
 

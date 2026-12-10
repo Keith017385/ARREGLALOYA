@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 390" fill="none">
+  <defs>
+    <linearGradient id="steel" x1="44" y1="210" x2="163" y2="218" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1c1a37"/><stop offset=".13" stop-color="#a2a4c5"/><stop offset=".24" stop-color="#eef2ff"/>
+      <stop offset=".43" stop-color="#9ba1bb"/><stop offset=".61" stop-color="#515775"/><stop offset=".8" stop-color="#c6cae7"/><stop offset="1" stop-color="#777d9e"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="65" y1="7" x2="143" y2="330" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f4ecff"/><stop offset=".32" stop-color="#9890c9"/><stop offset=".73" stop-color="#352952"/><stop offset="1" stop-color="#d3c9ee"/>
+    </linearGradient>
+    <linearGradient id="inset" x1="85" y1="144" x2="125" y2="150" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#433b63"/><stop offset=".31" stop-color="#8488a4"/><stop offset=".65" stop-color="#b1b4ce"/><stop offset="1" stop-color="#282740"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#cfb4ff" stop-opacity=".72"/><stop offset=".58" stop-color="#a17af5" stop-opacity=".23"/><stop offset="1" stop-color="#a17af5" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="depth" x="-45%" y="-35%" width="200%" height="200%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="10" dy="14" stdDeviation="12" flood-color="#150825" flood-opacity=".72"/>
+    </filter>
+    <path id="body" fill-rule="evenodd" d="M54 15A56 56 0 0 0 45 89c8 12 18 19 31 22l-3 143a36 36 0 1 0 62 0l-3-143c14-5 24-13 32-26a56 56 0 0 0-6-64l-18 36-27 7-32-18-3-24z M104 270l13 7v15l-13 8-13-8v-15z"/>
+  </defs>
+  <ellipse cx="243" cy="193" rx="213" ry="175" fill="url(#halo)"/>
+  <g stroke="#e2d6ff" stroke-opacity=".25">
+    <circle cx="246" cy="196" r="143"/><circle cx="246" cy="196" r="160" stroke-dasharray="2 8"/>
+    <path d="M222 21h48m-24-8v16M222 369h48m-24-8v16M52 195h25m-12-8v16m350-8h25m-12-8v16"/>
+  </g>
+  <g transform="translate(247 192) rotate(38) scale(1.03) translate(-104 -161)" filter="url(#depth)">
+    <use href="#body" x="6" y="5" fill="#33274d" stroke="#17152e" stroke-width="3"/>
+    <use href="#body" fill="url(#steel)" stroke="url(#edge)" stroke-width="2.4"/>
+    <path d="M50 27c-14 18-16 38-7 54 7 14 18 22 33 26m57 1c14-6 23-13 30-27 7-14 7-33-1-47" stroke="#f7efff" stroke-opacity=".57" stroke-width="1.5"/>
+    <path d="M78 110l8 9-2 131m46-139-8 8 2 131" stroke="#26253e" stroke-opacity=".62" stroke-width="2"/>
+    <rect x="88" y="120" width="31" height="125" rx="10" fill="url(#inset)" stroke="#3c355b"/>
+    <path d="M94 135v93m19-96v100" stroke="#efe9ff" stroke-opacity=".3" stroke-width="1.5"/>
+    <path d="m104 270 13 7v15l-13 8-13-8v-15z" stroke="#f5eaff" stroke-opacity=".6" stroke-width="1.5"/>
+    <path d="M79 273a28 28 0 0 0 21 36m8 0a28 28 0 0 0 22-31" stroke="#f5eaff" stroke-opacity=".38" stroke-width="1.4"/>
+    <path d="m97 180 5-12 5 12m-8-4h6m4-8 4 5 4-5m-4 5v7" stroke="#37304e" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

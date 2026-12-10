@@ -42,7 +42,7 @@
   </symbol>
 </svg>
 <a class="skip-navigation" href="#contenido-principal">Ir al contenido</a>
-<header class="topbar" (keydown.escape)="cerrarMenu($event)">
+<header class="topbar" [class.home-topbar]="vista === 'inicio'" (keydown.escape)="cerrarMenu($event)">
   <div class="nav-shell">
     <a class="brand" href="#" (click)="$event.preventDefault(); navegar('inicio')">
       <span class="brand-mark">
@@ -121,17 +121,22 @@
 <main id="contenido-principal" tabindex="-1">
   <ng-container *ngIf="vista === 'inicio'">
     <section class="home-entry" aria-labelledby="inicio-titulo">
-      <p class="home-location">Cochabamba, Bolivia</p>
-      <h1 id="inicio-titulo">¿Qué necesitas arreglar?</h1>
-      <p>Busca un servicio para tu casa y revisa la cotización antes de reservar.</p>
-      <form class="catalog-search home-search" role="search" aria-label="Buscar desde el inicio" (ngSubmit)="buscar()">
-        <label for="buscar-inicio">Buscar un servicio</label>
-        <div class="home-search-row">
-          <input id="buscar-inicio" name="busquedaInicio" type="search" [(ngModel)]="q" maxlength="80"
-            placeholder="Ej. plomería">
-          <button type="submit" class="btn">Buscar</button>
-        </div>
-      </form>
+      <div class="home-entry-text">
+        <p class="home-location">Cochabamba, Bolivia</p>
+        <h1 id="inicio-titulo">¿Qué necesitas<br><em>arreglar?</em></h1>
+        <p class="home-intro">Encuentra un servicio para tu casa. Revisa la cotización antes de reservar.</p>
+        <form class="catalog-search home-search" role="search" aria-label="Buscar desde el inicio" (ngSubmit)="buscar()">
+          <label for="buscar-inicio">Buscar un servicio</label>
+          <div class="home-search-row">
+            <input id="buscar-inicio" name="busquedaInicio" type="search" [(ngModel)]="q" maxlength="80"
+              placeholder="Ej. plomería">
+            <button type="submit" class="btn">Buscar</button>
+          </div>
+        </form>
+      </div>
+      <div class="home-entry-art" aria-hidden="true">
+        <img src="assets/llave-arreglo.svg" alt="" width="460" height="390" fetchpriority="high">
+      </div>
     </section>
     <section class="home-services home-directory" aria-labelledby="servicios-inicio">
       <div class="section-heading">

@@ -4,16 +4,16 @@ La rama parte de la [revisión de presentación](https://github.com/Keith017385/
 
 ## Decisiones
 
-- **Portada:** una acción principal y una explicación breve del recorrido real. Se mantienen la identidad local y las fotos existentes; no se añaden servicios ni cifras no verificadas.
+- **Portada:** empieza con una búsqueda conectada al catálogo y una lista de categorías de la API. La guía breve queda después de las categorías. Se retiraron las fotos de stock y el área promocional para poner el servicio primero.
 - **Catálogo:** búsqueda y filtros identificables, con selección explícita, carga, error recuperable y estado sin coincidencias.
 - **Accesibilidad:** salto al contenido, menú móvil con estado anunciado y retorno de foco al cerrarlo con Escape. Los controles revisados no dependen solo del color.
-- **Velocidad de la portada:** variantes WebP del material existente, dimensiones declaradas y PNG como respaldo. El archivo principal pasa de 2.233 kB a 16,6 kB o 43,8 kB según la variante; son tamaños de archivo, no tiempos de carga medidos.
+- **Carga inicial:** la portada no requiere descargar imágenes promocionales. No se ha medido su tiempo de carga en condiciones reales.
 
 ## Validación de la rama y siguiente paso
 
 | Flujo | Evidencia esperada |
 | --- | --- |
-| Portada y catálogo | Revisar a 360, 768 y 1366 px: llamada principal visible, filtros accionables y sin desplazamiento horizontal. Probar búsqueda con y sin resultados. |
+| Portada y catálogo | Revisar a 360, 768 y 1366 px: buscador visible, filtros accionables y sin desplazamiento horizontal. Probar búsqueda con y sin resultados. |
 | Menú móvil | Tab llega al control; Enter abre; Escape cierra y devuelve el foco al botón. El enlace inicial permite saltar directamente al contenido. |
 | Anticipo | Declarar no significa acreditar. Ante un envío incierto, consultar el estado antes de permitir un nuevo envío; registrar las peticiones que se producen. |
 | Cancelación | Volver no modifica la reserva. Confirmar cambia el estado e historial solo tras la respuesta del sistema. Verificar con teclado y datos ficticios. |

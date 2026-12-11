@@ -55,6 +55,14 @@ interface EventoSolicitud {
 @Component({
   selector: 'app-solicitudes',
   templateUrl: './solicitudes.component.html',
+  styleUrls: ['./solicitudes.component.css'],
+  styles: [`
+    .solicitud-estado { display: inline-block; padding: .3rem .6rem; border-left: 3px solid #0b6e7f;
+      background: #eef6f7; color: #14304a; font-weight: 600; }
+    .solicitud-lista button, .solicitud-lista a.btn { min-height: 44px; margin: .2rem .35rem .2rem 0; }
+    .solicitud-lista :focus-visible { outline: 3px solid #173d59; outline-offset: 3px; }
+    .solicitud-lista, .solicitud-lista article { overflow-wrap: anywhere; }
+  `],
 })
 export class SolicitudesComponent implements OnInit {
   @Input() categoriaInicial = '';
@@ -65,6 +73,8 @@ export class SolicitudesComponent implements OnInit {
   categorias: Categoria[] = [];
   zonas: Array<{ id: string; nombre: string }> = [];
   solicitudes: Solicitud[] = [];
+  cargandoSolicitudes = false;
+  errorSolicitudes = '';
   solicitudEditada = '';
   datosEdicion = { descripcion: '', ubicacion: '' };
   guardandoEdicion = false;
@@ -320,9 +330,29 @@ export class SolicitudesComponent implements OnInit {
     );
   }
 
-  private cargar(): void {
-    this.http.get<Solicitud[]>('/api/solicitudes')
-      .subscribe(datos => this.solicitudes = datos, error => this.mostrarError(error));
+  cargar(): void {
+    if (this.cargandoSolicitudes) return;
+    this.cargandoSolicitudes = true;
+    this.errorSolicitudes = '';
+    this.http.get<Solicitud[]>('/api/solicitudes').subscribe(
+      datos => { this.solicitudes = datos; this.cargandoSolicitudes = false; },
+      () => {
+        this.cargandoSolicitudes = false;
+        this.errorSolicitudes = 'No pudimos actualizar tus solicitudes. Puedes volver a consultar.';
+      },
+    );
+  }
+
+  irASeccion(evento: Event, destino: HTMLElement): void {
+    evento.preventDefault();
+    destino.focus();
+  }
+
+  etiquetaSolicitud(estado: string): string {
+    if (estado === 'publicada') return 'Solicitud publicada';
+    if (estado === 'cerrada') return 'Solicitud cerrada';
+    if (estado === 'cancelada') return 'Solicitud cancelada';
+    return String(estado || 'Estado no disponible').replace(/_/g, ' ');
   }
 
   private mostrarError(error: HttpErrorResponse): void {

@@ -338,7 +338,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     const stageWidth = canvas.clientWidth || 480;
     const stageHeight = canvas.clientHeight || stageWidth;
     canvas.height = Math.max(360, Math.round(480 * stageHeight / stageWidth));
-    this.chromaContext = canvas.getContext('2d', { willReadFrequently: true });
+    this.chromaContext = canvas.getContext('2d');
     if (!this.chromaContext) return;
     video.muted = true;
     video.load();

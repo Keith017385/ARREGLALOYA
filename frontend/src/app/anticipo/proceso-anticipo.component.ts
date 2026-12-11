@@ -8,7 +8,7 @@ interface InstruccionesPago {
   banco: string | null;
   beneficiario: string | null;
   cuenta: string | null;
-  qrUrl: string | null;
+  modoDemo: boolean;
 }
 
 interface ProcesoAnticipo {
@@ -88,13 +88,13 @@ interface ProcesoAnticipo {
             <div [hidden]="requiereConsulta">
               <span class="eyebrow">PAGO POR TRANSFERENCIA</span>
               <h4>Datos para transferir el anticipo</h4>
+              <p *ngIf="proceso.instrucciones.modoDemo" class="feedback warning" role="alert">MODO DEMOSTRACIÓN: datos ficticios. No realices transferencias reales.</p>
               <dl>
                 <div><dt>Banco</dt><dd>{{ proceso.instrucciones.banco }}</dd></div>
                 <div><dt>Titular</dt><dd>{{ proceso.instrucciones.beneficiario }}</dd></div>
                 <div><dt>Número de cuenta</dt><dd>{{ proceso.instrucciones.cuenta }}</dd></div>
                 <div><dt>Importe</dt><dd>Bs {{ proceso.importe }}</dd></div>
               </dl>
-              <img *ngIf="proceso.instrucciones.qrUrl" class="payment-qr" [src]="proceso.instrucciones.qrUrl" alt="QR de pago">
             </div>
             <form class="payment-form" #formulario="ngForm" (ngSubmit)="enviar()">
               <h4>{{ requiereConsulta ? 'Datos conservados' : 'Declara una transferencia realizada' }}</h4>
@@ -105,19 +105,19 @@ interface ProcesoAnticipo {
               <label>Fecha y hora de la transferencia
                 <input type="datetime-local" name="fechaTransferencia" [(ngModel)]="fechaTransferencia" required>
               </label>
-              <label>Comprobante (opcional, PDF, PNG o JPG; máximo 5 MB)
+              <label>Comprobante de pago (obligatorio, PDF, PNG o JPG; máximo 5 MB)
                 <input type="file" accept="application/pdf,image/png,image/jpeg" (change)="seleccionarComprobante($event)">
               </label>
               <small *ngIf="comprobante">Archivo: {{ comprobante.name }}</small>
               <button *ngIf="!requiereConsulta" class="btn" type="submit"
-                      [disabled]="formulario.invalid || enviando || cargando">
+                      [disabled]="formulario.invalid || !comprobante || enviando || cargando">
                 {{ enviando ? 'Enviando…' : 'Declarar anticipo' }}
               </button>
               </fieldset>
             </form>
           </div>
           <ng-template #noTransferConfigured>
-            <p class="feedback warning">La administración aún no configuró los datos de transferencia. No realices el pago hasta que aparezcan aquí.</p>
+            <p class="feedback warning">La administración aún no configuró la cuenta bancaria. No realices el pago hasta que aparezca aquí.</p>
           </ng-template>
         </ng-container>
         <p *ngIf="mensaje" class="feedback success" role="status">{{ mensaje }}</p>
@@ -258,12 +258,13 @@ export class ProcesoAnticipoComponent implements OnChanges, OnDestroy {
         || this.proceso.estadoReserva !== 'pendiente_anticipo' || this.proceso.pagoAcreditado
         || this.proceso.declaracion?.estado === 'pendiente' || !this.proceso.instrucciones.configurado
         || !this.referencia.trim() || !this.fechaTransferencia) return;
+    if (!this.comprobante) { this.error = 'Adjunta el comprobante de la transferencia.'; return; }
     const fecha = new Date(this.fechaTransferencia);
     if (!Number.isFinite(fecha.getTime())) { this.error = 'Selecciona la fecha real de la transferencia.'; return; }
     const cuerpo = new FormData();
     cuerpo.append('referencia', this.referencia.trim());
     cuerpo.append('fechaTransferencia', fecha.toISOString());
-    if (this.comprobante) cuerpo.append('comprobante', this.comprobante, this.comprobante.name);
+    cuerpo.append('comprobante', this.comprobante, this.comprobante.name);
     this.enviando = true;
     this.error = '';
     this.mensaje = '';

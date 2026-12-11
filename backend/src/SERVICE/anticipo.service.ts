@@ -78,14 +78,13 @@ export class AnticipoService {
     const banco = process.env.ANTICIPO_BANCO?.trim() || null;
     const beneficiario = process.env.ANTICIPO_TITULAR?.trim() || null;
     const cuenta = process.env.ANTICIPO_CUENTA?.trim() || null;
-    const qr = process.env.ANTICIPO_QR_URL?.trim() || '';
-    const qrUrl = /^https:\/\//i.test(qr) ? qr : null;
+    const modoDemo = process.env.ANTICIPO_MODO_DEMO?.trim().toLowerCase() === 'true';
     return {
       configurado: Boolean(banco && beneficiario && cuenta),
       banco,
       beneficiario,
       cuenta,
-      qrUrl,
+      modoDemo,
     };
   }
 }

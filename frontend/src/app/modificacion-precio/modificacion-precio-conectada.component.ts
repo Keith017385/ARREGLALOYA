@@ -6,7 +6,7 @@ import { ModificacionPrecioApiService, PropuestaPrecioGuardada, ResultadoDecisio
   selector: 'app-modificacion-precio-conectada',
   template: `
     <section class="empty-state" *ngIf="reservaId">
-      <h2>CU-06 · Modificación del precio</h2>
+      <h2>Cambios de precio</h2>
       <p>Trabajador: proponer un cambio mientras el servicio está en ejecución.</p>
       <form (ngSubmit)="proponer()">
         <label for="variacion-real">Variación en bolivianos</label>

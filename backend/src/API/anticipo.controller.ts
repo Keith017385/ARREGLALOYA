@@ -37,7 +37,7 @@ function validarId(valor: unknown, nombre: string): string {
   return valor;
 }
 function validarComprobante(archivo?: ArchivoSubido) {
-  if (!archivo) return undefined;
+  if (!archivo) throw new BadRequestException('Adjunta el comprobante de la transferencia.');
   if (archivo.buffer.length < 5) {
     throw new BadRequestException('El comprobante está vacío o incompleto.');
   }

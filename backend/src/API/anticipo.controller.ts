@@ -102,15 +102,13 @@ export class AnticipoController {
   async declarar(
     @Req() solicitud: SolicitudAutenticada,
     @Param('reservaId') reservaId: string,
-    @Body() cuerpo: { referencia?: unknown; fechaTransferencia?: unknown } | undefined,
+    @Body() _cuerpo: undefined,
     @UploadedFile() archivo?: ArchivoSubido,
   ) {
     const actorId = obtenerActor(solicitud);
     validarId(reservaId, 'reserva');
     try {
       return await this.servicio.declarar(reservaId, actorId, {
-        referencia: cuerpo?.referencia,
-        fechaTransferencia: cuerpo?.fechaTransferencia,
         comprobante: validarComprobante(archivo),
       });
     } catch (error) { traducirError(error); }
@@ -120,6 +118,13 @@ export class AnticipoController {
   @Header('Cache-Control', 'no-store')
   async listarPendientes(@Req() solicitud: SolicitudAutenticada) {
     try { return await this.servicio.listarPendientes(obtenerActor(solicitud)); }
+    catch (error) { traducirError(error); }
+  }
+
+  @Get('administracion/anticipos-historial')
+  @Header('Cache-Control', 'no-store')
+  async historial(@Req() solicitud: SolicitudAutenticada) {
+    try { return await this.servicio.historial(obtenerActor(solicitud)); }
     catch (error) { traducirError(error); }
   }
 
@@ -145,12 +150,13 @@ export class AnticipoController {
   async resolver(
     @Req() solicitud: SolicitudAutenticada,
     @Param('declaracionId') declaracionId: string,
-    @Body() cuerpo: { decision?: unknown; motivo?: unknown } | undefined,
+    @Body() cuerpo: { decision?: unknown; motivo?: unknown; referencia?: unknown; fechaTransferencia?: unknown } | undefined,
   ) {
     validarId(declaracionId, 'declaración');
     try {
       return await this.servicio.resolver(
         obtenerActor(solicitud), declaracionId, cuerpo?.decision, cuerpo?.motivo,
+        cuerpo?.referencia, cuerpo?.fechaTransferencia,
       );
     } catch (error) { traducirError(error); }
   }

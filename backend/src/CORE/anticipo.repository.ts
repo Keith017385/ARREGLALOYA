@@ -1,6 +1,4 @@
 export interface DatosPagoAnticipo {
-  referencia: string;
-  fechaTransferencia: Date;
   comprobante?: {
     nombre: string;
     mime: 'application/pdf' | 'image/png' | 'image/jpeg';
@@ -24,8 +22,8 @@ export interface ProcesoAnticipo {
   declaracion: null | {
     id: string;
     estado: 'pendiente' | 'acreditada' | 'rechazada';
-    referencia: string;
-    fechaTransferencia: Date;
+    referencia: string | null;
+    fechaTransferencia: Date | null;
     solicitadaEn: Date;
     motivoRevision: string | null;
   };
@@ -37,8 +35,8 @@ export interface AnticipoPendiente {
   cliente: string;
   servicio: string;
   importe: string;
-  referencia: string;
-  fechaTransferencia: Date;
+  referencia: string | null;
+  fechaTransferencia: Date | null;
   solicitadaEn: Date;
   comprobanteDisponible: boolean;
 }
@@ -47,6 +45,19 @@ export interface ComprobanteAnticipo {
   nombre: string;
   mime: string;
   contenido: Buffer;
+}
+
+export interface EventoHistorialAnticipo {
+  id: string;
+  declaracionId: string;
+  reservaId: string;
+  cliente: string;
+  actor: string;
+  accion: string;
+  referencia: string | null;
+  fechaTransferencia: Date | null;
+  motivo: string | null;
+  registradaEn: Date;
 }
 
 export abstract class AnticipoRepository {
@@ -60,5 +71,8 @@ export abstract class AnticipoRepository {
     declaracionId: string,
     decision: 'acreditada' | 'rechazada',
     motivo: string,
+    referencia: string | null,
+    fechaTransferencia: Date | null,
   ): Promise<{ declaracionId: string; reservaId: string; estado: string }>;
+  abstract historial(actorId: string): Promise<EventoHistorialAnticipo[]>;
 }

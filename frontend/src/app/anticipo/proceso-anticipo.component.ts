@@ -20,8 +20,6 @@ interface ProcesoAnticipo {
   declaracion: null | {
     id: string;
     estado: 'pendiente' | 'acreditada' | 'rechazada';
-    referencia: string;
-    fechaTransferencia: string;
     solicitadaEn: string;
     motivoRevision: string | null;
   };
@@ -54,7 +52,7 @@ interface ProcesoAnticipo {
           <strong>{{ tituloEstadoAnticipo() }}</strong>
           <p class="advance-next" *ngIf="siguientePaso()">{{ siguientePaso() }}</p>
           <p *ngIf="proceso.estadoReserva === 'pendiente_anticipo' && proceso.declaracion?.estado === 'pendiente'">
-            Reportaste el pago el {{ proceso.declaracion?.solicitadaEn | date:'dd/MM/yyyy HH:mm':'-0400' }}.
+            Número interno ANT-{{ proceso.declaracion?.id }} · Reportado el {{ proceso.declaracion?.solicitadaEn | date:'dd/MM/yyyy HH:mm':'-0400' }}.
             La reserva todavía no está confirmada.
           </p>
           <p *ngIf="proceso.estadoReserva === 'pendiente_anticipo' && proceso.declaracion?.estado === 'rechazada'">
@@ -99,15 +97,10 @@ interface ProcesoAnticipo {
             <form class="payment-form" #formulario="ngForm" (ngSubmit)="enviar()">
               <h4>{{ requiereConsulta ? 'Datos conservados' : 'Declara una transferencia realizada' }}</h4>
               <fieldset class="payment-fields" [disabled]="enviando || cargando || requiereConsulta">
-              <label>Referencia o número de transacción
-                <input name="referencia" [(ngModel)]="referencia" required maxlength="160" autocomplete="off">
-              </label>
-              <label>Fecha y hora de la transferencia
-                <input type="datetime-local" name="fechaTransferencia" [(ngModel)]="fechaTransferencia" required>
-              </label>
               <label>Comprobante de pago (obligatorio, PDF, PNG o JPG; máximo 5 MB)
                 <input type="file" accept="application/pdf,image/png,image/jpeg" (change)="seleccionarComprobante($event)">
               </label>
+              <small>Adjunta una foto clara o un PDF del comprobante. El sistema registra automáticamente el número interno y la hora de envío; no necesitas escribir los datos de la transferencia.</small>
               <small *ngIf="comprobante">Archivo: {{ comprobante.name }}</small>
               <button *ngIf="!requiereConsulta" class="btn" type="submit"
                       [disabled]="formulario.invalid || !comprobante || enviando || cargando">
@@ -181,8 +174,6 @@ export class ProcesoAnticipoComponent implements OnChanges, OnDestroy {
   enviando = false;
   error = '';
   mensaje = '';
-  referencia = '';
-  fechaTransferencia = '';
   comprobante: File | null = null;
   requiereConsulta = false;
   readonly etiquetaEstadoReserva = etiquetaEstadoReserva;
@@ -201,7 +192,7 @@ export class ProcesoAnticipoComponent implements OnChanges, OnDestroy {
     this.peticiones = new Subscription();
     this.proceso = null;
     this.cargando = this.enviando = this.requiereConsulta = false;
-    this.error = this.mensaje = this.referencia = this.fechaTransferencia = '';
+    this.error = this.mensaje = '';
     this.comprobante = null;
     this.cargar();
   }
@@ -256,14 +247,9 @@ export class ProcesoAnticipoComponent implements OnChanges, OnDestroy {
   enviar(): void {
     if (!this.reservaId || !this.proceso || this.cargando || this.enviando || this.requiereConsulta
         || this.proceso.estadoReserva !== 'pendiente_anticipo' || this.proceso.pagoAcreditado
-        || this.proceso.declaracion?.estado === 'pendiente' || !this.proceso.instrucciones.configurado
-        || !this.referencia.trim() || !this.fechaTransferencia) return;
+        || this.proceso.declaracion?.estado === 'pendiente' || !this.proceso.instrucciones.configurado) return;
     if (!this.comprobante) { this.error = 'Adjunta el comprobante de la transferencia.'; return; }
-    const fecha = new Date(this.fechaTransferencia);
-    if (!Number.isFinite(fecha.getTime())) { this.error = 'Selecciona la fecha real de la transferencia.'; return; }
     const cuerpo = new FormData();
-    cuerpo.append('referencia', this.referencia.trim());
-    cuerpo.append('fechaTransferencia', fecha.toISOString());
     cuerpo.append('comprobante', this.comprobante, this.comprobante.name);
     this.enviando = true;
     this.error = '';
@@ -295,7 +281,7 @@ export class ProcesoAnticipoComponent implements OnChanges, OnDestroy {
     if (proceso.estadoReserva !== 'pendiente_anticipo' || proceso.pagoAcreditado) return '';
     if (proceso.declaracion?.estado === 'pendiente') return 'Le toca a Administración verificar la transferencia.';
     if (!proceso.instrucciones.configurado) return 'Espera a que Administración publique los datos de transferencia.';
-    if (proceso.declaracion?.estado === 'rechazada') return 'Te toca revisar el motivo y corregir los datos de la declaración.';
+    if (proceso.declaracion?.estado === 'rechazada') return 'Te toca revisar el motivo y volver a enviar el comprobante.';
     return 'Te toca declarar el anticipo una vez hecha la transferencia.';
   }
 
@@ -305,8 +291,8 @@ export class ProcesoAnticipoComponent implements OnChanges, OnDestroy {
     if (this.proceso?.pagoAcreditado) return 'Pago acreditado y reserva habilitada.';
     if (this.requiereConsulta) return 'Comprueba el resultado del envío antes de continuar.';
     if (this.proceso && !this.proceso.instrucciones.configurado) return 'Datos bancarios no disponibles por el momento.';
-    if (this.proceso?.declaracion?.estado === 'rechazada') return 'Revisa el motivo y reporta el pago nuevamente.';
-    return 'Realiza la transferencia y registra su referencia.';
+    if (this.proceso?.declaracion?.estado === 'rechazada') return 'Revisa el motivo y vuelve a enviar el comprobante.';
+    return 'Realiza la transferencia y adjunta el comprobante para que Administración la verifique.';
   }
 
   tituloEstadoAnticipo(): string {

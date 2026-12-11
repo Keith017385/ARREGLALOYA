@@ -13,7 +13,7 @@ La integración de los aportes de Keith para reserva, anticipo y cancelación ya
 
 ## Preparar PostgreSQL
 
-El repositorio incluye migraciones incrementales hasta la 14. El esquema base, el instalador de base nueva y la migración 15 no están incluidos. **No es posible hacer una instalación desde cero usando solo este repositorio**: solicita los dos archivos base al responsable de la base, verifica su versión y valida primero en PostgreSQL de desarrollo.
+El repositorio incluye migraciones incrementales hasta la 14 y la migración 16 para el historial de anticipos. El esquema base y el instalador de base nueva no están incluidos. **No es posible hacer una instalación desde cero usando solo este repositorio**: solicita los dos archivos base al responsable de la base, verifica su versión y valida primero en PostgreSQL de desarrollo. Si tu base también tiene pendiente la migración 15 de cancelaciones, aplícala antes de la 16.
 
 En una base de desarrollo vacía, instala primero `01_esquema.sql` y `02_reglas_y_operaciones.sql` del proyecto de base de datos Arréglalo Ya. Luego ejecuta las migraciones del repositorio en el siguiente orden:
 
@@ -28,6 +28,7 @@ En una base de desarrollo vacía, instala primero `01_esquema.sql` y `02_reglas_
 - `12_sesion_http.sql`
 - `13_apelacion_sancion.sql`
 - `14_proceso_pago_anticipo.sql`
+- `16_historial_anticipo_y_datos_del_comprobante.sql`
 
 En desarrollo local, las sesiones se guardan en memoria y se reinician al detener el backend. En producción, aplica `12_sesion_http.sql` antes de iniciar el servicio y otorga al usuario del backend permisos sobre esa tabla; configura un `SESSION_SECRET` aleatorio de al menos 32 caracteres. En una base compartida, el propietario debe aplicar solo las migraciones pendientes y otorgar los permisos de acceso correspondientes. Las zonas se cargan por entorno y deben existir para publicar solicitudes. Las cuentas nuevas reciben el rol cliente; la administración de la base debe asignar los demás roles.
 

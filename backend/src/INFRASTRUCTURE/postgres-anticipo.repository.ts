@@ -5,6 +5,7 @@ import type {
   AnticipoRepository,
   ComprobanteAnticipo,
   DatosPagoAnticipo,
+  EventoHistorialAnticipo,
   ProcesoAnticipo,
 } from '../CORE/anticipo.repository';
 
@@ -146,7 +147,7 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
         VALUES ($1::bigint, $2, $3::numeric, 'iniciado', $4)
         RETURNING movimiento_id::text AS id
         `,
-        [financiera.solicitudId, `transferencia-anticipo-${randomUUID()}`, financiera.importe, datos.referencia],
+        [financiera.solicitudId, `registro-anticipo-${randomUUID()}`, financiera.importe, `ANT-${randomUUID()}`],
       );
       const movimientoId = movimiento.rows[0]?.id;
       if (!movimientoId) throw new Error('PostgreSQL no devolvió el movimiento de anticipo.');
@@ -164,12 +165,21 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
           financiera.solicitudId,
           movimientoId,
           actorId,
-          datos.referencia,
-          datos.fechaTransferencia,
+          null,
+          null,
           datos.comprobante?.nombre ?? null,
           datos.comprobante?.mime ?? null,
           datos.comprobante?.contenido ?? null,
         ],
+      );
+
+      await cliente.query(
+        `INSERT INTO arreglalo.historial_declaracion_anticipo
+           (declaracion_id, actor_id, accion, motivo)
+         SELECT declaracion_id, $2::bigint, 'comprobante_recibido', 'Comprobante enviado por el cliente.'
+         FROM arreglalo.declaracion_anticipo
+         WHERE movimiento_id = $1::bigint`,
+        [movimientoId, actorId],
       );
 
       await cliente.query('COMMIT');
@@ -217,6 +227,14 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
        WHERE declaracion_id = $1::bigint AND estado = 'pendiente' AND comprobante IS NOT NULL`,
       [declaracionId],
     );
+    if (fila) {
+      await this.pool.query(
+        `INSERT INTO arreglalo.historial_declaracion_anticipo
+           (declaracion_id, actor_id, accion, motivo)
+         VALUES ($1::bigint, $2::bigint, 'comprobante_consultado', 'Administración abrió el comprobante.')`,
+        [declaracionId, actorId],
+      );
+    }
     return fila ?? null;
   }
 
@@ -225,6 +243,8 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
     declaracionId: string,
     decision: 'acreditada' | 'rechazada',
     motivo: string,
+    referencia: string | null,
+    fechaTransferencia: Date | null,
   ): Promise<{ declaracionId: string; reservaId: string; estado: string }> {
     const cliente = await this.pool.connect();
     let descartar = false;
@@ -286,9 +306,18 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
       await cliente.query(
         `UPDATE arreglalo.declaracion_anticipo
          SET estado = $2, motivo_revision = NULLIF($3, ''), revisada_por_id = $4::bigint,
+             referencia = COALESCE($5, referencia),
+             fecha_transferencia = COALESCE($6::timestamptz, fecha_transferencia),
              resuelta_en = clock_timestamp()
          WHERE declaracion_id = $1::bigint`,
-        [declaracionId, decision, motivo, actorId],
+        [declaracionId, decision, motivo, actorId, referencia, fechaTransferencia],
+      );
+
+      await cliente.query(
+        `INSERT INTO arreglalo.historial_declaracion_anticipo
+           (declaracion_id, actor_id, accion, referencia, fecha_transferencia, motivo)
+         VALUES ($1::bigint, $2::bigint, $3, $4, $5, NULLIF($6, ''))`,
+        [declaracionId, actorId, decision, referencia, fechaTransferencia, motivo],
       );
 
       if (decision === 'acreditada') {
@@ -309,5 +338,29 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
     } finally {
       cliente.release(descartar);
     }
+  }
+
+  async historial(actorId: string): Promise<EventoHistorialAnticipo[]> {
+    await comprobarAdministrador(this.pool, actorId);
+    const { rows } = await this.pool.query<EventoHistorialAnticipo>(
+      `SELECT h.historial_id::text AS id,
+              h.declaracion_id::text AS "declaracionId",
+              sf.reserva_id::text AS "reservaId",
+              COALESCE(pc.nombre, 'Cliente #' || d.cliente_id::text) AS cliente,
+              COALESCE(pa.nombre, 'Usuario #' || h.actor_id::text) AS actor,
+              h.accion,
+              h.referencia,
+              h.fecha_transferencia AS "fechaTransferencia",
+              h.motivo,
+              h.registrada_en AS "registradaEn"
+       FROM arreglalo.historial_declaracion_anticipo h
+       JOIN arreglalo.declaracion_anticipo d USING (declaracion_id)
+       JOIN arreglalo.solicitud_financiera sf USING (solicitud_financiera_id)
+       LEFT JOIN arreglalo.perfil_usuario pc ON pc.usuario_id = d.cliente_id
+       LEFT JOIN arreglalo.perfil_usuario pa ON pa.usuario_id = h.actor_id
+       WHERE sf.tipo = 'anticipo'
+       ORDER BY h.registrada_en DESC, h.historial_id DESC`,
+    );
+    return rows;
   }
 }

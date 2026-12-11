@@ -90,3 +90,116 @@ solicitudes.inicioReserva = '2035-01-01T10:00';
 solicitudes.consultarReserva('17');
 assert.equal(solicitudes.inicioReserva, '');
 console.log('Usabilidad de reservas: verificadas las dos cancelaciones, consulta, fecha, doble envío y recuperación.');
+
+if (typeof global.FormData === 'undefined') {
+  global.FormData = class {
+    constructor() { this.campos = new Map(); }
+    append(nombre, valor) { this.campos.set(nombre, valor); }
+    get(nombre) { return this.campos.get(nombre); }
+  };
+}
+const { ProcesoAnticipoComponent } = require('../src/app/anticipo/proceso-anticipo.component.ts');
+const { throwError } = require('rxjs');
+const anticipo = {
+  reservaId: '13', estadoReserva: 'pendiente_anticipo', importe: '75.00', pagoAcreditado: false,
+  instrucciones: { configurado: true }, declaracion: null,
+};
+const pendiente = { ...anticipo, declaracion: { estado: 'pendiente' } };
+let consulta = of(anticipo);
+let respuesta;
+let declaraciones = 0;
+const avance = new ProcesoAnticipoComponent({
+  get: () => consulta,
+  post: (url, cuerpo) => { assert.match(url, /anticipo\/declaraciones$/); assert.equal(cuerpo.get('referencia'), 'REF-FICTICIA'); declaraciones++; respuesta = new Subject(); return respuesta; },
+});
+avance.reservaId = '13';
+avance.ngOnChanges({ reservaId: true });
+assert.match(avance.siguientePaso(), /Te toca declarar/);
+avance.referencia = 'REF-FICTICIA';
+avance.fechaTransferencia = '2026-12-07T14:00';
+avance.enviar();
+avance.enviar();
+assert.equal(declaraciones, 1);
+respuesta.error(new HttpErrorResponse({ status: 0 }));
+assert.equal(avance.requiereConsulta, true);
+assert.match(avance.error, /conservaron/);
+avance.enviar();
+consulta = throwError(new HttpErrorResponse({ status: 0 }));
+avance.cargar();
+assert.equal(avance.requiereConsulta, true);
+avance.enviar();
+assert.equal(declaraciones, 1);
+consulta = of(pendiente);
+avance.cargar();
+assert.equal(avance.requiereConsulta, false);
+assert.match(avance.siguientePaso(), /Administración verificar/);
+avance.enviar();
+assert.equal(declaraciones, 1);
+
+// Si el servidor confirma que no aparece una declaración, no se reenvía automáticamente.
+consulta = of(anticipo);
+avance.cargar();
+avance.enviar();
+respuesta.error(new HttpErrorResponse({ status: 409 }));
+assert.equal(avance.requiereConsulta, true);
+avance.cargar();
+assert.equal(declaraciones, 2);
+assert.match(avance.mensaje, /misma transferencia/);
+assert.equal(avance.referencia, 'REF-FICTICIA');
+avance.enviar();
+assert.equal(declaraciones, 3);
+respuesta.next(pendiente);
+respuesta.complete();
+assert.match(avance.mensaje, /aún no está confirmada/);
+consulta = of({ ...pendiente, estadoReserva: 'cancelada' });
+avance.cargar();
+assert.equal(avance.tituloEstadoAnticipo(), 'Reserva cancelada');
+assert.equal(avance.siguientePaso(), '');
+avance.enviar();
+assert.equal(declaraciones, 3);
+avance.ngOnDestroy();
+
+// Una respuesta antigua no puede sobrescribir la vista de otra reserva.
+const anterior = new Subject();
+const siguiente = new Subject();
+const navegacion = new ProcesoAnticipoComponent({
+  get: url => url.includes('/13/') ? anterior : siguiente,
+});
+navegacion.reservaId = '13';
+navegacion.ngOnChanges({ reservaId: true });
+navegacion.referencia = 'NO COMPARTIR';
+navegacion.reservaId = '25';
+navegacion.ngOnChanges({ reservaId: true });
+siguiente.next({ ...anticipo, reservaId: '25' });
+anterior.next(anticipo);
+assert.equal(navegacion.proceso.reservaId, '25');
+assert.equal(navegacion.referencia, '');
+navegacion.ngOnDestroy();
+
+for (const Cancelacion of [CancelacionClienteComponent, CancelacionTrabajadorComponent]) {
+  const c = new Cancelacion({ consultar: () => of({}) });
+  c.reservaId = '13';
+  c.ngOnChanges();
+  c.motivo = 'Motivo de prueba';
+  c.revisar();
+  let enfocados = 0;
+  c.botonVolver = { nativeElement: { focus: () => enfocados++ } };
+  c.guardando = true;
+  c.volverSinCancelar();
+  assert.equal(c.revisando, true);
+  c.guardando = false;
+  c.volverSinCancelar();
+  assert.equal(c.revisando, false);
+  c.campoMotivo = { nativeElement: { focus: () => enfocados++ } };
+  assert.equal(enfocados, 2);
+}
+
+const carga = new Subject();
+const lista = new SolicitudesComponent({ get: () => carga }, {});
+lista.cargar();
+assert.equal(lista.cargandoSolicitudes, true);
+carga.error(new HttpErrorResponse({ status: 0 }));
+assert.equal(lista.cargandoSolicitudes, false);
+assert.match(lista.errorSolicitudes, /volver a consultar/);
+assert.equal(lista.etiquetaSolicitud('publicada'), 'Solicitud publicada');
+console.log('Anticipo y solicitudes: comprobación antes del reenvío, estados reales, borrador intacto y foco de cancelación.');

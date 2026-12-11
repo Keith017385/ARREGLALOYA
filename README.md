@@ -9,11 +9,11 @@ git clone https://github.com/Keith017385/ARREGLALOYA.git
 cd ARREGLALOYA
 ```
 
-La rama de verificación de los aportes de Keith es `integracion/keith-final-2026-12-07`. Reúne su rama personal y el PR #26 sin modificar `main`. Las ramas `feature/cu*` contienen los cambios de cada caso sobre sus dependencias.
+La integración de los aportes de Keith para reserva, anticipo y cancelación ya está en `main` mediante el [PR #27](https://github.com/Keith017385/ARREGLALOYA/pull/27). Las ramas `feature/cu*` conservan el historial por caso de uso.
 
 ## Preparar PostgreSQL
 
-Este candidato usa las migraciones publicadas hasta la 14. El instalador de base nueva y la migración 15 se mencionan en la documentación como parte de un candidato local y no están incluidos en esta rama. No usar esta rama como instalación final sin incorporar los SQL base y verificar el recorrido completo.
+El repositorio incluye migraciones incrementales hasta la 14. El esquema base, el instalador de base nueva y la migración 15 no están incluidos. **No es posible hacer una instalación desde cero usando solo este repositorio**: solicita los dos archivos base al responsable de la base, verifica su versión y valida primero en PostgreSQL de desarrollo.
 
 En una base de desarrollo vacía, instala primero `01_esquema.sql` y `02_reglas_y_operaciones.sql` del proyecto de base de datos Arréglalo Ya. Luego ejecuta las migraciones del repositorio en el siguiente orden:
 
@@ -53,13 +53,13 @@ API local: `http://127.0.0.1:3000/api/`.
 
 ## Ejecutar el frontend
 
-Angular 9 requiere un Node.js compatible; la CI utiliza Node 14 para compilarlo.
+Usa Node.js 14 para Angular 9, como en CI. El comando directo de abajo evita la opción de OpenSSL que el script `npm start` incluye para versiones más nuevas de Node. Mantén este entorno local separado del Node.js 22 del backend.
 
 ```bash
 cd frontend
 npm ci
 npm run build
-npm start
+node ./node_modules/@angular/cli/bin/ng serve --host 127.0.0.1 --port 4200 --proxy-config proxy.conf.json
 ```
 
 Abrir `http://127.0.0.1:4200/`. El proxy `frontend/proxy.conf.json` reenvía las solicitudes `/api` al backend local. Ejecutar frontend y backend en dos terminales.
@@ -75,7 +75,7 @@ Las credenciales ficticias para probar los cuatro roles y el comando de carga lo
 
 El menú **Mi cuenta** muestra las opciones según los roles de la sesión. Los perfiles seleccionables en CU-03 requieren coincidencia con la zona y todas las categorías de la solicitud y aprobación vigente de carnet y certificado.
 
-Para verificar la interfaz de cada caso de uso se aceptan parámetros de URL:
+Usa el menú **Mi cuenta** para navegar en la plataforma. Los siguientes parámetros son accesos técnicos para validar casos de uso con una sesión autorizada:
 - `?modificarReserva=5` (CU-06)
 - `?finalizarReserva=5&rol=trabajador` o `?finalizarReserva=5&rol=cliente` (CU-07)
 - `?reserva=5` (CU-08)
@@ -92,7 +92,7 @@ Los ID anteriores son **ejemplos de navegación**, no registros existentes. Los 
 
 ## Validación automática
 
-GitHub Actions ejecuta `npm test` en `backend` (compilación TypeScript y pruebas Node) y `npm run build` en `frontend`. Ver pestaña *Actions* para resultados actualizados.
+GitHub Actions ejecuta `npm test` en `backend` (compilación TypeScript y pruebas Node) y `npm run build` en `frontend`. Ver pestaña *Actions* para resultados actualizados. Para comprobar la presentación de Mis solicitudes y distinguir verificación técnica de funcionalidad disponible, consulta [Revisión de presentación y validación](docs/REVISION_PRESENTACION.md).
 
 ## Limitaciones conocidas
 

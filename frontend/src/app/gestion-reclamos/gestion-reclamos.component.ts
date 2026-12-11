@@ -8,7 +8,7 @@ import { CausalReclamo, DetalleReclamo, GestionReclamosApiService, ReclamoResume
   selector: 'app-gestion-reclamos',
   template: `
     <section aria-labelledby="reclamo-titulo">
-      <h1 id="reclamo-titulo">CU-17 · Revisar reclamos formales</h1>
+      <h1 id="reclamo-titulo">Revisar reclamos formales</h1>
       <p>Analiza los antecedentes, declaraciones y operaciones vinculadas antes de registrar una resolución.</p>
       <div class="toolbar">
         <label for="reclamo-filtro">Estado</label>

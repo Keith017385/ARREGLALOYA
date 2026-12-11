@@ -8,7 +8,7 @@ import { DocumentoTrabajador, DocumentacionTrabajadorApiService, ResultadoDocume
   selector: 'app-documentacion-trabajador',
   template: `
     <section aria-labelledby="documentacion-titulo">
-      <h1 id="documentacion-titulo">CU-16 · Revisar documentación de trabajadores</h1>
+      <h1 id="documentacion-titulo">Revisar documentación de trabajadores</h1>
       <p>Consulta los documentos presentados y registra el resultado de cada revisión.</p>
       <div class="toolbar">
         <label for="documentacion-filtro">Estado</label>

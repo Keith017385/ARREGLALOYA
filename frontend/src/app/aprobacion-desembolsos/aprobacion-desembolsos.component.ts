@@ -8,7 +8,7 @@ import { AprobacionDesembolsosApiService, SolicitudDesembolso } from './aprobaci
   selector: 'app-aprobacion-desembolsos',
   template: `
     <section aria-labelledby="desembolso-titulo">
-      <h1 id="desembolso-titulo">CU-23 · Aprobar desembolsos</h1>
+      <h1 id="desembolso-titulo">Solicitudes de desembolso</h1>
       <p>Revisa el importe solicitado y el fondo disponible antes de aprobar o rechazar cada solicitud.</p>
       <p class="note"><strong>Documentación:</strong> el esquema PostgreSQL actual no contiene una tabla que vincule archivos con solicitudes financieras de desembolso. Por eso esta pantalla presenta los datos financieros, pero no puede mostrar adjuntos del trabajador.</p>
       <p *ngIf="cargando" role="status">Consultando solicitudes de desembolso…</p>

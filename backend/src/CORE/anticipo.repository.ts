@@ -13,7 +13,7 @@ export interface InstruccionesAnticipo {
   banco: string | null;
   beneficiario: string | null;
   cuenta: string | null;
-  qrUrl: string | null;
+  modoDemo: boolean;
 }
 
 export interface ProcesoAnticipo {

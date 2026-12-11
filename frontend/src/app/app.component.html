@@ -123,21 +123,28 @@
   <ng-container *ngIf="vista === 'inicio'">
     <section class="home-entry" aria-labelledby="inicio-titulo">
       <div class="home-entry-text">
-        <p class="home-location">Cochabamba, Bolivia</p>
-        <h1 id="inicio-titulo">¿Qué necesitas<br><em>arreglar?</em></h1>
-        <p class="home-intro">Encuentra un servicio para tu casa. Revisa la cotización antes de reservar.</p>
+        <p class="home-location">Servicios para el hogar <span aria-hidden="true">·</span> Cochabamba</p>
+        <h1 id="inicio-titulo">Un arreglo<br><em>cambia todo.</em></h1>
+        <p class="home-intro">Encuentra profesionales para tu casa y revisa la cotización antes de reservar.</p>
         <form class="catalog-search home-search" role="search" aria-label="Buscar desde el inicio" (ngSubmit)="buscar()">
-          <label for="buscar-inicio">Buscar un servicio</label>
+          <label for="buscar-inicio">¿Qué servicio necesitas?</label>
           <div class="home-search-row">
             <input id="buscar-inicio" name="busquedaInicio" type="search" [(ngModel)]="q" maxlength="80"
-              placeholder="Ej. plomería">
+              placeholder="Ej. Electricidad">
             <button type="submit" class="btn">Buscar</button>
           </div>
         </form>
+        <p class="home-assurance">Profesionales con documentos revisados <span aria-hidden="true">·</span> Cotización antes de reservar</p>
       </div>
-      <div class="home-entry-art" aria-hidden="true">
-        <img src="assets/llave-arreglo.svg" alt="" width="460" height="390" fetchpriority="high">
-      </div>
+      <figure class="home-entry-art">
+        <div class="tool-stage fastener-stage">
+          <img class="fallback-wrench" src="assets/llave-ajustable-transparente.png" alt="" width="1478" height="1365">
+          <video #fastenerVideo class="fastener-source" muted loop playsinline preload="metadata" aria-hidden="true">
+            <source src="assets/fasteners-green-screen.mp4" type="video/mp4">
+          </video>
+          <canvas #fastenerCanvas class="fastener-canvas" aria-hidden="true"></canvas>
+        </div>
+      </figure>
     </section>
     <section class="home-services home-directory" aria-labelledby="servicios-inicio">
       <div class="section-heading">
@@ -437,7 +444,7 @@
     <button class="btn" (click)="navegar('servicios')">Conocer los servicios →</button>
   </section>
 </main>
-<footer>
+<footer class="site-footer">
   <a class="brand" href="#" (click)="$event.preventDefault(); navegar('inicio')">Arréglalo Ya<span class="brand-dot">.</span>
   </a>
   <span>Cuidamos lo que llamas hogar.</span>

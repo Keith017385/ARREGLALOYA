@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewChecked, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 import { Categoria } from './catalogo/categoria';
@@ -33,7 +33,7 @@ interface CredencialesCuenta {
 }
 
 @Component({ selector: 'app-root', templateUrl: './app.component.html' })
-export class AppComponent implements OnInit, OnDestroy {
+export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   vista = 'inicio'; q = ''; categorias: Categoria[] = [];
   catalogoCompleto: Categoria[] = [];
   private consulta?: Subscription;
@@ -92,7 +92,15 @@ export class AppComponent implements OnInit, OnDestroy {
     { vista: 'cuenta-trabajador', titulo: 'Mi cuenta de trabajador', navTitulo: 'Mi cuenta', detalle: 'Consulta el estado y administra tu cuenta.' },
   ];
 
-  constructor(private readonly catalogo: CatalogoService, private readonly http: HttpClient) {}
+  @ViewChild('fastenerVideo') private fastenerVideo?: ElementRef<HTMLVideoElement>;
+  @ViewChild('fastenerCanvas') private fastenerCanvas?: ElementRef<HTMLCanvasElement>;
+  private chromaVideo: HTMLVideoElement | null = null;
+  private chromaCanvas: HTMLCanvasElement | null = null;
+  private chromaContext: CanvasRenderingContext2D | null = null;
+  private chromaFrame = 0;
+  private lastChromaTime = -1;
+
+  constructor(private readonly catalogo: CatalogoService, private readonly http: HttpClient, private readonly zone: NgZone) {}
 
   cargarCuenta(abrirAreaInicial = false): void {
     this.http.get<PerfilCuenta>('/api/usuarios/perfil').subscribe(
@@ -314,7 +322,85 @@ export class AppComponent implements OnInit, OnDestroy {
     if (eraTrabajador) this.navegar('solicitudes-trabajador');
   }
 
+  ngAfterViewChecked(): void {
+    const video = this.fastenerVideo?.nativeElement;
+    const canvas = this.fastenerCanvas?.nativeElement;
+    if (this.vista !== 'inicio' || !video || !canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.stopFastenerChroma();
+      return;
+    }
+    if (this.chromaVideo === video && this.chromaCanvas === canvas) return;
+
+    this.stopFastenerChroma();
+    this.chromaVideo = video;
+    this.chromaCanvas = canvas;
+    canvas.width = 480;
+    const stageWidth = canvas.clientWidth || 480;
+    const stageHeight = canvas.clientHeight || stageWidth;
+    canvas.height = Math.max(360, Math.round(480 * stageHeight / stageWidth));
+    this.chromaContext = canvas.getContext('2d', { willReadFrequently: true });
+    if (!this.chromaContext) return;
+    video.muted = true;
+    video.load();
+    video.play().catch(() => undefined);
+    this.zone.runOutsideAngular(() => this.drawFastenerFrame());
+  }
+
+  private drawFastenerFrame(): void {
+    const video = this.chromaVideo;
+    const canvas = this.chromaCanvas;
+    const context = this.chromaContext;
+    if (!video || !canvas || !context || !video.isConnected || !canvas.isConnected) {
+      this.stopFastenerChroma();
+      return;
+    }
+
+    if (video.currentTime >= 8) { video.currentTime = 0; this.lastChromaTime = -1; }
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.currentTime !== this.lastChromaTime) {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      const sourceWidth = video.videoWidth || 1920;
+      const sourceHeight = video.videoHeight || 1080;
+      const targetRatio = canvas.width / canvas.height;
+      const sourceRatio = sourceWidth / sourceHeight;
+      let sourceX = 0, sourceY = 0, cropWidth = sourceWidth, cropHeight = sourceHeight;
+      if (sourceRatio > targetRatio) {
+        cropWidth = sourceHeight * targetRatio;
+        sourceX = (sourceWidth - cropWidth) / 2;
+      } else {
+        cropHeight = sourceWidth / targetRatio;
+        sourceY = (sourceHeight - cropHeight) / 2;
+      }
+      context.drawImage(video, sourceX, sourceY, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
+      const frame = context.getImageData(0, 0, canvas.width, canvas.height);
+      const pixels = frame.data;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const red = pixels[i];
+        const green = pixels[i + 1];
+        const blue = pixels[i + 2];
+        const dominance = green - Math.max(red, blue);
+        const t = Math.max(0, Math.min(1, (dominance - 2) / 12));
+        const greenMask = t * t * (3 - 2 * t);
+        pixels[i + 3] = Math.round(pixels[i + 3] * (1 - greenMask));
+        if (greenMask > 0) pixels[i + 1] = Math.min(green, Math.round(Math.max(red, blue) + 18 * (1 - greenMask)));
+      }
+      context.putImageData(frame, 0, 0);
+      this.lastChromaTime = video.currentTime;
+    }
+    this.chromaFrame = requestAnimationFrame(() => this.drawFastenerFrame());
+  }
+
+  private stopFastenerChroma(): void {
+    if (this.chromaFrame) cancelAnimationFrame(this.chromaFrame);
+    this.chromaFrame = 0;
+    if (this.chromaVideo) this.chromaVideo.pause();
+    this.chromaVideo = null;
+    this.chromaCanvas = null;
+    this.chromaContext = null;
+    this.lastChromaTime = -1;
+  }
+
   ngOnDestroy() {
+    this.stopFastenerChroma();
     if (this.consulta) { this.consulta.unsubscribe(); }
     if (this.consultaTrabajadores) { this.consultaTrabajadores.unsubscribe(); }
   }

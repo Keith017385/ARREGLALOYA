@@ -24,7 +24,7 @@ export class PostgresUsuariosRepository
 
   async zonasRegistro(): Promise<{ id: string; nombre: string }[]> {
     const { rows } = await this.db.pool.query<{ id: string; nombre: string }>(`
-      SELECT zona_id::text AS id, nombre FROM arreglalo.zona ORDER BY nombre
+      SELECT zona_id::text AS id, nombre FROM arreglalo.zona WHERE LOWER(BTRIM(nombre)) <> 'zona de prueba del equipo' ORDER BY nombre
     `);
     return rows;
   }

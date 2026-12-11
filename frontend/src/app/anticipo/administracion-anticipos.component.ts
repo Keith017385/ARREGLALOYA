@@ -13,6 +13,19 @@ interface AnticipoPendiente {
   comprobanteDisponible: boolean;
 }
 
+interface EventoHistorialAnticipo {
+  id: string;
+  declaracionId: string;
+  reservaId: string;
+  cliente: string;
+  actor: string;
+  accion: string;
+  referencia: string | null;
+  fechaTransferencia: string | null;
+  motivo: string | null;
+  registradaEn: string;
+}
+
 @Component({
   selector: 'app-administracion-anticipos',
   template: `
@@ -104,7 +117,7 @@ interface AnticipoPendiente {
 })
 export class AdministracionAnticiposComponent implements OnInit {
   anticipos: AnticipoPendiente[] | null = null;
-  historial: Array<{ id: string; declaracionId: string; reservaId: string; cliente: string; actor: string; accion: string; referencia: string | null; fechaTransferencia: string | null; motivo: string | null; registradaEn: string }> = [];
+  historial: EventoHistorialAnticipo[] = [];
   referencias: Record<string, string> = {};
   fechas: Record<string, string> = {};
   busquedaHistorial = '';
@@ -142,7 +155,7 @@ export class AdministracionAnticiposComponent implements OnInit {
   }
 
   cargarHistorial(): void {
-    this.http.get<typeof this.historial>('/api/administracion/anticipos-historial').subscribe(
+    this.http.get<EventoHistorialAnticipo[]>('/api/administracion/anticipos-historial').subscribe(
       historial => { this.historial = historial; },
       () => { this.error = 'No se pudo cargar el historial de anticipos.'; },
     );

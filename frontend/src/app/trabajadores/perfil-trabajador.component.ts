@@ -2,7 +2,7 @@ import { Component, Input, OnInit } from '@angular/core';
 import { DatosPerfil } from './perfil-trabajador';
 import { PerfilTrabajadorService } from './perfil-trabajador.service';
 
-@Component({ selector: 'app-perfil-trabajador', templateUrl: './perfil-trabajador.component.html' })
+@Component({ selector: 'app-perfil-trabajador', templateUrl: './perfil-trabajador.component.html', styleUrls: ['./perfil-trabajador.component.css'] })
 export class PerfilTrabajadorComponent implements OnInit {
   @Input() usuarioId = '';
   datos: DatosPerfil = { nombre: '', telefono: null, correoContacto: null, direccion: null, zonaId: '' };

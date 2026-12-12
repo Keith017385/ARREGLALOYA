@@ -1,0 +1,27 @@
+:host { display:block; }
+.worker-profile { display:grid; gap:16px; }
+.worker-profile-heading { margin-bottom:0; }
+.worker-profile-heading h1 { margin:0; }
+.worker-profile-heading p { max-width:70ch; }
+.profile-section-nav { display:flex; flex-wrap:wrap; gap:9px; }
+.profile-section-nav a {
+  display:inline-flex; align-items:center; justify-content:center; min-height:42px; padding:8px 14px;
+  border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--ink);
+  font-size:.88rem; font-weight:650; text-decoration:none; box-shadow:var(--elevation-1);
+}
+.profile-section-nav a:hover { border-color:var(--primary); color:var(--primary); }
+.profile-section-nav a:focus-visible { outline:3px solid var(--primary); outline-offset:2px; }
+.profile-editor, .profile-account-actions {
+  padding:clamp(16px,2.6vw,24px); border:1px solid var(--line); border-radius:16px;
+  background:var(--surface); box-shadow:var(--elevation-1); scroll-margin-top:105px;
+}
+.profile-editor summary { cursor:pointer; color:var(--ink); font-size:1.1rem; font-weight:750; }
+.profile-editor[open] summary { padding-bottom:14px; border-bottom:1px solid var(--line); }
+.profile-editor form { margin-top:15px; }
+.profile-account-actions h2 { margin:0 0 6px; color:var(--ink); }
+.profile-account-actions p { margin:0 0 14px; }
+.worker-profile > [id] { scroll-margin-top:105px; }
+@media (max-width:600px) {
+  .profile-section-nav { display:grid; grid-template-columns:1fr 1fr; }
+  .profile-section-nav a { min-height:46px; padding-inline:10px; text-align:center; }
+}

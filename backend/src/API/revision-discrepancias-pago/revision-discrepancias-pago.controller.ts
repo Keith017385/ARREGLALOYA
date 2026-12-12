@@ -22,6 +22,21 @@ interface SolicitudAutenticada {
 export class RevisionDiscrepanciasPagoController {
   constructor(private readonly servicio: RevisionDiscrepanciasPagoService) {}
 
+  @Get('pendientes')
+  @Header('Cache-Control', 'no-store')
+  async contar(@Req() solicitud: SolicitudAutenticada) {
+    const actorId = this.obtenerActor(solicitud);
+
+    try {
+      return await this.servicio.contarPendientes(actorId);
+    } catch (error) {
+      if (error instanceof Error && error.message === 'Se requiere un administrador activo.') {
+        throw new ForbiddenException(error.message);
+      }
+      throw error;
+    }
+  }
+
   @Get()
   @Header('Cache-Control', 'no-store')
   async listar(@Req() solicitud: SolicitudAutenticada) {

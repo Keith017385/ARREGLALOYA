@@ -19,11 +19,33 @@ Los reportes se consultan con su estado, autor administrativo, decisión y fecha
 
 ## API
 - POST /api/calificaciones/:id/reportes con motivo.
-- GET /api/administracion/reportes-opiniones devuelve los últimos 200 reportes.
+- GET /api/administracion/reportes-opiniones devuelve hasta 200 reportes con la reputación vigente. Prioriza los abiertos y ordena cada grupo por fecha descendente.
 - POST /api/administracion/reportes-opiniones/:id/revision.
 - POST /api/administracion/reportes-opiniones/:id/resolucion con decision y fundamento.
 - GET /api/trabajadores/:id/reputacion devuelve trabajadorId, cantidad y promedio.
 
 ## Verificación
 npm test en backend. npm run build en frontend con Node compatible con Angular 9.
-Las pruebas unitarias verifican validación, permisos, transiciones, conservación, invalidación y rollback. La prueba contra PostgreSQL real requiere una base de pruebas configurada con el esquema previo del equipo.
+Las pruebas unitarias verifican validación, permisos, transiciones, conservación, invalidación y rollback.
+
+### Prueba de integración del 12 de diciembre de 2026
+
+Angular a 390 px, NestJS y PostgreSQL local con la migración 18. Se usaron usuarios ficticios. Los identificadores corresponden a esa copia. Para repetir el recorrido se requiere una calificación vigente sin reportes previos de los participantes.
+
+| Acción | Resultado observado | Figura |
+|---|---|---|
+| El cliente reporta la calificación 3 de la reserva 8. | El sistema registra el reporte 1 y bloquea otro envío desde el formulario. | 60 |
+| Administración inicia la revisión y conserva la opinión. | Una calificación válida y promedio de 4,50. | 61 |
+| El trabajador reporta la misma opinión. Administración revisa e invalida. | Los dos reportes mantienen su decisión. El trabajador queda sin calificaciones válidas. | 62 |
+
+PostgreSQL conservó una versión original, dos reportes resueltos y una invalidación. La vista de reputación dejó de devolver filas para el trabajador 10 y la API representa ese caso con cantidad cero y promedio nulo.
+
+Antes de desplegar, comprobar con la conexión de la aplicación que existan las relaciones y que el rol pueda utilizarlas. Coordinar el permiso de escritura con el propietario de la base.
+
+```sql
+SELECT to_regclass('arreglalo.reporte_opinion'),
+       to_regclass('arreglalo.opinion_invalidada'),
+       to_regclass('arreglalo.v_reputacion_moderada');
+```
+
+El catálogo y el historial de trabajadores necesitan la vista desde la primera consulta. El SQL debe ejecutarse antes de activar el backend actualizado.

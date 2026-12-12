@@ -259,3 +259,11 @@
   .worker-columns .solicitud-card { transition:none; }
   .worker-columns .solicitud-card:hover { transform:none; }
 }
+
+.worker-job-card { display:grid; gap:12px; }
+.worker-job-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+.worker-job-heading h3 { margin:0; color:var(--ink); font-size:1rem; }
+.worker-job-state { flex:0 0 auto; border-radius:999px; padding:6px 11px; background:var(--secondary-container); color:var(--primary); font-size:.78rem; font-weight:750; }
+.worker-job-card .reservation-actions { gap:8px; }
+.worker-job-card .reservation-actions .btn { flex:1 1 170px; }
+@media (max-width:600px) { .worker-job-heading { flex-direction:column; } }

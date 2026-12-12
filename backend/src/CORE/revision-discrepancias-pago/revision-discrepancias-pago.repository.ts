@@ -33,5 +33,6 @@ export interface RevisionDiscrepanciasPagoRepository {
     actorId: string,
     datos: DatosResolucionPago,
   ): Promise<ResolucionPagoRegistrada>;
+  contarPendientes(actorId: string): Promise<number | null>;
   listarPendientes(actorId: string): Promise<PagoEnDisputa[] | null>;
 }

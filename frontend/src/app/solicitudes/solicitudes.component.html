@@ -138,6 +138,8 @@
             <p *ngIf="reservaInicial.estado === 'pendiente_anticipo'">La reserva aún no está confirmada. Debe acreditarse el anticipo para confirmarla.</p>
             <a *ngIf="reservaInicial.reservaId && (reservaInicial.estado === 'pendiente_anticipo' || reservaInicial.estado === 'reservada')"
                class="btn btn-outline" [href]="'?cancelarReserva=' + reservaInicial.reservaId">Revisar opciones de cancelación</a>
+            <a *ngIf="reservaInicial.reservaId && reservaInicial.estado === 'en_ejecucion'"
+               class="btn btn-outline" [href]="'?modificarReserva=' + reservaInicial.reservaId">Ver cambios de precio</a>
             <app-proceso-anticipo *ngIf="reservaInicial.reservaId" [reservaId]="reservaInicial.reservaId"></app-proceso-anticipo>
             <p class="solicitud-siguiente" *ngIf="!reservaInicial.reservaId"><strong>Te toca:</strong> programar la visita. Registrar la reserva no realiza un cobro.</p>
             <form *ngIf="!reservaInicial.reservaId" (ngSubmit)="crearReserva(inicioReserva)">

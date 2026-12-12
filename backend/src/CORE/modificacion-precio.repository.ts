@@ -19,6 +19,7 @@ export interface RegistroDecisionPrecio {
 
 export interface OperacionesModificacionPrecio {
   obtenerReserva(): Promise<ReservaParaProponerPrecio | null>;
+  buscarPendiente(): Promise<PropuestaPrecioGuardada | null>;
   buscarPropuesta(propuestaId: string): Promise<PropuestaPrecio | null>;
   guardarPropuesta(
     propuesta: PropuestaPrecioNueva,

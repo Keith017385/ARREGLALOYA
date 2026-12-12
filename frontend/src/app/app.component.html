@@ -347,9 +347,9 @@
       <button class="btn" (click)="solicitar()">Iniciar sesión</button>
     </div>
     <button *ngIf="tipoOperacion" class="btn btn-outline" type="button" (click)="volverDeOperacion()">
-      {{ tipoOperacion === 'cancelacion-trabajador' ? 'Volver a mis servicios' : 'Volver a mis solicitudes' }}
+      {{ tipoOperacion === 'cancelacion-trabajador' || (tipoOperacion === 'modificacion' && tieneRol('trabajador') && !tieneRol('cliente')) ? 'Volver a mis servicios' : 'Volver a mis solicitudes' }}
     </button>
-    <app-modificacion-precio-conectada *ngIf="tipoOperacion === 'modificacion'" [reservaId]="reservaIdOperacion"></app-modificacion-precio-conectada>
+    <app-modificacion-precio-conectada *ngIf="cuenta && tipoOperacion === 'modificacion'" [reservaId]="reservaIdOperacion"></app-modificacion-precio-conectada>
     <app-finalizacion-servicio *ngIf="tipoOperacion === 'finalizacion'" [reservaId]="reservaIdOperacion" [rol]="rolFinalizacion"></app-finalizacion-servicio>
     <app-pago-final-reserva *ngIf="tipoOperacion === 'pago'" [reservaId]="reservaIdOperacion"></app-pago-final-reserva>
     <app-calificacion-opinion *ngIf="tipoOperacion === 'calificacion'" [reservaId]="reservaIdOperacion"></app-calificacion-opinion>

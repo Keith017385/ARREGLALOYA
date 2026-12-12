@@ -143,10 +143,38 @@
   width: 100%;
   max-width: 1260px;
   margin: 0 auto;
-  grid-template-columns: minmax(0, 1.22fr) minmax(300px, .78fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: 22px;
+  gap: 16px;
 }
+
+.worker-section-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 2px;
+}
+
+.worker-section-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 15px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: none;
+  box-shadow: var(--elevation-1);
+}
+
+.worker-section-nav a:hover { border-color: var(--primary); color: var(--primary); }
+.worker-section-nav a:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.worker-section-nav strong { display:grid; min-width:30px; height:30px; place-items:center; padding:0 8px; border-radius:10px; background:var(--secondary-container); color:var(--primary); font-size:.82rem; }
+.worker-columns [id] { scroll-margin-top: 105px; }
 
 .worker-columns .solicitudes-container {
   min-width: 0;
@@ -260,10 +288,16 @@
   .worker-columns .solicitud-card:hover { transform:none; }
 }
 
-.worker-job-card { display:grid; gap:12px; }
+.worker-job-card { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; }
 .worker-job-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
 .worker-job-heading h3 { margin:0; color:var(--ink); font-size:1rem; }
 .worker-job-state { flex:0 0 auto; border-radius:999px; padding:6px 11px; background:var(--secondary-container); color:var(--primary); font-size:.78rem; font-weight:750; }
-.worker-job-card .reservation-actions { gap:8px; }
-.worker-job-card .reservation-actions .btn { flex:1 1 170px; }
-@media (max-width:600px) { .worker-job-heading { flex-direction:column; } }
+.worker-job-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.worker-job-card .reservation-actions .btn { flex:0 1 auto; }
+.worker-job-card > p { margin:0; }
+@media (max-width:760px) {
+  .worker-section-nav { grid-template-columns:1fr; gap:8px; }
+  .worker-section-nav a { min-height:46px; }
+  .worker-job-heading { flex-wrap:wrap; }
+  .worker-job-actions .btn { flex:1 1 100%; }
+}

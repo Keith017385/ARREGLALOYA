@@ -49,6 +49,10 @@ export class PerfilTrabajadorComponent implements OnInit {
   }
 
   guardar() {
+    if (!this.perfilCompleto()) {
+      this.error = 'Completa nombre, teléfono, correo de contacto, dirección y zona para enviar el perfil a revisión.';
+      return;
+    }
     this.guardando = true;
     this.error = '';
     this.mensaje = '';
@@ -64,6 +68,18 @@ export class PerfilTrabajadorComponent implements OnInit {
       },
       e => { this.error = this.textoError(e, 'No pudimos guardar el perfil.'); this.guardando = false; }
     );
+  }
+
+  perfilCompleto(): boolean {
+    const nombre = (this.datos.nombre || '').trim();
+    const telefono = (this.datos.telefono || '').trim();
+    const correo = (this.datos.correoContacto || '').trim();
+    const direccion = (this.datos.direccion || '').trim();
+    return nombre.length > 0 && nombre.length <= 100
+      && /^[0-9+\-\s()]{6,20}$/.test(telefono)
+      && correo.length <= 150 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)
+      && direccion.length >= 5 && direccion.length <= 200
+      && /^[1-9][0-9]{0,18}$/.test(this.datos.zonaId || '');
   }
 
   private textoError(e: any, porDefecto: string): string {

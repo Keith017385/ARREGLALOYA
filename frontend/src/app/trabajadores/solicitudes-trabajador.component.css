@@ -143,9 +143,22 @@
   width: 100%;
   max-width: 1260px;
   margin: 0 auto;
-  grid-template-columns: minmax(0, 1fr);
+  display: block;
+}
+
+.worker-dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, .85fr);
   align-items: start;
-  gap: 16px;
+  gap: 18px;
+}
+
+.worker-main-column,
+.worker-side-column {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 18px;
 }
 
 .worker-section-nav {
@@ -274,7 +287,7 @@
 .worker-offer-card form { display:grid; gap:12px; margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
 
 @media (max-width: 940px) {
-  .editorial-columns.worker-columns { grid-template-columns:minmax(0, 1fr); }
+  .worker-dashboard-grid { grid-template-columns:minmax(0, 1fr); }
 }
 
 @media (max-width: 600px) {

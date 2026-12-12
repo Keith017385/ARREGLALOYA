@@ -30,6 +30,8 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
       SELECT vc.reserva_id::text AS "reservaId",
              vc.estado AS "estadoReserva",
              sf.importe_solicitado::numeric::text AS importe,
+             COALESCE(pt.nombre, 'Trabajador #' || vc.trabajador_id::text) AS "trabajadorNombre",
+             pt.telefono AS "trabajadorTelefono",
              EXISTS (
                SELECT 1 FROM arreglalo.movimiento_financiero m
                WHERE m.solicitud_financiera_id = sf.solicitud_financiera_id
@@ -45,6 +47,7 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
              ) END AS declaracion
       FROM arreglalo.solicitud_financiera sf
       JOIN arreglalo.v_contratacion vc USING (reserva_id)
+      LEFT JOIN arreglalo.perfil_usuario pt ON pt.usuario_id = vc.trabajador_id
       LEFT JOIN LATERAL (
         SELECT d.declaracion_id, d.estado, d.referencia, d.fecha_transferencia,
                d.solicitada_en, d.motivo_revision

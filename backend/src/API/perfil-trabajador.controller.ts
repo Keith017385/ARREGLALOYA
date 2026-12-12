@@ -44,18 +44,20 @@ function validarDatosPerfil(body: unknown): DatosPerfil {
   if (nombre.length > 100) throw new BadRequestException('El nombre es demasiado largo.');
 
   const telefono = textoOpcional(b.telefono, 'El teléfono', 20);
-  if (telefono !== null && !/^[0-9+\-\s()]{6,20}$/.test(telefono)) {
+  if (telefono === null || !/^[0-9+\-\s()]{6,20}$/.test(telefono)) {
     throw new BadRequestException('El teléfono no es válido.');
   }
 
   const correoContacto = textoOpcional(b.correoContacto, 'El correo', 150);
-  if (correoContacto !== null && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoContacto)) {
+  if (correoContacto === null || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoContacto)) {
     throw new BadRequestException('El correo no es válido.');
   }
 
   const direccion = textoOpcional(b.direccion, 'La dirección', 200);
+  if (direccion === null || direccion.length < 5) throw new BadRequestException('La dirección debe tener al menos 5 caracteres.');
+  const zonaId = validarId(b.zonaId, 'La zona');
 
-  return { nombre, telefono, correoContacto, direccion };
+  return { nombre, telefono, correoContacto, direccion, zonaId };
 }
 
 @UseGuards(PropietarioTrabajadorGuard)

@@ -147,6 +147,11 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
     return this.ofertas.filter(oferta => !!oferta.reservaId && estadosVisibles.indexOf(oferta.estadoReserva || '') >= 0);
   }
 
+  get ofertasEnSeguimiento(): OfertaTrabajador[] {
+    const reservasActivas = this.trabajosReservados.map(trabajo => trabajo.reservaId);
+    return this.ofertas.filter(oferta => !oferta.reservaId || reservasActivas.indexOf(oferta.reservaId) < 0);
+  }
+
   etiquetaEstadoReserva(estado: string | null): string {
     return ({ pendiente_anticipo: 'Anticipo pendiente', reservada: 'Reservado', en_ejecucion: 'En curso' } as any)[estado || ''] || 'Estado pendiente';
   }

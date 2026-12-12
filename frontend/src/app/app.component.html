@@ -442,6 +442,13 @@
     <app-documentos-trabajador [usuarioId]="cuenta.usuarioId"></app-documentos-trabajador>
   </section>
   <section class="page-shell" *ngIf="vista === 'solicitudes-trabajador' && cuenta && acceso(vista)">
+    <header class="brand-masthead worker-page-heading">
+      <div>
+        <span class="workspace-eyebrow">ÁREA DE TRABAJO</span>
+        <h1>Solicitudes y trabajos</h1>
+        <p>Encuentra oportunidades y consulta tus servicios contratados desde este panel.</p>
+      </div>
+    </header>
     <app-solicitudes-trabajador [usuarioId]="cuenta.usuarioId"></app-solicitudes-trabajador>
   </section>
   <section class="page-shell" *ngIf="vista === 'cuenta-trabajador' && cuenta && acceso(vista)">

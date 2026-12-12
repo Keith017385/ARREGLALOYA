@@ -1,7 +1,7 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  DecisionPrecio, EstadoCambioPrecio, ModificacionPrecioApiService, ResultadoDecisionPrecio,
+  ComplementoAnticipoPendiente, SolicitudComplementoAnticipo, DecisionPrecio, EstadoCambioPrecio, ModificacionPrecioApiService, ResultadoDecisionPrecio,
 } from './modificacion-precio-api.service';
 
 @Component({
@@ -41,12 +41,25 @@ import {
       </ng-container>
       <div *ngIf="resultado as decision" role="status">
         <p>{{ decision.decision === 'ACEPTADA' ? 'Aceptaste el nuevo total' : 'El precio se mantiene' }}: <strong>Bs {{ decision.precioVigente / 100 | number:'1.2-2' }}</strong>.</p>
-        <p *ngIf="decision.ajuste && decision.ajuste.complementoAnticipo > 0">
-          Anticipo adicional calculado: Bs {{ decision.ajuste.complementoAnticipo / 100 | number:'1.2-2' }}. Aceptar el cambio no realiza un cobro.
-        </p>
       </div>
-      <p *ngIf="complementoPendiente > 0 && !resultado">Anticipo adicional pendiente: Bs {{ complementoPendiente | number:'1.2-2' }}.</p>
-      <button class="btn btn-outline" type="button" [disabled]="ocupado" (click)="cargar()">Actualizar estado</button>
+      <article *ngIf="fondo as detalle">
+        <h3>Anticipo de la reserva</h3>
+        <p>Objetivo Bs {{ detalle.anticipoObjetivo | number:'1.2-2' }} · Acreditado Bs {{ detalle.anticipoRecibido | number:'1.2-2' }}</p>
+        <ng-container *ngIf="complementoPendiente > 0">
+          <p>Complemento pendiente <strong>Bs {{ complementoPendiente | number:'1.2-2' }}</strong></p>
+          <p>Si ya transferiste, solicita la conciliación antes de volver a pagar.</p>
+          <p *ngIf="estado?.pendiente">Primero responde al cambio de precio pendiente.</p>
+          <button *ngIf="!estado?.pendiente && !solicitud" type="button" class="btn" [disabled]="ocupado" (click)="solicitar()">
+            Solicitar complemento
+          </button>
+          <p *ngIf="solicitud as registro" role="status">
+            Solicitud #{{ registro.solicitudId }} {{ registro.reutilizada ? 'ya existente' : 'registrada' }}
+            por Bs {{ registro.importeSolicitado | number:'1.2-2' }}. Esta solicitud no cobra ni acredita dinero.
+          </p>
+        </ng-container>
+      </article>
+      <p *ngIf="avisoFondo" role="alert">{{ avisoFondo }}</p>
+      <button class="btn btn-outline" type="button" [disabled]="ocupado" (click)="resultado = null; cargar()">Actualizar estado</button>
     </section>
   `,
   styles: [`
@@ -64,6 +77,9 @@ export class ModificacionPrecioConectadaComponent implements OnInit {
   estado: EstadoCambioPrecio | null = null;
   resultado: ResultadoDecisionPrecio | null = null;
   error = '';
+  fondo: ComplementoAnticipoPendiente | null = null;
+  solicitud: SolicitudComplementoAnticipo | null = null;
+  avisoFondo = '';
   complementoPendiente = 0;
   cargando = false;
   procesando = false;
@@ -76,6 +92,9 @@ export class ModificacionPrecioConectadaComponent implements OnInit {
     if (this.ocupado || !this.reservaId) return;
     this.cargando = true;
     this.estado = null;
+    this.fondo = null;
+    this.solicitud = null;
+    this.avisoFondo = '';
     this.complementoPendiente = 0;
     this.error = mensaje;
     this.api.consultar(this.reservaId).subscribe(
@@ -85,13 +104,37 @@ export class ModificacionPrecioConectadaComponent implements OnInit {
         this.api.consultarComplemento(this.reservaId).subscribe(
           complemento => {
             const pendiente = Number(complemento.complementoPendiente);
-            this.complementoPendiente = Number.isFinite(pendiente) && pendiente > 0 ? pendiente : 0;
+            if (Number.isFinite(pendiente) && pendiente >= 0 &&
+                Math.round(Number(complemento.precioFinal) * 100) === datos.precioVigente) {
+              this.fondo = complemento;
+              this.complementoPendiente = pendiente;
+            } else {
+              this.avisoFondo = 'Los importes no coinciden. Actualiza el estado antes de continuar.';
+            }
             this.cargando = false;
           },
-          () => { this.cargando = false; },
+          () => { this.avisoFondo = 'No se pudo verificar el anticipo. Actualiza el estado.'; this.cargando = false; },
         );
       },
       e => { this.error = this.mensaje(e); this.cargando = false; },
+    );
+  }
+
+  solicitar(): void {
+    const datos = this.estado;
+    if (this.ocupado || !datos || datos.rol !== 'cliente' || datos.pendiente ||
+        !this.fondo || this.complementoPendiente <= 0 || this.solicitud) return;
+    this.procesando = true;
+    this.error = '';
+    this.api.solicitarCobroComplemento(this.reservaId).subscribe(
+      registro => {
+        this.procesando = false;
+        this.solicitud = registro;
+        if (Number(registro.importeSolicitado) !== this.complementoPendiente) {
+          this.avisoFondo = 'El importe cambió. Actualiza el estado antes de transferir.';
+        }
+      },
+      e => this.recuperar(e),
     );
   }
 

@@ -3,7 +3,7 @@ import type { DecisionDesembolso } from './aprobacion-desembolsos';
 export interface SolicitudDesembolsoPendiente {
   solicitudFinancieraId: string; reservaId: string; trabajadorId: string; trabajadorNombre: string; clienteNombre: string;
   importeSolicitadoCentavos: number; disponibleCentavos: number; solicitadaEn: Date; reservaEstado: string;
-  reclamoEnRevision: boolean; documentosDisponibles: false;
+  reclamoEnRevision: boolean; documentosDisponibles: boolean | null;
 }
 export interface DecisionDesembolsoRegistrada {
   decisionFinancieraId: string; solicitudFinancieraId: string; decision: DecisionDesembolso;

@@ -30,6 +30,7 @@ export class PostgresSolicitudDisponibleRepository {
       LEFT JOIN arreglalo.categoria c ON c.categoria_id = ss.categoria_id
       WHERE s.estado = 'publicada'
         AND s.zona_id = t.zona_id
+        AND LOWER(BTRIM(z.nombre)) <> 'zona de prueba del equipo'
         AND s.cliente_id <> t.usuario_id
         AND EXISTS (SELECT 1 FROM arreglalo.servicio_solicitado x WHERE x.solicitud_id = s.solicitud_id)
         AND NOT EXISTS (

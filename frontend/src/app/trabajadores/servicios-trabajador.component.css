@@ -1,0 +1,8 @@
+.worker-services { display:grid; gap:20px; }
+.worker-services .service-list, .worker-services .add-service-form { padding:20px; border:1px solid var(--line); border-radius:16px; background:var(--surface); box-shadow:var(--elevation-1); }
+.worker-services h2 { margin:0 0 14px; color:var(--ink); }
+.worker-services .service-chips { display:flex; flex-wrap:wrap; gap:10px; }
+.worker-services .service-chips .chip { display:inline-flex; align-items:center; gap:8px; }
+.worker-services .add-service-form { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; }
+.worker-services .add-service-form label { flex:1 1 100%; font-weight:650; }
+.worker-services .add-service-form select { flex:1 1 240px; min-height:44px; }

@@ -401,7 +401,12 @@
       </div>
       <div class="admin-overview-grid">
         <article class="admin-overview-card" *ngFor="let item of seccionesPorPanel[area]">
-          <strong>{{ item.navTitulo || item.titulo }}</strong>
+          <div class="admin-overview-card-heading">
+            <strong>{{ item.navTitulo || item.titulo }}</strong>
+            <span class="admin-pending-badge" [attr.aria-label]="etiquetaPendientes(item.vista) + ' pendientes'">
+              <b>{{ etiquetaPendientes(item.vista) }}</b><small>pendientes</small>
+            </span>
+          </div>
           <span>{{ item.detalle }}</span>
         </article>
       </div>

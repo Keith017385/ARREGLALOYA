@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="arquitectura-soporte" id="arquitectura-soporte">
+    <mxGraphModel pageWidth="1000" pageHeight="720" page="1" grid="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ui" value="Angular&#10;Ayuda y quejas · Bandeja de Administración" vertex="1" parent="1" style="rounded=1;fillColor=#e7f4f2;strokeColor=#397477;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#1a3441;">
+          <mxGeometry x="245" y="20" width="510" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="api" value="API NestJS&#10;SoporteClienteController" vertex="1" parent="1" style="rounded=1;fillColor=#e7f4f2;strokeColor=#397477;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#1a3441;">
+          <mxGeometry x="280" y="165" width="440" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="service" value="SoporteClienteService&#10;Valida el motivo, la reserva y el texto" vertex="1" parent="1" style="rounded=1;fillColor=#e7f4f2;strokeColor=#397477;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#1a3441;">
+          <mxGeometry x="280" y="305" width="440" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="repo" value="Infraestructura&#10;PostgresSoporteClienteRepository" vertex="1" parent="1" style="rounded=1;fillColor=#e7f4f2;strokeColor=#397477;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#1a3441;">
+          <mxGeometry x="25" y="460" width="425" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="core" value="Core&#10;SoporteClienteRepository" vertex="1" parent="1" style="rounded=1;fillColor=#fff2d5;strokeColor=#ab761e;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#1a3441;">
+          <mxGeometry x="585" y="460" width="380" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="PostgreSQL · Migración 17&#10;Quejas e historial de respuestas" vertex="1" parent="1" style="rounded=1;fillColor=#e7f4f2;strokeColor=#397477;whiteSpace=wrap;fontFamily=Arial;fontSize=20;fontStyle=0;fontColor=#1a3441;">
+          <mxGeometry x="25" y="610" width="425" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="uiapi" source="ui" target="api" value="HTTP con sesión" edge="1" parent="1" style="endArrow=block;strokeColor=#425969;fontSize=18;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="apiservice" source="api" target="service" value="" edge="1" parent="1" style="endArrow=block;strokeColor=#425969;fontSize=18;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="servicerepo" source="service" target="repo" value="ejecuta" edge="1" parent="1" style="endArrow=block;strokeColor=#425969;fontSize=18;dashed=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="servicecore" source="service" target="core" value="depende de" edge="1" parent="1" style="endArrow=block;strokeColor=#425969;fontSize=18;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="repocore" source="repo" target="core" value="implementa" edge="1" parent="1" style="endArrow=block;strokeColor=#425969;fontSize=18;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="repodb" source="repo" target="db" value="transacción" edge="1" parent="1" style="endArrow=block;strokeColor=#425969;fontSize=18;dashed=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

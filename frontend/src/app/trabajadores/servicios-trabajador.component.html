@@ -1,0 +1,33 @@
+<section class="worker-services">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">OFERTA DE TRABAJO</span>
+      <h1>Mis servicios</h1>
+      <p class="muted">Administra las categorías que ofreces. Esta sección es independiente de tus datos personales.</p>
+    </div>
+  </div>
+  <p role="status" *ngIf="mensaje">{{ mensaje }}</p>
+  <p role="alert" *ngIf="error">{{ error }}</p>
+  <p role="status" *ngIf="cargando">Cargando tus servicios…</p>
+
+  <section class="service-list" aria-labelledby="servicios-actuales">
+    <h2 id="servicios-actuales">Servicios que ofreces</h2>
+    <p class="muted" *ngIf="!cargando && !servicios.length">Todavía no ofreces ningún servicio.</p>
+    <div class="service-chips">
+      <span class="chip" *ngFor="let servicio of servicios">
+        {{ servicio.nombre }}
+        <button type="button" class="text-link" (click)="quitarServicio(servicio)"
+                [disabled]="guardando" [attr.aria-label]="'Quitar ' + servicio.nombre">×</button>
+      </span>
+    </div>
+  </section>
+
+  <form class="add-service-form" (ngSubmit)="agregarServicio()">
+    <label for="categoria-trabajador">Agregar un servicio</label>
+    <select id="categoria-trabajador" name="categoria" [(ngModel)]="categoriaElegida">
+      <option value="">Elige un servicio…</option>
+      <option *ngFor="let categoria of disponibles" [value]="categoria.id">{{ categoria.nombre }}</option>
+    </select>
+    <button class="btn btn-outline" type="submit" [disabled]="guardando || !categoriaElegida">Agregar servicio</button>
+  </form>
+</section>

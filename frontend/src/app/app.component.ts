@@ -101,7 +101,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   };
   readonly seccionesTrabajador: SeccionPanel[] = [
     { vista: 'solicitudes-trabajador', titulo: 'Solicitudes y ofertas', navTitulo: 'Solicitudes', detalle: 'Encuentra trabajos y envía tus propuestas.' },
-    { vista: 'perfil-trabajador', titulo: 'Perfil y servicios', navTitulo: 'Perfil', detalle: 'Administra tu perfil y las categorías que atiendes.' },
+    { vista: 'mis-servicios', titulo: 'Mis servicios', navTitulo: 'Mis servicios', detalle: 'Administra por separado las categorías de trabajo que ofreces.' },
     { vista: 'documentos-trabajador', titulo: 'Mis documentos', navTitulo: 'Documentos', detalle: 'Presenta y consulta el estado de tus documentos.' },
     { vista: 'apelaciones-trabajador', titulo: 'Apelar una sanción', navTitulo: 'Apelaciones', detalle: 'Presenta evidencias y consulta el estado de tu apelación.' },
     { vista: 'cuenta-trabajador', titulo: 'Mi cuenta de trabajador', navTitulo: 'Mi cuenta', detalle: 'Consulta el estado y administra tu cuenta.' },
@@ -272,7 +272,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (['avisosCancelacion', 'revisionPagos', 'incidentes', 'revisionesAsistencia', 'candidatosAsistencia']
       .some(clave => parametros.get(clave) === '1')) { return true; }
 
-    const pantallas = ['perfil-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
+    const pantallas = ['perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
       'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
     return !!pantalla && pantallas.includes(pantalla);
@@ -320,7 +320,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     } else if (parametros.get('candidatosAsistencia') === '1') {
       this.navegar('candidatos-asistencia');
     }
-    const pantallas = ['perfil-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
+    const pantallas = ['perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
       'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
     if (pantalla && pantallas.includes(pantalla)) { this.navegar(pantalla); }
@@ -443,6 +443,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       },
       () => { this.categorias = []; this.error = 'No pudimos cargar los servicios. Comprueba la conexión y vuelve a intentar.'; this.cargando = false; }
     );
+  }
+  abrirMiPerfil(): void {
+    this.navegar(this.tieneRol('trabajador') ? 'perfil-trabajador' : 'mi-cuenta');
   }
   navegar(vista: string) {
     const desdeMenu = this.menuAbierto;
@@ -570,7 +573,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (vista === 'mis-anticipos') { return this.tieneRol('cliente'); }
     if (vista === 'centro-ayuda') { return this.tieneRol('cliente'); }
     if (vista === 'trabajadores-conocidos') { return this.tieneRol('cliente'); }
-    if (vista === 'panel-trabajador' || ['perfil-trabajador', 'documentos-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador', 'apelaciones-trabajador'].includes(vista)) {
+    if (vista === 'panel-trabajador' || ['perfil-trabajador', 'mis-servicios', 'documentos-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador', 'apelaciones-trabajador'].includes(vista)) {
       return this.tieneRol('trabajador');
     }
     if (vista === 'panel-administracion' || ['documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos'].includes(vista)) {

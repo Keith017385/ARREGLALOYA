@@ -13,7 +13,7 @@ import { QuejaCliente, ReservaTrabajadorQueja, SoporteClienteApiService } from '
       <form (ngSubmit)="enviar()">
         <h2>Contactar a Administración</h2>
         <label>Motivo
-          <select name="categoria" [(ngModel)]="categoria" (ngModelChange)="cambiarCategoria($event)" required>
+          <select name="categoria" [ngModel]="categoria" (ngModelChange)="cambiarCategoria($event)" required>
             <option value="trabajador">Problema con un trabajador</option><option value="pago">Pago</option>
             <option value="reserva">Reserva o servicio</option><option value="cuenta">Mi cuenta</option>
             <option value="plataforma">Problema técnico</option><option value="otro">Otro</option>
@@ -27,15 +27,24 @@ import { QuejaCliente, ReservaTrabajadorQueja, SoporteClienteApiService } from '
             </option>
           </select>
         </label>
-        <p *ngIf="requiereReserva() && !cargandoReservas && reservas.length === 0" class="helper" role="status">
+        <p *ngIf="reservaSeleccionada() as servicio" class="helper" role="status">
+          Reserva #{{ servicio.reservaId }} · {{ servicio.trabajadorNombre }} · {{ etiquetaReserva(servicio.estado) }} · {{ servicio.inicioProgramado | date:'dd/MM/yyyy':'-0400' }}
+        </p>
+        <p *ngIf="requiereReserva() && !cargandoReservas && !errorReservas && reservas.length === 0" class="helper" role="status">
           No encontramos reservas en tu cuenta para relacionar con el caso.
         </p>
-        <p *ngIf="categoria === 'plataforma' && !cargandoReservas && reservasParaSeleccionar().length === 0" class="helper" role="status">
+        <p *ngIf="categoria === 'plataforma' && !cargandoReservas && !errorReservas && reservasParaSeleccionar().length === 0" class="helper" role="status">
           No tienes técnicos asignados a servicios reservados o en curso.
         </p>
-        <p *ngIf="requiereReserva() && cargandoReservas" class="helper" role="status">Cargando tus reservas…</p>
-        <p *ngIf="requiereReserva() && errorReservas" class="helper warning" role="alert">{{ errorReservas }}</p>
-        <label>Describe lo ocurrido<textarea name="descripcion" [(ngModel)]="descripcion" required minlength="10" maxlength="3000" rows="5"></textarea></label>
+        <ng-container *ngIf="requiereReserva() || categoria === 'plataforma'">
+          <p *ngIf="cargandoReservas" class="helper" role="status">Cargando tus reservas…</p>
+          <div *ngIf="errorReservas && !cargandoReservas" role="alert">
+            <p class="helper warning">{{ errorReservas }}</p>
+            <button type="button" class="btn" (click)="cargarReservas()">Reintentar carga</button>
+          </div>
+        </ng-container>
+        <label>Describe lo ocurrido<textarea name="descripcion" [(ngModel)]="descripcion" aria-describedby="ayuda-descripcion" required minlength="10" maxlength="3000" rows="5"></textarea></label>
+        <small id="ayuda-descripcion">Mínimo 10 caracteres · {{ descripcion.trim().length }} de 3000</small>
         <button class="btn" type="submit" [disabled]="enviando || descripcion.trim().length < 10 || (requiereReserva() && !reservaId)">{{ enviando ? 'Enviando…' : 'Enviar a Administración' }}</button>
       </form>
       <section class="support-history" aria-labelledby="support-history-title">
@@ -60,7 +69,14 @@ import { QuejaCliente, ReservaTrabajadorQueja, SoporteClienteApiService } from '
     .support-history article{padding:1rem 0;border-top:1px solid #e3ebef}.history-heading{display:flex;justify-content:space-between;gap:1rem}.history-heading strong{color:#173d59}.history-heading time,.support-history>p{color:#536d7d}
     .description{white-space:pre-wrap;overflow-wrap:anywhere}.reply{padding:.8rem;border-radius:9px;background:#f1faf5;color:#245942}.reply p{white-space:pre-wrap;margin:.35rem 0 0}
     .notice{padding:.75rem;border-radius:9px}.error{color:#9e334f;background:#fff0f3}.success{color:#245942;background:#f1faf5}
-    @media(max-width:520px){.history-heading{flex-direction:column}}
+    form, .support-history, label { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }
+    select, textarea { min-width: 0; }
+    @media(max-width:520px){
+      .history-heading{flex-direction:column;gap:.25rem}
+      form, .support-history { padding: .85rem; }
+      select, textarea, button { min-height: 44px; font-size: 1rem; }
+      button { white-space: normal; }
+    }
   `],
 })
 export class CentroAyudaComponent implements OnInit {
@@ -75,6 +91,9 @@ export class CentroAyudaComponent implements OnInit {
     return this.categoria === 'plataforma'
       ? this.reservas.filter(reserva => ['reservada', 'en_ejecucion'].indexOf(reserva.estado) >= 0)
       : this.reservas;
+  }
+  reservaSeleccionada(): ReservaTrabajadorQueja | undefined {
+    return this.reservaId ? this.reservas.find(item => item.reservaId === this.reservaId) : undefined;
   }
   cambiarCategoria(categoria: string): void {
     const categoriaAnterior = this.categoria;
@@ -98,7 +117,7 @@ export class CentroAyudaComponent implements OnInit {
   }
   enviar(): void {
     const texto = this.descripcion.trim();
-    if (texto.length < 10 || this.enviando) return;
+    if (texto.length < 10 || this.enviando || (this.requiereReserva() && !this.reservaSeleccionada())) return;
     this.enviando = true; this.error = ''; this.mensaje = '';
     this.api.crear({ reservaId: this.reservaId.trim() || null, categoria: this.categoria, descripcion: texto }).subscribe(
       queja => { this.quejas = [queja, ...this.quejas]; this.descripcion = ''; this.reservaId = ''; this.mensaje = `Tu queja #${queja.id} llegó a Administración.`; this.enviando = false; },

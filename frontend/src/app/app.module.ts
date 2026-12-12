@@ -1,3 +1,4 @@
+import { ModeracionOpinionesComponent } from './moderacion-opiniones.component';
 import { HttpClientModule } from '@angular/common/http';
 import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -34,7 +35,7 @@ import { DesembolsoTrabajadorComponent } from './trabajadores/desembolso-trabaja
 import { SoporteClienteModule } from './soporte/soporte-cliente.module';
 
 @NgModule({
-  declarations: [AppComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
+  declarations: [ModeracionOpinionesComponent, AppComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
   imports: [
     BrowserModule,
     FormsModule,

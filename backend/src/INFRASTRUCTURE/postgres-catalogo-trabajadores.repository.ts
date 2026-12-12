@@ -15,13 +15,13 @@ export class PostgresCatalogoTrabajadoresRepository extends CatalogoTrabajadores
       "  COALESCE(p.nombre, 'Trabajador #' || t.usuario_id) AS nombre,",
       "  t.zona_id::text AS \"zonaId\",",
       "  z.nombre AS zona,",
-      "  COALESCE(prom.opiniones, 0)::int AS opiniones,",
-      "  prom.puntuacion_promedio::text AS puntuacion",
+      "  COALESCE(prom.cantidad, 0)::int AS opiniones,",
+      "  prom.promedio::text AS puntuacion",
       "FROM arreglalo.trabajador t",
       "JOIN arreglalo.usuario u ON u.usuario_id = t.usuario_id AND u.estado = 'activo'",
       "JOIN arreglalo.zona z ON z.zona_id = t.zona_id",
       "LEFT JOIN arreglalo.perfil_usuario p ON p.usuario_id = t.usuario_id",
-      "LEFT JOIN arreglalo.v_promedio_trabajador prom ON prom.trabajador_id = t.usuario_id",
+      "LEFT JOIN arreglalo.v_reputacion_moderada prom ON prom.trabajador_id = t.usuario_id",
       "WHERE arreglalo.tiene_rol(t.usuario_id, 'trabajador')",
       "  AND EXISTS (",
       "    SELECT 1 FROM arreglalo.trabajador_categoria tc",
@@ -43,7 +43,7 @@ export class PostgresCatalogoTrabajadoresRepository extends CatalogoTrabajadores
       "    ) revision ON true",
       "    WHERE revision.resultado = 'aprobado'",
       "  )",
-      "ORDER BY prom.puntuacion_promedio DESC NULLS LAST, p.nombre, t.usuario_id",
+      "ORDER BY prom.promedio DESC NULLS LAST, p.nombre, t.usuario_id",
       "LIMIT 100",
     ].join('\n');
     try {
@@ -60,8 +60,8 @@ export class PostgresCatalogoTrabajadoresRepository extends CatalogoTrabajadores
         SELECT t.usuario_id::text AS id,
                COALESCE(p.nombre, 'Trabajador #' || t.usuario_id) AS nombre,
                t.zona_id::text AS "zonaId", z.nombre AS zona,
-               COALESCE(prom.opiniones, 0)::int AS opiniones,
-               prom.puntuacion_promedio::text AS puntuacion,
+               COALESCE(prom.cantidad, 0)::int AS opiniones,
+               prom.promedio::text AS puntuacion,
                count(DISTINCT vc.reserva_id)::int AS "reservasCompartidas",
                max(vc.inicio_programado) AS "ultimoServicio",
                anterior.categoria_id::text AS "categoriaId",
@@ -72,7 +72,7 @@ export class PostgresCatalogoTrabajadoresRepository extends CatalogoTrabajadores
         JOIN arreglalo.usuario u ON u.usuario_id = t.usuario_id
         JOIN arreglalo.zona z ON z.zona_id = t.zona_id
         LEFT JOIN arreglalo.perfil_usuario p ON p.usuario_id = t.usuario_id
-        LEFT JOIN arreglalo.v_promedio_trabajador prom ON prom.trabajador_id = t.usuario_id
+        LEFT JOIN arreglalo.v_reputacion_moderada prom ON prom.trabajador_id = t.usuario_id
         LEFT JOIN LATERAL (
           SELECT ss.categoria_id, c.nombre AS categoria_nombre
           FROM arreglalo.v_contratacion vc2
@@ -88,8 +88,8 @@ export class PostgresCatalogoTrabajadoresRepository extends CatalogoTrabajadores
         WHERE vc.cliente_id = $1::bigint
           AND arreglalo.tiene_rol($1::bigint, 'cliente') IS TRUE
           AND vc.estado IN ('finalizada', 'en_ejecucion', 'reservada')
-        GROUP BY t.usuario_id, p.nombre, t.zona_id, z.nombre, prom.opiniones,
-                 prom.puntuacion_promedio, u.estado, anterior.categoria_id, anterior.categoria_nombre
+        GROUP BY t.usuario_id, p.nombre, t.zona_id, z.nombre, prom.cantidad,
+                 prom.promedio, u.estado, anterior.categoria_id, anterior.categoria_nombre
         ORDER BY max(vc.inicio_programado) DESC NULLS LAST, p.nombre, t.usuario_id
         LIMIT 100`, [clienteId]);
       return rows;

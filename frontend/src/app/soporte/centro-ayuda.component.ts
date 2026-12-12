@@ -1,0 +1,71 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, OnInit } from '@angular/core';
+import { QuejaCliente, SoporteClienteApiService } from './soporte-cliente-api.service';
+
+@Component({
+  selector: 'app-centro-ayuda',
+  template: `
+    <section class="support-page" aria-labelledby="support-title">
+      <header><span class="eyebrow">ATENCIÓN AL CLIENTE</span><h1 id="support-title">Ayuda y quejas</h1>
+        <p>Cuéntale a Administración cualquier problema con un trabajador, pago, reserva, cuenta o la plataforma.</p></header>
+      <p *ngIf="error" class="notice error" role="alert">{{ error }}</p>
+      <p *ngIf="mensaje" class="notice success" role="status">{{ mensaje }}</p>
+      <form (ngSubmit)="enviar()">
+        <h2>Contactar a Administración</h2>
+        <label>Motivo
+          <select name="categoria" [(ngModel)]="categoria" required>
+            <option value="trabajador">Problema con un trabajador</option><option value="pago">Pago</option>
+            <option value="reserva">Reserva o servicio</option><option value="cuenta">Mi cuenta</option>
+            <option value="plataforma">Problema técnico</option><option value="otro">Otro</option>
+          </select>
+        </label>
+        <label>Número de reserva (opcional)<input name="reservaId" [(ngModel)]="reservaId" inputmode="numeric" maxlength="19" placeholder="Ej. 15"></label>
+        <label>Describe lo ocurrido<textarea name="descripcion" [(ngModel)]="descripcion" required minlength="10" maxlength="3000" rows="5"></textarea></label>
+        <button class="btn" type="submit" [disabled]="enviando || descripcion.trim().length < 10">{{ enviando ? 'Enviando…' : 'Enviar a Administración' }}</button>
+      </form>
+      <section class="support-history" aria-labelledby="support-history-title">
+        <h2 id="support-history-title">Mis consultas</h2>
+        <p *ngIf="cargando" role="status">Cargando tus consultas…</p>
+        <p *ngIf="!cargando && quejas.length === 0">Todavía no enviaste una queja.</p>
+        <article *ngFor="let queja of quejas">
+          <div class="history-heading"><strong>Queja #{{ queja.id }} · {{ etiquetaEstado(queja.estado) }}</strong>
+            <time>{{ queja.presentadaEn | date:'dd/MM/yyyy HH:mm':'-0400' }}</time></div>
+          <p>{{ etiquetaCategoria(queja.categoria) }}<span *ngIf="queja.reservaId"> · Reserva #{{ queja.reservaId }}</span></p>
+          <p class="description">{{ queja.descripcion }}</p>
+          <div *ngIf="queja.respuesta" class="reply"><strong>Respuesta de Administración</strong><p>{{ queja.respuesta }}</p></div>
+        </article>
+      </section>
+    </section>
+  `,
+  styles: [`
+    .support-page{max-width:58rem;margin:auto}.eyebrow{color:#65457f;font-size:.72rem;font-weight:700;letter-spacing:.1em}
+    h1,h2{color:#173d59;margin:.4rem 0 .8rem}header p{color:#536d7d}
+    form,.support-history{display:grid;gap:.8rem;margin:1.2rem 0;padding:1.2rem;border:1px solid #cbdbe3;border-radius:14px;background:#fff}
+    label{display:grid;gap:.35rem;color:#28465d;font-weight:600}input,select,textarea{box-sizing:border-box;width:100%;padding:.65rem;border:1px solid #c8d7df;border-radius:9px;font:inherit}textarea{resize:vertical}
+    .support-history article{padding:1rem 0;border-top:1px solid #e3ebef}.history-heading{display:flex;justify-content:space-between;gap:1rem}.history-heading strong{color:#173d59}.history-heading time,.support-history>p{color:#536d7d}
+    .description{white-space:pre-wrap;overflow-wrap:anywhere}.reply{padding:.8rem;border-radius:9px;background:#f1faf5;color:#245942}.reply p{white-space:pre-wrap;margin:.35rem 0 0}
+    .notice{padding:.75rem;border-radius:9px}.error{color:#9e334f;background:#fff0f3}.success{color:#245942;background:#f1faf5}
+    @media(max-width:520px){.history-heading{flex-direction:column}}
+  `],
+})
+export class CentroAyudaComponent implements OnInit {
+  quejas: QuejaCliente[] = [];
+  categoria = 'otro'; reservaId = ''; descripcion = ''; error = ''; mensaje = ''; cargando = false; enviando = false;
+  constructor(private readonly api: SoporteClienteApiService) {}
+  ngOnInit(): void { this.cargar(); }
+  cargar(): void {
+    this.cargando = true;
+    this.api.listarPropias().subscribe(items => { this.quejas = items; this.cargando = false; }, () => { this.error = 'No pudimos cargar tus quejas.'; this.cargando = false; });
+  }
+  enviar(): void {
+    const texto = this.descripcion.trim();
+    if (texto.length < 10 || this.enviando) return;
+    this.enviando = true; this.error = ''; this.mensaje = '';
+    this.api.crear({ reservaId: this.reservaId.trim() || null, categoria: this.categoria, descripcion: texto }).subscribe(
+      queja => { this.quejas = [queja, ...this.quejas]; this.descripcion = ''; this.reservaId = ''; this.mensaje = `Tu queja #${queja.id} llegó a Administración.`; this.enviando = false; },
+      (error: HttpErrorResponse) => { this.error = error.error?.message || 'No se pudo enviar tu queja.'; this.enviando = false; },
+    );
+  }
+  etiquetaEstado(estado: string): string { return ({ abierta: 'Abierta', en_revision: 'En revisión', respondida: 'Respondida', cerrada: 'Cerrada' } as any)[estado] || estado; }
+  etiquetaCategoria(categoria: string): string { return ({ trabajador: 'Trabajador', pago: 'Pago', reserva: 'Reserva o servicio', cuenta: 'Cuenta', plataforma: 'Plataforma', otro: 'Otro' } as any)[categoria] || categoria; }
+}

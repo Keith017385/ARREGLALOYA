@@ -24,6 +24,6 @@
     "@angular/compiler-cli": "9.1.13",
     "@types/node": "12.20.55",
     "typescript": "3.8.3",
-    "websocket-driver": "0.7.5"
+    "websocket-driver": "^0.8.3"
   }
 }

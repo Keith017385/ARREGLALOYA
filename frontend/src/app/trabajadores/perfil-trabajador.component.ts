@@ -9,7 +9,9 @@ import { PerfilTrabajadorService } from './perfil-trabajador.service';
 export class PerfilTrabajadorComponent implements OnInit {
   // Temporal: cuando exista el inicio de sesión, este id vendrá del trabajador autenticado.
   @Input() usuarioId = '';
-  datos: DatosPerfil = { nombre: '', telefono: null, correoContacto: null, direccion: null };
+  datos: DatosPerfil = { nombre: '', telefono: null, correoContacto: null, direccion: null, zonaId: '' };
+  perfil: { verificacionEstado: string | null; motivoRevision: string | null; habilitado: boolean } = { verificacionEstado: null, motivoRevision: null, habilitado: false };
+  zonas: Array<{ id: string; nombre: string }> = [];
   servicios: ServicioTrabajador[] = [];
   catalogo: Categoria[] = [];
   categoriaElegida = '';
@@ -27,14 +29,16 @@ export class PerfilTrabajadorComponent implements OnInit {
     this.perfiles.obtenerPerfil(this.usuarioId).subscribe(
       perfil => {
         this.datos = {
-          nombre: perfil.nombre || '', telefono: perfil.telefono,
-          correoContacto: perfil.correoContacto, direccion: perfil.direccion
+          nombre: perfil.nombre || '', telefono: perfil.telefono || '',
+          correoContacto: perfil.correoContacto || '', direccion: perfil.direccion || '', zonaId: perfil.zonaId,
         };
+        this.perfil = { verificacionEstado: perfil.verificacionEstado, motivoRevision: perfil.motivoRevision, habilitado: perfil.habilitado };
         this.cargando = false;
       },
       () => { this.error = 'No pudimos cargar tu perfil. Vuelve a intentar.'; this.cargando = false; }
     );
     this.recargarServicios();
+    this.perfiles.listarZonas().subscribe(zonas => { this.zonas = zonas; }, () => { this.zonas = []; });
     this.catalogoApi.buscar('').subscribe(datos => { this.catalogo = datos; }, () => { this.catalogo = []; });
   }
   recargarServicios() {
@@ -46,7 +50,10 @@ export class PerfilTrabajadorComponent implements OnInit {
   guardar() {
     this.guardando = true; this.error = ''; this.mensaje = '';
     this.perfiles.guardarPerfil(this.usuarioId, this.datos).subscribe(
-      () => { this.mensaje = 'Perfil guardado.'; this.guardando = false; },
+      perfil => {
+        this.perfil = { verificacionEstado: perfil.verificacionEstado, motivoRevision: perfil.motivoRevision, habilitado: perfil.habilitado };
+        this.mensaje = 'Perfil enviado a Administración para su revisión.'; this.guardando = false;
+      },
       e => { this.error = this.textoError(e, 'No pudimos guardar el perfil.'); this.guardando = false; }
     );
   }

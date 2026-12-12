@@ -40,6 +40,7 @@ function traducirError(error: unknown): never {
 }
 
 interface CuerpoRevisionDocumento { resultado?: unknown; motivo?: unknown; }
+interface CuerpoResolucionPerfil { decision?: unknown; motivo?: unknown; }
 
 import { DocumentacionTrabajadorService } from '../../SERVICE/documentacion-trabajador/documentacion-trabajador.service';
 
@@ -77,5 +78,23 @@ export class DocumentacionTrabajadorController {
     } catch (error) {
       traducirError(error);
     }
+  }
+
+  @Get('perfiles-trabajador-pendientes')
+  @Header('Cache-Control', 'no-store')
+  async listarPerfilesPendientes(@Req() solicitud: SolicitudAutenticada) {
+    try { return await this.servicio.listarPerfilesPendientes(obtenerActor(solicitud)); }
+    catch (error) { traducirError(error); }
+  }
+
+  @Post('perfiles-trabajador/:revisionId/resolucion')
+  async resolverPerfil(
+    @Req() solicitud: SolicitudAutenticada,
+    @Param('revisionId') revisionId: string,
+    @Body() cuerpo: CuerpoResolucionPerfil | undefined,
+  ) {
+    validarId(revisionId, 'revisión de perfil');
+    try { return await this.servicio.resolverPerfil(obtenerActor(solicitud), revisionId, cuerpo?.decision, cuerpo?.motivo); }
+    catch (error) { traducirError(error); }
   }
 }

@@ -18,7 +18,9 @@ export class PostgresOfertasTrabajadorRepository implements OfertasTrabajadorRep
       LEFT JOIN LATERAL (SELECT * FROM arreglalo.cotizacion WHERE visita_id = v.visita_id ORDER BY version DESC LIMIT 1) c ON true
       LEFT JOIN arreglalo.decision_cotizacion d USING (cotizacion_id)
       LEFT JOIN arreglalo.reserva r USING (cotizacion_id)
-      WHERE o.trabajador_id = $1 ORDER BY o.oferta_id DESC
+      WHERE o.trabajador_id = $1
+        AND arreglalo.trabajador_habilitado($1::bigint)
+      ORDER BY o.oferta_id DESC
     `, [trabajadorId]);
     return rows;
   }
@@ -40,6 +42,7 @@ export class PostgresOfertasTrabajadorRepository implements OfertasTrabajadorRep
         SELECT s.solicitud_id, t.usuario_id FROM arreglalo.solicitud s
         JOIN arreglalo.trabajador t ON t.usuario_id = $2 AND t.zona_id = s.zona_id
         WHERE s.solicitud_id = $1 AND s.cliente_id <> t.usuario_id AND arreglalo.tiene_rol($2, 'trabajador')
+          AND arreglalo.trabajador_habilitado(t.usuario_id)
           AND EXISTS (SELECT 1 FROM arreglalo.servicio_solicitado WHERE solicitud_id = s.solicitud_id)
           AND NOT EXISTS (
             SELECT 1 FROM arreglalo.servicio_solicitado ss

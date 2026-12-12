@@ -86,6 +86,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   readonly seccionesPorPanel: { [panel: string]: SeccionPanel[] } = {
     'panel-administracion': [
       { vista: 'documentacion-trabajador', titulo: 'Documentación de trabajadores', navTitulo: 'Trabajadores', detalle: 'Revisa los documentos y registra el resultado.' },
+      { vista: 'moderacion-opiniones', titulo: 'Moderación de opiniones', navTitulo: 'Opiniones', detalle: 'Revisa reportes y resuelve calificaciones.' },
       { vista: 'quejas-clientes', titulo: 'Quejas y consultas de clientes', navTitulo: 'Quejas', detalle: 'Responde y da seguimiento a los problemas reportados por clientes.' },
       { vista: 'gestion-reclamos', titulo: 'Reclamos formales', navTitulo: 'Reclamos', detalle: 'Analiza los antecedentes y resuelve casos.' },
       { vista: 'revision-pagos', titulo: 'Discrepancias de pago', navTitulo: 'Pagos', detalle: 'Revisa declaraciones de pago en disputa.' },
@@ -121,7 +122,11 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.http.get<PerfilCuenta>('/api/usuarios/perfil').subscribe(
       perfil => {
         this.cuenta = perfil;
-        if (abrirAreaInicial && !this.destinoInicialEspecifico) {
+        // Un enlace directo puede llegar antes de que se recupere la sesión.
+        const panel = this.panelParaModulo(this.vista);
+        if (panel && this.acceso(panel)) {
+          this.navegar(this.vista);
+        } else if (abrirAreaInicial && !this.destinoInicialEspecifico) {
           this.navegar(perfil.estado === 'activo' ? this.panelPrincipal : 'mi-cuenta');
         }
       },
@@ -273,7 +278,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       .some(clave => parametros.get(clave) === '1')) { return true; }
 
     const pantallas = ['perfil-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
-      'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
+      'moderacion-opiniones', 'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
     return !!pantalla && pantallas.includes(pantalla);
   }
@@ -321,7 +326,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       this.navegar('candidatos-asistencia');
     }
     const pantallas = ['perfil-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
-      'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
+      'moderacion-opiniones', 'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
     if (pantalla && pantallas.includes(pantalla)) { this.navegar(pantalla); }
     this.cargar();
@@ -573,7 +578,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (vista === 'panel-trabajador' || ['perfil-trabajador', 'documentos-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador', 'apelaciones-trabajador'].includes(vista)) {
       return this.tieneRol('trabajador');
     }
-    if (vista === 'panel-administracion' || ['documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos'].includes(vista)) {
+    if (vista === 'panel-administracion' || ['moderacion-opiniones', 'documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos'].includes(vista)) {
       return this.tieneRol('administrador');
     }
     if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia'].includes(vista)) {

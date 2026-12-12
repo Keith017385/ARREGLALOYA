@@ -1,6 +1,7 @@
 import type { Pool, PoolClient } from 'pg';
 import type { EstadoDocumento, ResultadoDocumento } from '../../CORE/documentacion-trabajador/documentacion-trabajador';
 import type { RevisionPerfilPendiente } from '../../CORE/perfil-trabajador';
+import type { DatosPerfil } from '../../CORE/perfil-trabajador';
 import type { DocumentoTrabajador, DocumentacionTrabajadorRepository, RevisionDocumentoRegistrada } from '../../CORE/documentacion-trabajador/documentacion-trabajador.repository';
 
 async function comprobarAdministrador(cliente: Pool | PoolClient, actorId: string): Promise<void> {
@@ -52,7 +53,7 @@ export class PostgresDocumentacionTrabajadorRepository implements DocumentacionT
     const { rows } = await this.pool.query<RevisionPerfilPendiente>(
       `SELECT r.revision_id::text AS "revisionId",
               r.trabajador_id::text AS "trabajadorId", r.nombre, r.telefono,
-              r.correo_contacto AS "correoContacto", r.direccion, z.nombre AS zona,
+              r.correo_contacto AS "correoContacto", r.direccion, r.zona_id::text AS "zonaId", z.nombre AS zona,
               r.presentado_en AS "presentadoEn"
        FROM arreglalo.revision_perfil_trabajador r
        LEFT JOIN arreglalo.zona z ON z.zona_id = r.zona_id
@@ -60,6 +61,45 @@ export class PostgresDocumentacionTrabajadorRepository implements DocumentacionT
        ORDER BY r.presentado_en ASC, r.revision_id ASC`,
     );
     return rows;
+  }
+
+  async actualizarPerfilPendiente(actorId: string, revisionId: string, datos: DatosPerfil): Promise<RevisionPerfilPendiente> {
+    const cliente = await this.pool.connect();
+    let descartar = false;
+    try {
+      await cliente.query('BEGIN');
+      await comprobarAdministrador(cliente, actorId);
+      const { rows: [revision] } = await cliente.query<{ revisionId: string }>(
+        `SELECT revision_id::text AS "revisionId" FROM arreglalo.revision_perfil_trabajador
+         WHERE revision_id=$1::bigint AND estado='pendiente' FOR UPDATE`, [revisionId],
+      );
+      if (!revision) throw new Error('No se encontró el perfil pendiente para editar.');
+      const { rowCount: zonaValida } = await cliente.query(
+        `SELECT zona_id FROM arreglalo.zona WHERE zona_id=$1::bigint
+         AND LOWER(BTRIM(nombre)) <> 'zona de prueba del equipo'`, [datos.zonaId],
+      );
+      if (!zonaValida) throw new Error('La zona seleccionada no es válida o ya no está disponible.');
+      await cliente.query(
+        `UPDATE arreglalo.revision_perfil_trabajador
+         SET nombre=$2, telefono=$3, correo_contacto=$4, direccion=$5, zona_id=$6::bigint
+         WHERE revision_id=$1::bigint AND estado='pendiente'`,
+        [revisionId, datos.nombre, datos.telefono, datos.correoContacto, datos.direccion, datos.zonaId],
+      );
+      const { rows: [actualizado] } = await cliente.query<RevisionPerfilPendiente>(
+        `SELECT r.revision_id::text AS "revisionId", r.trabajador_id::text AS "trabajadorId",
+                r.nombre, r.telefono, r.correo_contacto AS "correoContacto", r.direccion,
+                r.zona_id::text AS "zonaId", z.nombre AS zona, r.presentado_en AS "presentadoEn"
+         FROM arreglalo.revision_perfil_trabajador r LEFT JOIN arreglalo.zona z ON z.zona_id=r.zona_id
+         WHERE r.revision_id=$1::bigint`, [revisionId],
+      );
+      await cliente.query('COMMIT');
+      return actualizado;
+    } catch (error) {
+      descartar = await revertir(cliente);
+      throw error;
+    } finally {
+      cliente.release(descartar);
+    }
   }
 
   async resolverPerfil(
@@ -86,6 +126,11 @@ export class PostgresDocumentacionTrabajadorRepository implements DocumentacionT
             || !revision.direccion?.trim() || !revision.zonaId) {
           throw new Error('El trabajador debe completar nombre, teléfono, correo, dirección y zona antes de aprobar.');
         }
+        const { rowCount: zonaValida } = await cliente.query(
+          `SELECT zona_id FROM arreglalo.zona WHERE zona_id=$1::bigint
+           AND LOWER(BTRIM(nombre)) <> 'zona de prueba del equipo'`, [revision.zonaId],
+        );
+        if (!zonaValida) throw new Error('La zona seleccionada no es válida o ya no está disponible.');
         await cliente.query(
           `UPDATE arreglalo.perfil_usuario SET nombre = $2, telefono = $3,
              correo_contacto = $4, direccion = $5 WHERE usuario_id = $1::bigint`,

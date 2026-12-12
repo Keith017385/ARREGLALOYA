@@ -121,7 +121,11 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.http.get<PerfilCuenta>('/api/usuarios/perfil').subscribe(
       perfil => {
         this.cuenta = perfil;
-        if (abrirAreaInicial && !this.destinoInicialEspecifico) {
+        // Un enlace directo puede llegar antes de que se recupere la sesión.
+        const panel = this.panelParaModulo(this.vista);
+        if (panel && this.acceso(panel)) {
+          this.navegar(this.vista);
+        } else if (abrirAreaInicial && !this.destinoInicialEspecifico) {
           this.navegar(perfil.estado === 'activo' ? this.panelPrincipal : 'mi-cuenta');
         }
       },

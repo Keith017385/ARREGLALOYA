@@ -23,14 +23,15 @@
   <p *ngIf="zonaActual"><strong>Zona de atención actual:</strong> {{ zonaActual }}</p>
   <details id="perfil-datos" class="profile-editor" open *ngIf="!cargando" tabindex="-1">
     <summary>Editar mi perfil y zona de atención</summary>
-    <form (ngSubmit)="guardar()">
+    <form #formPerfil="ngForm" (ngSubmit)="guardar()">
       <h2>Datos personales</h2>
       <p><label>Nombre *<br><input name="nombre" [(ngModel)]="datos.nombre" maxlength="100" required></label></p>
       <p><label>Teléfono *<br><input name="telefono" type="tel" [(ngModel)]="datos.telefono" minlength="6" maxlength="20" required></label></p>
       <p><label>Correo de contacto *<br><input name="correo" type="email" [(ngModel)]="datos.correoContacto" maxlength="150" required email></label></p>
       <p><label>Dirección *<br><input name="direccion" [(ngModel)]="datos.direccion" minlength="5" maxlength="200" required></label></p>
       <p><label>Zona de atención *<br><select name="zonaId" [(ngModel)]="datos.zonaId" required><option value="">Elige una zona existente…</option><option *ngFor="let zona of zonas" [value]="zona.id">{{ zona.nombre }}</option></select></label></p>
-      <button class="btn" type="submit" [disabled]="guardando || !datos.nombre || !datos.zonaId">Enviar cambios a revisión de Administración</button>
+      <p class="signup-hint" *ngIf="!perfilCompleto()">Completa nombre, teléfono, correo de contacto, dirección y zona para enviar el perfil a revisión.</p>
+      <button class="btn" type="submit" [disabled]="guardando || formPerfil.invalid || !perfilCompleto()">Enviar cambios a revisión de Administración</button>
     </form>
   </details>
   <section id="perfil-estado" class="profile-account-actions" tabindex="-1">

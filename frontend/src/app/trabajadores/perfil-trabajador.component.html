@@ -3,20 +3,24 @@
     <div>
       <span class="eyebrow">MI CUENTA DE TRABAJADOR</span>
       <h1>Mi perfil y servicios</h1>
-      <p class="muted">Completa tus datos y elige los servicios que ofreces.</p>
+      <p class="muted">Completa tus datos y elige los servicios. Administración debe aprobar tu perfil y documentos antes de mostrarte en el catálogo.</p>
     </div>
   </div>
   <p role="status" *ngIf="cargando">Cargando tu perfil…</p>
   <p role="alert" *ngIf="error">{{ error }}</p>
   <p role="status" *ngIf="mensaje">{{ mensaje }}</p>
+  <p role="status" *ngIf="perfil.verificacionEstado === 'pendiente'">Tu perfil está pendiente de revisión. Puedes enviar cambios; Administración revisará la versión más reciente.</p>
+  <p role="status" *ngIf="perfil.verificacionEstado === 'aprobado'">Tus datos personales están aprobados por Administración.</p>
+  <p role="alert" *ngIf="perfil.verificacionEstado === 'rechazado'">Administración pidió corregir el perfil: {{ perfil.motivoRevision }}</p>
 
   <form (ngSubmit)="guardar()" *ngIf="!cargando">
     <h2>Mis datos</h2>
     <p><label>Nombre *<br><input name="nombre" [(ngModel)]="datos.nombre" maxlength="100" required></label></p>
-    <p><label>Teléfono<br><input name="telefono" [(ngModel)]="datos.telefono" maxlength="20"></label></p>
-    <p><label>Correo de contacto<br><input name="correo" [(ngModel)]="datos.correoContacto" maxlength="150"></label></p>
-    <p><label>Dirección<br><input name="direccion" [(ngModel)]="datos.direccion" maxlength="200"></label></p>
-    <button class="btn" type="submit" [disabled]="guardando || !datos.nombre">Guardar perfil</button>
+    <p><label>Teléfono *<br><input name="telefono" type="tel" [(ngModel)]="datos.telefono" minlength="6" maxlength="20" required></label></p>
+    <p><label>Correo de contacto *<br><input name="correo" type="email" [(ngModel)]="datos.correoContacto" maxlength="150" required email></label></p>
+    <p><label>Dirección *<br><input name="direccion" [(ngModel)]="datos.direccion" minlength="5" maxlength="200" required></label></p>
+    <p><label>Zona de atención *<br><select name="zonaId" [(ngModel)]="datos.zonaId" required><option value="">Elige una zona…</option><option *ngFor="let zona of zonas" [value]="zona.id">{{ zona.nombre }}</option></select></label></p>
+    <button class="btn" type="submit" [disabled]="guardando || !datos.nombre || !datos.zonaId">Enviar datos a revisión</button>
   </form>
 
   <h2>Mis servicios</h2>

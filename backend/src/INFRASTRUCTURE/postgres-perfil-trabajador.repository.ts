@@ -12,10 +12,26 @@ export class PostgresPerfilTrabajadorRepository extends PerfilTrabajadorReposito
   constructor(private readonly db: DbService) { super(); }
 
   async obtener(usuarioId: string): Promise<PerfilTrabajador | null> {
-    const sql = `SELECT t.usuario_id::text AS "usuarioId", p.nombre, p.telefono,
-        p.correo_contacto AS "correoContacto", p.direccion, t.zona_id::text AS "zonaId"
+    const sql = `SELECT t.usuario_id::text AS "usuarioId",
+        COALESCE(pendiente.nombre, p.nombre) AS nombre,
+        COALESCE(pendiente.telefono, p.telefono) AS telefono,
+        COALESCE(pendiente.correo_contacto, p.correo_contacto) AS "correoContacto",
+        COALESCE(pendiente.direccion, p.direccion) AS direccion,
+        COALESCE(pendiente.zona_id, t.zona_id)::text AS "zonaId",
+        COALESCE(zp.nombre, z.nombre) AS zona,
+        pendiente.estado AS "verificacionEstado", pendiente.motivo AS "motivoRevision",
+        arreglalo.trabajador_habilitado(t.usuario_id) AS habilitado
       FROM arreglalo.trabajador t
       LEFT JOIN arreglalo.perfil_usuario p ON p.usuario_id = t.usuario_id
+      LEFT JOIN arreglalo.zona z ON z.zona_id = t.zona_id
+      LEFT JOIN LATERAL (
+        SELECT r.nombre, r.telefono, r.correo_contacto, r.direccion, r.zona_id,
+               r.estado, r.motivo
+        FROM arreglalo.revision_perfil_trabajador r
+        WHERE r.trabajador_id = t.usuario_id
+        ORDER BY r.presentado_en DESC, r.revision_id DESC LIMIT 1
+      ) pendiente ON true
+      LEFT JOIN arreglalo.zona zp ON zp.zona_id = pendiente.zona_id
       WHERE t.usuario_id = $1::bigint`;
     try {
       const r = await this.db.pool.query<PerfilTrabajador>(sql, [usuarioId]);
@@ -26,20 +42,29 @@ export class PostgresPerfilTrabajadorRepository extends PerfilTrabajadorReposito
   }
 
   async actualizar(usuarioId: string, datos: DatosPerfil): Promise<PerfilTrabajador | null> {
-    const sql = `INSERT INTO arreglalo.perfil_usuario
-        (usuario_id, nombre, telefono, correo_contacto, direccion)
-      SELECT $1::bigint, $2::text, $3::text, $4::text, $5::text
-      WHERE EXISTS (SELECT 1 FROM arreglalo.trabajador WHERE usuario_id = $1::bigint)
-      ON CONFLICT (usuario_id) DO UPDATE
-      SET nombre = EXCLUDED.nombre, telefono = EXCLUDED.telefono,
-          correo_contacto = EXCLUDED.correo_contacto, direccion = EXCLUDED.direccion`;
+    const cliente = await this.db.pool.connect();
     try {
-      const r = await this.db.pool.query(sql, [
-        usuarioId, datos.nombre, datos.telefono, datos.correoContacto, datos.direccion,
-      ]);
-      if (r.rowCount === 0) return null;
+      await cliente.query('BEGIN');
+      const { rowCount } = await cliente.query(
+        'SELECT usuario_id FROM arreglalo.trabajador WHERE usuario_id = $1::bigint FOR UPDATE', [usuarioId],
+      );
+      if (!rowCount) { await cliente.query('ROLLBACK'); return null; }
+      await cliente.query(
+        `UPDATE arreglalo.revision_perfil_trabajador SET estado = 'reemplazado'
+         WHERE trabajador_id = $1::bigint AND estado = 'pendiente'`, [usuarioId],
+      );
+      await cliente.query(
+        `INSERT INTO arreglalo.revision_perfil_trabajador
+           (trabajador_id, nombre, telefono, correo_contacto, direccion, zona_id)
+         VALUES ($1::bigint, $2, $3, $4, $5, $6::bigint)`,
+        [usuarioId, datos.nombre, datos.telefono, datos.correoContacto, datos.direccion, datos.zonaId],
+      );
+      await cliente.query('COMMIT');
     } catch {
+      try { await cliente.query('ROLLBACK'); } catch { /* conexión en error */ }
       throw new ServiceUnavailableException('No se pudo actualizar el perfil.');
+    } finally {
+      cliente.release();
     }
     return this.obtener(usuarioId);
   }

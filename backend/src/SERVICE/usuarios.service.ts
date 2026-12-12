@@ -2,6 +2,7 @@ import {
     Injectable,
     NotFoundException,
     BadRequestException,
+    ForbiddenException,
     ConflictException
 } from '@nestjs/common';
 
@@ -44,6 +45,9 @@ import{DatosRegistro, PerfilUsuario} from '../CORE/usuarios/usuario';
   }
 
   async actualizarPerfil(usuarioId: string, datos?: Partial<PerfilUsuario>) {
+    if ((await this.usuariosRepository.roles(usuarioId)).includes('trabajador')) {
+      throw new ForbiddenException('Los cambios del trabajador se presentan desde Perfil y servicios para revisión de Administración.');
+    }
     if (!datos || typeof datos.nombre !== 'string' || datos.nombre.trim().length < 2 || datos.nombre.trim().length > 100) {
       throw new BadRequestException('El nombre debe contener entre 2 y 100 caracteres.');
     }
@@ -97,6 +101,9 @@ async registrarUsuario(datos: DatosRegistro) {
     throw new BadRequestException('Selecciona cliente o trabajador para crear la cuenta.');
   }
   let zonaId: string | undefined;
+  let telefono: string | undefined;
+  let correoContacto: string | undefined;
+  let direccion: string | undefined;
   if (rol === 'trabajador') {
     if (typeof datos.zonaId !== 'string' || !/^[1-9][0-9]{0,18}$/.test(datos.zonaId) || BigInt(datos.zonaId) > 9223372036854775807n) {
       throw new BadRequestException('Selecciona una zona de atención válida.');
@@ -106,6 +113,18 @@ async registrarUsuario(datos: DatosRegistro) {
       throw new BadRequestException('La zona seleccionada no está disponible.');
     }
     zonaId = datos.zonaId;
+    telefono = typeof datos.telefono === 'string' ? datos.telefono.trim() : '';
+    correoContacto = typeof datos.correoContacto === 'string' ? datos.correoContacto.trim().toLowerCase() : '';
+    direccion = typeof datos.direccion === 'string' ? datos.direccion.trim() : '';
+    if (!/^[0-9+\-\s()]{6,20}$/.test(telefono)) {
+      throw new BadRequestException('Registra un teléfono de contacto válido para ofrecer servicios.');
+    }
+    if (correoContacto.length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoContacto)) {
+      throw new BadRequestException('Registra un correo de contacto válido para ofrecer servicios.');
+    }
+    if (direccion.length < 5 || direccion.length > 200) {
+      throw new BadRequestException('Registra una dirección de contacto de entre 5 y 200 caracteres.');
+    }
   }
 
   // 3. Validar los valores.
@@ -135,6 +154,9 @@ async registrarUsuario(datos: DatosRegistro) {
       hashCredencial,
       rol,
       zonaId,
+      telefono,
+      correoContacto,
+      direccion,
     });
 
     return {

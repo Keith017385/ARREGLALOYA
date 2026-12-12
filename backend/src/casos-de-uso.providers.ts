@@ -93,6 +93,9 @@ import { AnticipoService } from './SERVICE/anticipo.service';
 import { PostgresAnticipoRepository } from './INFRASTRUCTURE/postgres-anticipo.repository';
 import { ApelacionSancionService } from './SERVICE/apelacion-sancion/apelacion-sancion.service';
 import { PostgresApelacionSancionRepository } from './INFRASTRUCTURE/apelacion-sancion/postgres-apelacion-sancion.repository';
+import { SoporteClienteService } from './SERVICE/soporte-cliente.service';
+import { PostgresSoporteClienteRepository } from './INFRASTRUCTURE/postgres-soporte-cliente.repository';
+import { SoporteClienteRepository } from './CORE/soporte-cliente.repository';
 
 export const usuariosProviders: Provider[] = [
 UsuariosService,
@@ -139,6 +142,8 @@ export const casosDeUsoProviders: Provider[] = [
   desdePostgres(CancelacionTrabajadorService, (pool) => new CancelacionTrabajadorService(new PostgresCancelacionTrabajadorRepository(pool))),
   desdePostgres(DocumentacionTrabajadorService, (pool) => new DocumentacionTrabajadorService(new PostgresDocumentacionTrabajadorRepository(pool))),
   desdePostgres(GestionReclamosService, (pool) => new GestionReclamosService(new PostgresGestionReclamosRepository(pool))),
+  SoporteClienteService,
+  { provide: SoporteClienteRepository, useClass: PostgresSoporteClienteRepository },
   desdePostgres(AprobacionDesembolsosService, (pool) => new AprobacionDesembolsosService(new PostgresAprobacionDesembolsosRepository(pool))),
   CategoriasService,
   { provide: CategoriasRepository,

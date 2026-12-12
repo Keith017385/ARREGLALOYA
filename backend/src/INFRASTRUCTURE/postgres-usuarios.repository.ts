@@ -157,10 +157,10 @@ async registrarCuenta(datos: NuevaCuenta): Promise<Usuario> {
     await cliente.query(
       `
       INSERT INTO arreglalo.perfil_usuario
-        (usuario_id, nombre)
-      VALUES ($1, $2)
+        (usuario_id, nombre, telefono, correo_contacto, direccion)
+      VALUES ($1, $2, $3, $4, $5)
       `,
-      [usuario.usuarioId, datos.nombre]
+      [usuario.usuarioId, datos.nombre, datos.telefono ?? null, datos.correoContacto ?? null, datos.direccion ?? null]
     );
 
     // 4. Asignar inicialmente el rol cliente.
@@ -183,6 +183,12 @@ async registrarCuenta(datos: NuevaCuenta): Promise<Usuario> {
       await cliente.query(
         `INSERT INTO arreglalo.trabajador (usuario_id, zona_id) VALUES ($1, $2)`,
         [usuario.usuarioId, datos.zonaId],
+      );
+      await cliente.query(
+        `INSERT INTO arreglalo.revision_perfil_trabajador
+           (trabajador_id, nombre, telefono, correo_contacto, direccion, zona_id)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [usuario.usuarioId, datos.nombre, datos.telefono, datos.correoContacto, datos.direccion, datos.zonaId],
       );
     }
 

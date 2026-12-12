@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
-import { DocumentoTrabajador, DocumentacionTrabajadorApiService, ResultadoDocumento } from './documentacion-trabajador-api.service';
+import { DocumentoTrabajador, DocumentacionTrabajadorApiService, PerfilTrabajadorPendiente, ResultadoDocumento } from './documentacion-trabajador-api.service';
 
 @Component({
   selector: 'app-documentacion-trabajador',
@@ -10,6 +10,26 @@ import { DocumentoTrabajador, DocumentacionTrabajadorApiService, ResultadoDocume
     <section aria-labelledby="documentacion-titulo">
       <h1 id="documentacion-titulo">Revisar documentación de trabajadores</h1>
       <p>Consulta los documentos presentados y registra el resultado de cada revisión.</p>
+      <section class="profile-queue" aria-labelledby="perfil-pendiente-title">
+        <h2 id="perfil-pendiente-title">Perfiles pendientes de aprobación</h2>
+        <p>Aprueba los datos personales y la zona antes de publicar el perfil del trabajador.</p>
+        <p *ngIf="cargandoPerfiles" role="status">Consultando perfiles…</p>
+        <article class="profile-card" *ngFor="let perfil of perfilesPendientes">
+          <div><strong>{{ perfil.nombre || 'Nombre pendiente' }} · Trabajador #{{ perfil.trabajadorId }}</strong>
+            <p>Teléfono: {{ perfil.telefono || 'No registrado' }} · Correo: {{ perfil.correoContacto || 'No registrado' }}</p>
+            <p>Dirección: {{ perfil.direccion || 'No registrada' }} · Zona: {{ perfil.zona || 'No registrada' }}</p>
+            <small>Enviado: {{ perfil.presentadoEn | date:'dd/MM/yyyy HH:mm':'-0400' }}</small>
+          </div>
+          <label>Motivo si requiere correcciones
+            <textarea [(ngModel)]="motivosPerfiles[perfil.revisionId]" [name]="'motivo-perfil-' + perfil.revisionId" rows="2" maxlength="1000"></textarea>
+          </label>
+          <div class="actions">
+            <button class="btn" type="button" (click)="resolverPerfil(perfil, 'aprobado')" [disabled]="guardandoPerfil">Aprobar perfil</button>
+            <button class="btn btn-outline" type="button" (click)="resolverPerfil(perfil, 'rechazado')" [disabled]="guardandoPerfil">Solicitar corrección</button>
+          </div>
+        </article>
+        <p *ngIf="!cargandoPerfiles && perfilesPendientes.length === 0">No hay perfiles pendientes.</p>
+      </section>
       <div class="toolbar">
         <label for="documentacion-filtro">Estado</label>
         <select id="documentacion-filtro" name="estadoFiltro" [(ngModel)]="estadoFiltro" (change)="cargar()">
@@ -64,6 +84,10 @@ import { DocumentoTrabajador, DocumentacionTrabajadorApiService, ResultadoDocume
   `,
   styles: [`
     .toolbar,.actions{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin:1rem 0}
+    .profile-queue{margin:1rem 0 2rem;padding:1rem;border:1px solid #cbdbe3;border-radius:12px;background:#f8fafb}
+    .profile-card{display:grid;gap:.5rem;margin:.8rem 0;padding:1rem;border:1px solid #d6e2e8;border-radius:10px;background:white}
+    .profile-card p{margin:.3rem 0}
+    .profile-card textarea{width:100%;box-sizing:border-box}
     .document-list{display:grid;gap:.8rem;max-width:60rem}
     .document-card{display:flex;justify-content:space-between;gap:1rem;align-items:center;border:1px solid #ddd;border-radius:10px;padding:1rem}
     .document-card p{margin:.35rem 0;overflow-wrap:anywhere}
@@ -73,6 +97,8 @@ import { DocumentoTrabajador, DocumentacionTrabajadorApiService, ResultadoDocume
 })
 export class DocumentacionTrabajadorComponent implements OnInit, OnDestroy {
   documentos: DocumentoTrabajador[] | null = null;
+  perfilesPendientes: PerfilTrabajadorPendiente[] = [];
+  motivosPerfiles: Record<string, string> = {};
   seleccionado: DocumentoTrabajador | null = null;
   estadoFiltro = 'pendiente';
   resultado: ResultadoDocumento = 'aprobado';
@@ -81,11 +107,13 @@ export class DocumentacionTrabajadorComponent implements OnInit, OnDestroy {
   guardando = false;
   error = '';
   mensaje = '';
+  cargandoPerfiles = false;
+  guardandoPerfil = false;
   private operaciones = new Subscription();
 
   constructor(private readonly api: DocumentacionTrabajadorApiService) {}
 
-  ngOnInit(): void { this.cargar(); }
+  ngOnInit(): void { this.cargar(); this.cargarPerfiles(); }
   ngOnDestroy(): void { this.operaciones.unsubscribe(); }
 
   cargar(): void {
@@ -97,6 +125,26 @@ export class DocumentacionTrabajadorComponent implements OnInit, OnDestroy {
         (documentos) => { this.documentos = documentos; },
         (error: HttpErrorResponse) => { this.error = this.mensajeError(error); },
       ));
+  }
+
+  cargarPerfiles(): void {
+    this.cargandoPerfiles = true;
+    this.operaciones.add(this.api.listarPerfilesPendientes().pipe(finalize(() => { this.cargandoPerfiles = false; }))
+      .subscribe(perfiles => { this.perfilesPendientes = perfiles; }, error => { this.error = this.mensajeError(error); }));
+  }
+
+  resolverPerfil(perfil: PerfilTrabajadorPendiente, decision: 'aprobado' | 'rechazado'): void {
+    const motivo = (this.motivosPerfiles[perfil.revisionId] || '').trim();
+    if (decision === 'rechazado' && motivo.length < 10) {
+      this.error = 'Escribe al menos 10 caracteres para indicar qué debe corregir el trabajador.';
+      return;
+    }
+    this.guardandoPerfil = true;
+    this.error = '';
+    this.operaciones.add(this.api.resolverPerfil(perfil.revisionId, decision, motivo)
+      .pipe(finalize(() => { this.guardandoPerfil = false; }))
+      .subscribe(() => { this.mensaje = decision === 'aprobado' ? 'Perfil aprobado.' : 'Se solicitó corregir el perfil.'; this.cargarPerfiles(); },
+        error => { this.error = this.mensajeError(error); }));
   }
 
   seleccionar(documento: DocumentoTrabajador): void {

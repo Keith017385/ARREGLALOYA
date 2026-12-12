@@ -27,6 +27,7 @@ export class PostgresCatalogoTrabajadoresRepository extends CatalogoTrabajadores
       "    SELECT 1 FROM arreglalo.trabajador_categoria tc",
       "    WHERE tc.trabajador_id = t.usuario_id AND tc.categoria_id = $1",
       "  )",
+      "  AND arreglalo.trabajador_habilitado(t.usuario_id)",
       "  AND 2 = (",
       "    SELECT count(*)",
       "    FROM (",

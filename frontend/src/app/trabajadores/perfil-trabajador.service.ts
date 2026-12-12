@@ -7,6 +7,9 @@ export class PerfilTrabajadorService {
   obtenerPerfil(usuarioId: string) {
     return this.http.get<PerfilTrabajador>(`/api/trabajadores/${usuarioId}/perfil`);
   }
+  listarZonas() {
+    return this.http.get<Array<{ id: string; nombre: string }>>('/api/usuarios/zonas');
+  }
   guardarPerfil(usuarioId: string, datos: DatosPerfil) {
     return this.http.put<PerfilTrabajador>(`/api/trabajadores/${usuarioId}/perfil`, datos);
   }

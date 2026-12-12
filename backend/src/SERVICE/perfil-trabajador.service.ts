@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   CategoriaTrabajador,
   DatosPerfil,
@@ -17,6 +17,9 @@ export class PerfilTrabajadorService {
   }
 
   async actualizarPerfil(usuarioId: string, datos: DatosPerfil): Promise<PerfilTrabajador> {
+    if (!datos.telefono || !datos.correoContacto || !datos.direccion || !datos.zonaId) {
+      throw new BadRequestException('Completa nombre, teléfono, correo de contacto, dirección y zona para enviar el perfil a revisión.');
+    }
     const perfil = await this.repositorio.actualizar(usuarioId, datos);
     if (!perfil) throw new NotFoundException('Trabajador no encontrado.');
     return perfil;

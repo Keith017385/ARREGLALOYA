@@ -1,6 +1,7 @@
 import { Component, Input, OnChanges } from '@angular/core';
 import { OfertaTrabajador, SolicitudDisponible } from './solicitudes-trabajador';
 import { SolicitudesTrabajadorService } from './solicitudes-trabajador.service';
+import { PerfilTrabajadorService } from './perfil-trabajador.service';
 
 @Component({
   selector: 'app-solicitudes-trabajador',
@@ -25,8 +26,10 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
   errorOferta = '';
   cargando = false;
   error = '';
+  perfilAprobado = false;
+  perfilRechazado = false;
 
-  constructor(private solicitudesService: SolicitudesTrabajadorService) {}
+  constructor(private solicitudesService: SolicitudesTrabajadorService, private perfiles: PerfilTrabajadorService) {}
 
   ngOnChanges(): void {
     this.usuarioIdValido = /^[1-9][0-9]{0,18}$/.test(this.usuarioId);
@@ -40,6 +43,10 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
     }
     this.cargarSolicitudes();
     this.cargarOfertas();
+    this.perfiles.obtenerPerfil(this.usuarioId).subscribe(perfil => {
+      this.perfilAprobado = perfil.habilitado;
+      this.perfilRechazado = perfil.verificacionEstado === 'rechazado';
+    }, () => { this.perfilAprobado = false; });
   }
 
   cargarSolicitudes(): void {

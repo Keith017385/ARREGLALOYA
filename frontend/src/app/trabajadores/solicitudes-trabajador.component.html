@@ -7,6 +7,11 @@
 <ng-container *ngIf="usuarioIdValido">
 <div class="solicitudes-container">
 
+  <div *ngIf="!perfilAprobado" class="mensaje vacio" role="status">
+    <h3>{{ perfilRechazado ? 'Completa las correcciones de tu perfil' : 'Verificación pendiente' }}</h3>
+    <p>Para ofrecer servicios y recibir oportunidades, Administración debe aprobar tus datos y tus documentos. Puedes revisar el estado y enviar cambios desde Perfil y servicios.</p>
+  </div>
+
   <div class="encabezado">
     <div>
       <span class="worker-eyebrow">OPORTUNIDADES PARA TU PERFIL</span>

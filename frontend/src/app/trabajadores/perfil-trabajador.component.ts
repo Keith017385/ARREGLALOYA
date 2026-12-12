@@ -10,6 +10,7 @@ export class PerfilTrabajadorComponent implements OnInit {
     verificacionEstado: null, motivoRevision: null, habilitado: false
   };
   zonas: Array<{ id: string; nombre: string }> = [];
+  zonaActual = '';
   cargando = false;
   guardando = false;
   error = '';
@@ -31,6 +32,7 @@ export class PerfilTrabajadorComponent implements OnInit {
           direccion: perfil.direccion || '',
           zonaId: perfil.zonaId || '',
         };
+        this.zonaActual = perfil.zona || '';
         this.perfil = {
           verificacionEstado: perfil.verificacionEstado,
           motivoRevision: perfil.motivoRevision,

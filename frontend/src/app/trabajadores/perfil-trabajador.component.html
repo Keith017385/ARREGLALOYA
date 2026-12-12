@@ -1,11 +1,18 @@
 <section class="worker-profile">
-  <div class="section-heading">
+  <header class="brand-masthead worker-profile-heading">
     <div>
-      <span class="eyebrow">MI CUENTA DE TRABAJADOR</span>
+      <span class="workspace-eyebrow">MI CUENTA DE TRABAJADOR</span>
       <h1>Mi perfil</h1>
-      <p class="muted">Edita aquí tus datos y zona de atención. Administración debe aprobar los cambios del perfil antes de actualizar tu disponibilidad.</p>
+      <p>Edita tus datos y zona de atención. Administración debe aprobar los cambios antes de actualizar tu disponibilidad.</p>
     </div>
-  </div>
+  </header>
+  <nav class="profile-section-nav" aria-label="Secciones del perfil">
+    <a href="#perfil-datos">Datos y zona</a>
+    <a href="#perfil-estado">Estado de cuenta</a>
+    <a href="?vista=mis-servicios">Mis servicios</a>
+    <a href="?vista=documentos-trabajador">Mis documentos</a>
+    <a href="?vista=solicitudes-trabajador">Solicitudes y trabajos</a>
+  </nav>
   <p role="status" *ngIf="cargando">Cargando tu perfil…</p>
   <p role="alert" *ngIf="error">{{ error }}</p>
   <p role="status" *ngIf="mensaje">{{ mensaje }}</p>
@@ -14,7 +21,7 @@
   <p role="alert" *ngIf="perfil.verificacionEstado === 'rechazado'">Administración pidió corregir el perfil: {{ perfil.motivoRevision }}</p>
 
   <p *ngIf="zonaActual"><strong>Zona de atención actual:</strong> {{ zonaActual }}</p>
-  <details class="profile-editor" open *ngIf="!cargando">
+  <details id="perfil-datos" class="profile-editor" open *ngIf="!cargando" tabindex="-1">
     <summary>Editar mi perfil y zona de atención</summary>
     <form (ngSubmit)="guardar()">
       <h2>Datos personales</h2>
@@ -26,7 +33,7 @@
       <button class="btn" type="submit" [disabled]="guardando || !datos.nombre || !datos.zonaId">Enviar cambios a revisión de Administración</button>
     </form>
   </details>
-  <section class="profile-account-actions">
+  <section id="perfil-estado" class="profile-account-actions" tabindex="-1">
     <h2>Estado de la cuenta</h2>
     <p class="muted">Puedes suspender o reactivar tu cuenta sin perder tu perfil.</p>
     <a class="btn btn-outline" href="?vista=cuenta-trabajador">Suspender o reactivar mi cuenta</a>

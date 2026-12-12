@@ -13,6 +13,7 @@ export interface PagoEnDisputa {
   reservaId: string;
   servicio: string;
   importeDeclarado: string;
+  puedeAcreditarse: boolean;
   importeEsperado: string | null;
   diferencia: string | null;
   pendienteDesde: Date;

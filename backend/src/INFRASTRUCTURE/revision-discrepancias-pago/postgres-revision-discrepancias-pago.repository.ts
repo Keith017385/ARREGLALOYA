@@ -7,6 +7,20 @@ import type {
 
 import type { DatosResolucionPago } from '../../CORE/revision-discrepancias-pago/resolucion-discrepancia-pago';
 
+// La bandeja anticipa la misma regla que se revalida bajo bloqueo al resolver.
+const PUEDE_ACREDITARSE = `(
+                 vc.estado = 'finalizada'
+                 AND f.saldo_directo = p.importe_declarado::numeric
+                 AND NOT EXISTS (
+                   SELECT 1
+                   FROM arreglalo.modificacion_precio m
+                   WHERE m.reserva_id = p.reserva_id
+                     AND NOT EXISTS (
+                       SELECT 1 FROM arreglalo.decision_modificacion dm
+                       WHERE dm.modificacion_id = m.modificacion_id
+                     )
+                 )
+               ) IS TRUE`;
 const ORIGEN_PAGOS = `FROM arreglalo.pago_directo p
         JOIN arreglalo.v_contratacion vc ON vc.reserva_id = p.reserva_id
         JOIN arreglalo.solicitud s ON s.solicitud_id = vc.solicitud_id
@@ -73,19 +87,7 @@ export class PostgresRevisionDiscrepanciasPagoRepository
                  SELECT 1 FROM arreglalo.resolucion_discrepancia_pago r
                  WHERE r.pago_directo_id = p.pago_directo_id
                ) AS "yaResuelto",
-               (
-                 vc.estado = 'finalizada'
-                 AND f.saldo_directo = p.importe_declarado::numeric
-                 AND NOT EXISTS (
-                   SELECT 1
-                   FROM arreglalo.modificacion_precio m
-                   WHERE m.reserva_id = p.reserva_id
-                     AND NOT EXISTS (
-                       SELECT 1 FROM arreglalo.decision_modificacion dm
-                       WHERE dm.modificacion_id = m.modificacion_id
-                     )
-                 )
-               ) IS TRUE AS "puedeAcreditarse"
+               ${PUEDE_ACREDITARSE} AS "puedeAcreditarse"
         FROM arreglalo.pago_directo p
         JOIN arreglalo.v_contratacion vc ON vc.reserva_id = p.reserva_id
         LEFT JOIN arreglalo.v_fondo f ON f.reserva_id = p.reserva_id
@@ -191,6 +193,7 @@ export class PostgresRevisionDiscrepanciasPagoRepository
         SELECT p.pago_directo_id::text AS "pagoId",
                p.reserva_id::text AS "reservaId",
                s.descripcion AS servicio,
+               ${PUEDE_ACREDITARSE} AS "puedeAcreditarse",
                p.importe_declarado::numeric::text AS "importeDeclarado",
                f.saldo_directo::text AS "importeEsperado",
                (p.importe_declarado::numeric - f.saldo_directo)::text AS diferencia,

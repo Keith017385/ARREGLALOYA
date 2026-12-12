@@ -16,6 +16,7 @@ interface PagoEnDisputa {
   reservaId: string;
   servicio: string;
   importeDeclarado: string;
+  puedeAcreditarse: boolean;
   importeEsperado: string | null;
   diferencia: string | null;
   pendienteDesde: string;
@@ -51,6 +52,7 @@ interface ResolucionRegistrada {
           <p>Importe esperado: {{ caso.importeEsperado | currency:'BOB':'Bs ' }}</p>
           <p>Diferencia (declarado menos esperado): {{ caso.diferencia | currency:'BOB':'Bs ' }}</p>
         </ng-container>
+        <p *ngIf="caso.importeEsperado === null">Saldo no disponible. Verifica la reserva antes de decidir.</p>
         <p>Pendiente desde {{ caso.pendienteDesde | date:'dd/MM/yyyy HH:mm':'-0400' }}</p>
 
         <p *ngIf="caso.declaraciones.length === 0">Diferencia detectada automáticamente.</p>
@@ -74,11 +76,11 @@ interface ResolucionRegistrada {
               Resultado
               <select #resultado required>
                 <option value="">Selecciona un resultado</option>
-                <option value="pago_acreditado" [disabled]="!coincidenImportes(caso)">Pago acreditado</option>
+                <option value="pago_acreditado" [disabled]="!puedeAcreditar(caso)">Pago acreditado</option>
                 <option value="pago_no_acreditado">Pago no acreditado</option>
               </select>
             </label>
-            <p *ngIf="!coincidenImportes(caso)">Solo se puede acreditar un pago que coincida con el saldo esperado.</p>
+            <p *ngIf="!puedeAcreditar(caso)">La acreditación requiere una reserva finalizada, sin cambios de precio pendientes y con el importe exacto del saldo.</p>
             <label>
               Motivo de la decisión (visible para el cliente si se rechaza el pago)
               <textarea #motivo rows="3" required maxlength="2000"></textarea>
@@ -129,8 +131,8 @@ export class RevisionDiscrepanciasPagoComponent implements OnInit, OnDestroy {
     this.envio.unsubscribe();
   }
 
-  coincidenImportes(caso: PagoEnDisputa): boolean {
-    return caso.diferencia !== null && Number(caso.diferencia) === 0;
+  puedeAcreditar(caso: PagoEnDisputa): boolean {
+    return caso.puedeAcreditarse === true;
   }
 
   guardarResolucion(caso: PagoEnDisputa, resultado: string, motivo: string, aviso?: HTMLElement): void {
@@ -143,8 +145,8 @@ export class RevisionDiscrepanciasPagoComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (resultado === 'pago_acreditado' && !this.coincidenImportes(caso)) {
-      this.error = 'El importe declarado debe coincidir con el saldo esperado para acreditar el pago.';
+    if (resultado === 'pago_acreditado' && !this.puedeAcreditar(caso)) {
+      this.error = 'Este pago no admite acreditación. Revisa el saldo y el estado de la reserva.';
       return;
     }
 
@@ -166,6 +168,9 @@ export class RevisionDiscrepanciasPagoComponent implements OnInit, OnDestroy {
           this.casos = (this.casos || []).filter((fila) => fila.pagoId !== resolucion.pagoId);
           const decision = resolucion.resultado === 'pago_acreditado' ? 'acreditado' : 'no acreditado';
           this.mensaje = `Resolución #${resolucion.id} guardada. Pago #${resolucion.pagoId} ${decision}. Reserva #${caso.reservaId}.`;
+          if (resultado === 'pago_no_acreditado') {
+            this.mensaje += ' El importe rechazado no se descuenta del saldo.';
+          }
           if (aviso) {
             requestAnimationFrame(() => aviso.focus());
           }

@@ -46,6 +46,7 @@ export type RegistroSancion =
   | { estado: 'registrada'; sancion: SancionRegistrada };
 
 export interface IncidentesSancionesRepository {
+  contarPendientes(actorId: string): Promise<number | null>;
   registrarSancion(
     incidenteId: string,
     usuarioId: string,

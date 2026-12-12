@@ -11,7 +11,7 @@ export class PostgresOfertasTrabajadorRepository implements OfertasTrabajadorRep
     const { rows } = await this.db.pool.query<OfertaTrabajador>(`
       SELECT o.oferta_id::text AS id, s.solicitud_id::text AS "solicitudId", s.descripcion, o.estado,
         v.visita_id::text AS "visitaId", v.estado AS "estadoVisita", v.programada_en AS "visitaProgramada",
-        c.cotizacion_id::text AS "cotizacionId", d.decision, r.reserva_id::text AS "reservaId"
+        c.cotizacion_id::text AS "cotizacionId", d.decision, r.reserva_id::text AS "reservaId", r.estado AS "estadoReserva"
       FROM arreglalo.oferta o
       JOIN arreglalo.solicitud s USING (solicitud_id)
       LEFT JOIN LATERAL (SELECT * FROM arreglalo.visita WHERE oferta_id = o.oferta_id ORDER BY visita_id DESC LIMIT 1) v ON true
@@ -19,7 +19,6 @@ export class PostgresOfertasTrabajadorRepository implements OfertasTrabajadorRep
       LEFT JOIN arreglalo.decision_cotizacion d USING (cotizacion_id)
       LEFT JOIN arreglalo.reserva r USING (cotizacion_id)
       WHERE o.trabajador_id = $1
-        AND arreglalo.trabajador_habilitado($1::bigint)
       ORDER BY o.oferta_id DESC
     `, [trabajadorId]);
     return rows;

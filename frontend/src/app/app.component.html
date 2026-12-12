@@ -63,6 +63,7 @@
         <button [class.active]="vista === 'servicios' || vista === 'trabajadores'" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null" (click)="q=''; navegar('servicios'); cargar()">Servicios</button>
         <button [class.active]="vista === 'solicitud'" [attr.aria-current]="vista === 'solicitud' ? 'page' : null" (click)="solicitar()">Mis solicitudes</button>
         <button [class.active]="vista === 'mis-anticipos'" [attr.aria-current]="vista === 'mis-anticipos' ? 'page' : null" (click)="navegar('mis-anticipos')">Mis reservas y pagos</button>
+        <button [class.active]="vista === 'trabajadores-conocidos'" [attr.aria-current]="vista === 'trabajadores-conocidos' ? 'page' : null" (click)="navegar('trabajadores-conocidos'); cargarTrabajadoresConocidos()">Mis trabajadores</button>
         <button [class.active]="vista === 'centro-ayuda'" [attr.aria-current]="vista === 'centro-ayuda' ? 'page' : null" (click)="navegar('centro-ayuda')">Ayuda y quejas</button>
       </ng-container>
       <ng-container *ngIf="acceso('panel-trabajador')">
@@ -77,7 +78,7 @@
       </ng-container>
     </nav>
     <div class="account-actions" *ngIf="cuenta">
-      <button class="btn btn-outline small" (click)="navegar('mi-cuenta')">{{ cuenta.nombre }}</button>
+      <button class="btn btn-outline small" (click)="abrirMiPerfil()">Mi perfil</button>
       <button class="btn btn-outline small" (click)="cerrarSesion()">Cerrar sesión</button>
     </div>
     <div class="account-actions guest-actions" *ngIf="!cuenta">
@@ -104,6 +105,7 @@
         <button (click)="q=''; navegar('servicios'); cargar()" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null">Servicios</button>
         <button (click)="solicitar()" [attr.aria-current]="vista === 'solicitud' ? 'page' : null">Mis solicitudes</button>
         <button (click)="navegar('mis-anticipos')" [attr.aria-current]="vista === 'mis-anticipos' ? 'page' : null">Mis reservas y pagos</button>
+        <button (click)="navegar('trabajadores-conocidos'); cargarTrabajadoresConocidos()" [attr.aria-current]="vista === 'trabajadores-conocidos' ? 'page' : null">Mis trabajadores</button>
         <button (click)="navegar('centro-ayuda')" [attr.aria-current]="vista === 'centro-ayuda' ? 'page' : null">Ayuda y quejas</button>
       </ng-container>
       <ng-container *ngIf="acceso('panel-trabajador')">
@@ -116,7 +118,7 @@
       <ng-container *ngIf="acceso('panel-superadministracion')">
         <button *ngFor="let seccion of seccionesPorPanel['panel-superadministracion']" (click)="navegar(seccion.vista)" [attr.aria-current]="vista === 'panel-superadministracion' && moduloAdministrativo === seccion.vista ? 'page' : null">{{ seccion.navTitulo || seccion.titulo }}</button>
       </ng-container>
-      <button (click)="navegar('mi-cuenta')" [attr.aria-current]="vista === 'mi-cuenta' ? 'page' : null">Mi perfil</button>
+      <button (click)="abrirMiPerfil()" [attr.aria-current]="vista === 'mi-cuenta' || vista === 'perfil-trabajador' ? 'page' : null">Mi perfil</button>
       <button (click)="cerrarSesion()">Cerrar sesión</button>
     </ng-container>
   </nav>
@@ -298,6 +300,37 @@
       </aside>
     </div>
   </section>
+  <section class="page-shell editorial-page known-workers-page" *ngIf="vista === 'trabajadores-conocidos' && acceso('trabajadores-conocidos')">
+    <header class="brand-masthead">
+      <span class="eyebrow">TU HISTORIAL DE SERVICIOS</span>
+      <h1>Mis trabajadores</h1>
+      <p>Encuentra a quienes ya conoces y solicita nuevamente un servicio.</p>
+    </header>
+    <p *ngIf="trabajadoresConocidosCargando" role="status">Cargando tus trabajadores…</p>
+    <div class="catalogue-feedback catalogue-error" *ngIf="errorTrabajadoresConocidos" role="alert">
+      <p>{{ errorTrabajadoresConocidos }}</p>
+      <button class="btn btn-outline" type="button" (click)="cargarTrabajadoresConocidos()">Reintentar</button>
+    </div>
+    <article class="worker-card known-worker-card" *ngFor="let persona of trabajadoresConocidos">
+      <div class="avatar">{{ iniciales(persona.nombre) }}</div>
+      <div class="worker-info">
+        <h3>{{ persona.nombre }}</h3>
+        <p>{{ persona.zona }}</p>
+        <p *ngIf="persona.categoriaNombre">Servicio anterior: {{ persona.categoriaNombre }}</p>
+        <p>{{ persona.reservasCompartidas }} {{ persona.reservasCompartidas === 1 ? 'reserva juntos' : 'reservas juntos' }}<span *ngIf="persona.ultimoServicio"> · Último servicio: {{ persona.ultimoServicio | date:'dd/MM/yyyy':'-0400' }}</span></p>
+        <p *ngIf="persona.puntuacion"><span class="rating">★ {{ persona.puntuacion }}</span>&nbsp;<span class="muted">({{ persona.opiniones }} {{ persona.opiniones === 1 ? 'reseña' : 'reseñas' }})</span></p>
+        <p class="known-worker-unavailable" *ngIf="!persona.disponible">No está disponible para nuevas solicitudes en este momento.</p>
+      </div>
+      <div class="worker-actions">
+        <button class="btn" type="button" [attr.aria-label]="'Solicitar de nuevo a ' + persona.nombre" [disabled]="!persona.disponible" (click)="solicitarConocido(persona)">Solicitar de nuevo</button>
+      </div>
+    </article>
+    <article class="worker-empty" *ngIf="!trabajadoresConocidosCargando && !errorTrabajadoresConocidos && !trabajadoresConocidos.length">
+      <h2>Aún no tienes trabajadores en tu historial</h2>
+      <p>Cuando completes una reserva, el trabajador aparecerá aquí para que puedas encontrarlo de nuevo.</p>
+      <button class="btn" type="button" (click)="q=''; navegar('servicios'); cargar()">Explorar servicios</button>
+    </article>
+  </section>
   <section class="page-shell editorial-page" *ngIf="vista === 'solicitud'">
     <header class="brand-masthead">
       <span class="eyebrow">{{ tipoOperacion === 'cancelacion-trabajador' ? 'ÁREA DEL TRABAJADOR' : 'SEGUIMIENTO' }}</span>
@@ -339,7 +372,7 @@
   <section class="page-shell" *ngIf="vista === 'avisos-cancelacion'"><app-avisos-cancelacion></app-avisos-cancelacion></section>
   <section class="page-shell" *ngIf="vista === 'opinion-servicio'"><app-respuesta-opinion [calificacionId]="calificacionIdParaOpinion"></app-respuesta-opinion></section>
   <section class="page-shell" *ngIf="vista === 'mi-cuenta' && cuenta">
-    <header class="brand-masthead"><h1>Mi cuenta</h1></header>
+    <header class="brand-masthead"><h1>Mi perfil</h1></header>
     <p>{{ cuenta.nombre }}</p>
     <p *ngIf="cuenta.correoContacto">{{ cuenta.correoContacto }}</p>
     <p *ngIf="cuenta.telefono">{{ cuenta.telefono }}</p>
@@ -366,7 +399,10 @@
         <h2>{{ area === 'panel-administracion' ? 'Operación diaria' : 'Supervisión global' }}</h2>
         <button *ngFor="let item of seccionesPorPanel[area]" type="button" (click)="navegar(item.vista)"
                 [attr.aria-current]="moduloAdministrativo === item.vista ? 'page' : null">
-          {{ item.titulo }}
+          <span class="admin-sidebar-label">{{ item.titulo }}</span>
+          <span class="admin-pending-badge" [attr.aria-label]="etiquetaPendientes(item.vista) + ' pendientes'">
+            {{ etiquetaPendientes(item.vista) }}
+          </span>
         </button>
       </aside>
       <div class="admin-content" [ngSwitch]="moduloAdministrativo">
@@ -402,10 +438,20 @@
   <section class="page-shell" *ngIf="vista === 'perfil-trabajador' && cuenta && acceso(vista)">
     <app-perfil-trabajador [usuarioId]="cuenta.usuarioId"></app-perfil-trabajador>
   </section>
+  <section class="page-shell" *ngIf="vista === 'mis-servicios' && cuenta && acceso(vista)">
+    <app-servicios-trabajador [usuarioId]="cuenta.usuarioId"></app-servicios-trabajador>
+  </section>
   <section class="page-shell" *ngIf="vista === 'documentos-trabajador' && cuenta && acceso(vista)">
     <app-documentos-trabajador [usuarioId]="cuenta.usuarioId"></app-documentos-trabajador>
   </section>
   <section class="page-shell" *ngIf="vista === 'solicitudes-trabajador' && cuenta && acceso(vista)">
+    <header class="brand-masthead worker-page-heading">
+      <div>
+        <span class="workspace-eyebrow">ÁREA DE TRABAJO</span>
+        <h1>Solicitudes y trabajos</h1>
+        <p>Encuentra oportunidades y consulta tus servicios contratados desde este panel.</p>
+      </div>
+    </header>
     <app-solicitudes-trabajador [usuarioId]="cuenta.usuarioId"></app-solicitudes-trabajador>
   </section>
   <section class="page-shell" *ngIf="vista === 'cuenta-trabajador' && cuenta && acceso(vista)">
@@ -416,7 +462,7 @@
     <app-desembolso-trabajador></app-desembolso-trabajador>
   </section>
   <section class="page-shell" *ngIf="vista === 'apelaciones-trabajador' && cuenta && acceso(vista)"><app-mis-apelaciones></app-mis-apelaciones></section>
-  <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','documentacion-trabajador','quejas-clientes','centro-ayuda','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos'].includes(vista)) && !acceso(vista)">
+  <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','mis-servicios','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','documentacion-trabajador','quejas-clientes','centro-ayuda','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos'].includes(vista)) && !acceso(vista)">
     <h1>{{ cuenta ? 'Acceso restringido' : 'Inicia sesión para continuar' }}</h1>
     <p *ngIf="cuenta">Tu cuenta no tiene acceso a esta sección.</p>
     <button class="btn" *ngIf="!cuenta" (click)="abrirSesion()">Iniciar sesión</button>

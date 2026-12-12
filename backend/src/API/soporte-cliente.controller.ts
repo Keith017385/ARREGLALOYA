@@ -15,6 +15,12 @@ function idValido(id: string): boolean { return /^[1-9][0-9]{0,18}$/.test(id) &&
 export class SoporteClienteController {
   constructor(private readonly servicio: SoporteClienteService) {}
 
+  @Get('cliente/quejas/reservas')
+  @Header('Cache-Control', 'no-store')
+  async listarReservasCliente(@Req() solicitud: SolicitudAutenticada) {
+    try { return await this.servicio.listarReservasCliente(actor(solicitud)); } catch (error) { this.traducir(error); }
+  }
+
   @Post('cliente/quejas')
   async crear(@Req() solicitud: SolicitudAutenticada, @Body() cuerpo: { reservaId?: unknown; categoria?: unknown; descripcion?: unknown } | undefined) {
     try { return await this.servicio.crear(actor(solicitud), {

@@ -35,3 +35,57 @@ test('API protege listado de desembolsos sin sesión', async () => {
   const controller = new AprobacionDesembolsosController(new AprobacionDesembolsosService(crearRepositorio().valor));
   await assert.rejects(controller.listarDesembolsos({}), error => error.getStatus() === 401);
 });
+
+const { PostgresSolicitudDesembolsoRepository } = require('../dist/INFRASTRUCTURE/postgres-solicitud-desembolso.repository');
+const { PostgresAprobacionDesembolsosRepository } =
+  require('../dist/INFRASTRUCTURE/aprobacion-desembolsos/postgres-aprobacion-desembolsos.repository');
+
+test('Sin almacenamiento de respaldos revierte antes de crear la solicitud', async () => {
+  const consultas = [];
+  const conexion = {
+    query: async sql => {
+      consultas.push(sql);
+      if (sql.includes('v_contratacion')) return { rows: [{ cliente_id: '9', trabajador_id: '10' }] };
+      if (sql.includes('has_table_privilege')) return { rows: [{ escritura: null }] };
+      return { rows: [] };
+    },
+    release() {},
+  };
+  const repo = new PostgresSolicitudDesembolsoRepository({ pool: { connect: async () => conexion } });
+  await assert.rejects(repo.solicitar('10', '5', '10', Buffer.from('%PDF-')), e => e.getStatus() === 503);
+  assert.equal(consultas.at(-1), 'ROLLBACK');
+  assert.ok(!consultas.some(sql => /INSERT INTO/i.test(sql)));
+});
+
+test('Sin migración 09 se puede listar sin consultar la tabla ausente', async () => {
+  const repo = new PostgresAprobacionDesembolsosRepository({
+    async query(sql) {
+      if (sql.includes('es_administrador')) return { rows: [{ autorizado: true }] };
+      if (sql.includes('has_table_privilege')) return { rows: [{ lectura: null }] };
+      assert.doesNotMatch(sql, /FROM arreglalo.documento_desembolso/);
+      assert.match(sql, /NULL::boolean AS "documentosDisponibles"/);
+      return { rows: [] };
+    },
+  });
+  assert.deepEqual(await repo.listarDesembolsos('11'), []);
+});
+
+test('Una aprobación con saldo insuficiente revierte sin insertar una decisión', async () => {
+  const consultas = [];
+  const conexion = {
+    query: async sql => {
+      consultas.push(sql);
+      if (sql.includes('es_administrador')) return { rows: [{ autorizado: true }] };
+      if (sql.includes('AS "reservaId"')) return { rows: [{ reservaId: '5', tipo: 'desembolso' }] };
+      if (sql.includes('AS existe')) return { rows: [{ existe: false }] };
+      if (sql.includes('AS suficiente')) return { rows: [{ suficiente: false }] };
+      return { rows: [] };
+    },
+    release() {},
+  };
+  const repo = new PostgresAprobacionDesembolsosRepository({ connect: async () => conexion });
+  await assert.rejects(repo.decidirDesembolso('11', '3', 'aprobada', 1000, 'Prueba'), /Autorización superior/);
+  assert.equal(consultas.at(-1), 'ROLLBACK');
+  assert.match(consultas.at(-3), /reserva .*FOR UPDATE/);
+  assert.ok(!consultas.some(sql => /INSERT INTO/i.test(sql)));
+});

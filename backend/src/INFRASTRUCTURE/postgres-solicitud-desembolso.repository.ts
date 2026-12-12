@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
+import { ConflictException, ServiceUnavailableException, ForbiddenException, Injectable } from '@nestjs/common';
 import { ReservaConFondo, SolicitudDesembolsoRepository } from '../CORE/solicitud-desembolso';
 import { DbService } from './db.service';
 
@@ -38,6 +38,12 @@ export class PostgresSolicitudDesembolsoRepository implements SolicitudDesembols
         await conexion.query('ROLLBACK');
         return null;
       }
+      const { rows: [permiso] } = await conexion.query<{ escritura: boolean | null }>(
+        "SELECT has_table_privilege(to_regclass('arreglalo.documento_desembolso'), 'INSERT') AS escritura",
+      );
+      if (!permiso.escritura) {
+        throw new ServiceUnavailableException('El almacenamiento de respaldos no está disponible. No se registró la solicitud.');
+      }
       await conexion.query('SELECT 1 FROM arreglalo.usuario WHERE usuario_id IN ($1, $2) ORDER BY usuario_id FOR UPDATE',
         [contrato.cliente_id, contrato.trabajador_id]);
       await conexion.query('SELECT 1 FROM arreglalo.reserva WHERE reserva_id = $1 FOR UPDATE', [reservaId]);
@@ -66,6 +72,12 @@ export class PostgresSolicitudDesembolsoRepository implements SolicitudDesembols
       'SELECT arreglalo.es_administrador($1) AS autorizado', [administradorId],
     );
     if (!permiso?.autorizado) throw new ForbiddenException('Se requiere un administrador activo.');
+    const { rows: [permisoArchivo] } = await this.db.pool.query<{ lectura: boolean | null }>(
+      "SELECT has_table_privilege(to_regclass('arreglalo.documento_desembolso'), 'SELECT') AS lectura",
+    );
+    if (!permisoArchivo.lectura) {
+      throw new ServiceUnavailableException('El almacenamiento de respaldos no está disponible.');
+    }
     const { rows: [documento] } = await this.db.pool.query<{ contenido: Buffer }>(
       'SELECT contenido FROM arreglalo.documento_desembolso WHERE solicitud_financiera_id = $1', [solicitudId],
     );

@@ -5,17 +5,25 @@
 </p>
 
 <ng-container *ngIf="usuarioIdValido">
-<div class="solicitudes-container">
+<section class="worker-section-summary" aria-label="Resumen visual de solicitudes y trabajos">
+  <div class="worker-section-indicator"><span>Solicitudes disponibles</span><strong>{{ solicitudes.length }}</strong></div>
+  <div class="worker-section-indicator"><span>Mis trabajos activos</span><strong>{{ trabajosReservados.length }}</strong></div>
+  <div class="worker-section-indicator"><span>Ofertas e historial</span><strong>{{ ofertasEnSeguimiento.length }}</strong></div>
+</section>
+
+<div class="worker-dashboard-grid">
+  <div class="worker-main-column">
+<section id="solicitudes-disponibles" class="solicitudes-container worker-requests" aria-labelledby="solicitudes-disponibles-title" tabindex="-1">
 
   <div *ngIf="!perfilAprobado" class="mensaje vacio" role="status">
     <h3>{{ perfilRechazado ? 'Completa las correcciones de tu perfil' : 'Verificación pendiente' }}</h3>
-    <p>Para ofrecer servicios y recibir oportunidades, Administración debe aprobar tus datos y tus documentos. Puedes revisar el estado y enviar cambios desde Perfil y servicios.</p>
+    <p>Para ofrecer servicios y recibir oportunidades, Administración debe aprobar tus datos y tus documentos. Puedes revisar el estado y enviar cambios desde Mi perfil.</p>
   </div>
 
   <div class="encabezado">
     <div>
       <span class="worker-eyebrow">OPORTUNIDADES PARA TU PERFIL</span>
-      <h2 class="panel-title">Solicitudes disponibles</h2>
+      <h2 id="solicitudes-disponibles-title" class="panel-title">Solicitudes disponibles</h2>
       <p>Encuentra oportunidades para ofrecer tus servicios.</p>
     </div>
 
@@ -108,26 +116,26 @@
 
   </div>
 
-</div>
+</section>
 
-<section class="solicitudes-container worker-offers" aria-label="Mis ofertas">
+<section id="mis-ofertas" class="solicitudes-container worker-offers" aria-labelledby="mis-ofertas-title" tabindex="-1">
   <div class="worker-section-heading">
     <div>
       <span class="worker-eyebrow">SEGUIMIENTO</span>
-      <h2 class="panel-title">Mis ofertas</h2>
+      <h2 id="mis-ofertas-title" class="panel-title">Ofertas e historial</h2>
     </div>
-    <span class="offer-count">{{ ofertas.length }}</span>
+    <span class="offer-count">{{ ofertasEnSeguimiento.length }}</span>
   </div>
   <p *ngIf="aviso" role="status">{{ aviso }}</p>
   <p *ngIf="cargandoOfertas" class="mensaje" role="status">Cargando ofertas…</p>
   <p *ngIf="errorOferta" class="mensaje error" role="alert">{{ errorOferta }}</p>
   <button *ngIf="falloCargaOfertas" class="btn btn-outline" type="button" (click)="cargarOfertas()">Reintentar</button>
-  <div class="worker-empty" *ngIf="!ofertas.length && !cargandoOfertas && !falloCargaOfertas">
+  <div class="worker-empty" *ngIf="!ofertasEnSeguimiento.length && !cargandoOfertas && !falloCargaOfertas">
     <span aria-hidden="true">↗</span>
-    <strong>Aún no has presentado ofertas</strong>
-    <p>Cuando respondas a una solicitud, podrás seguir aquí cada avance.</p>
+    <strong>{{ trabajosReservados.length ? 'Tus trabajos activos están arriba' : 'Aún no has presentado ofertas' }}</strong>
+    <p>{{ trabajosReservados.length ? 'Esta sección conserva otras ofertas e historial sin repetir las reservas activas.' : 'Cuando respondas a una solicitud, podrás seguir aquí cada avance.' }}</p>
   </div>
-  <article class="worker-offer-card" *ngFor="let oferta of ofertas">
+  <article class="worker-offer-card" *ngFor="let oferta of ofertasEnSeguimiento">
     <h3>Oferta #{{ oferta.id }} · {{ oferta.estado }}</h3>
     <p>Solicitud #{{ oferta.solicitudId }} · {{ oferta.descripcion }}</p>
     <p *ngIf="oferta.visitaProgramada">Visita {{ oferta.estadoVisita }} · {{ oferta.visitaProgramada | date:'short' }}</p>
@@ -157,6 +165,40 @@
     </ng-container>
   </article>
 </section>
+  </div>
+  <aside class="worker-side-column" aria-label="Servicios contratados">
+<section id="mis-trabajos" class="solicitudes-container worker-jobs" aria-labelledby="mis-trabajos-title" tabindex="-1">
+  <div class="worker-section-heading">
+    <div>
+      <span class="worker-eyebrow">SERVICIOS CONTRATADOS</span>
+      <h2 id="mis-trabajos-title" class="panel-title">Mis trabajos</h2>
+    </div>
+    <span class="offer-count">{{ trabajosReservados.length }}</span>
+  </div>
+  <p *ngIf="cargandoOfertas" class="mensaje" role="status">Cargando tus trabajos…</p>
+  <p *ngIf="falloCargaOfertas" class="mensaje error" role="alert">No pudimos consultar tus trabajos. Vuelve a intentarlo.</p>
+  <div class="worker-empty" *ngIf="!trabajosReservados.length && !cargandoOfertas && !falloCargaOfertas">
+    <span aria-hidden="true">✓</span>
+    <strong>Aún no tienes trabajos contratados</strong>
+    <p>Cuando una solicitud se convierta en reserva, podrás ver aquí su estado y abrir su seguimiento.</p>
+  </div>
+  <article class="worker-offer-card worker-job-card" *ngFor="let trabajo of trabajosReservados">
+    <div class="worker-job-heading">
+      <div>
+        <span class="worker-eyebrow">RESERVA #{{ trabajo.reservaId }}</span>
+        <h3>Solicitud #{{ trabajo.solicitudId }}</h3>
+      </div>
+      <span class="worker-job-state">{{ etiquetaEstadoReserva(trabajo.estadoReserva) }}</span>
+    </div>
+    <p>{{ trabajo.descripcion }}</p>
+    <div class="reservation-actions worker-job-actions">
+      <a class="btn btn-outline" [href]="'?finalizarReserva=' + trabajo.reservaId + '&rol=trabajador'">Ver y actualizar servicio</a>
+      <a class="btn btn-outline" [href]="'?cancelarServicio=' + trabajo.reservaId">Gestionar cancelación</a>
+    </div>
+  </article>
+</section>
+  </aside>
+</div>
 </ng-container>
 
 </div>

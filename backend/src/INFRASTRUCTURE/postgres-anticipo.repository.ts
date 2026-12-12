@@ -260,23 +260,22 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
         estadoDeclaracion: string;
         movimientoId: string;
         estadoMovimiento: string;
-        importeSolicitado: string;
-        importeEjecutado: string;
+        importesIguales: boolean;
       }>(
         `
         SELECT sf.reserva_id::text AS "reservaId",
-               vc.estado AS "estadoReserva",
+               r.estado AS "estadoReserva",
                d.estado AS "estadoDeclaracion",
                m.movimiento_id::text AS "movimientoId",
                m.estado AS "estadoMovimiento",
-               sf.importe_solicitado::numeric::text AS "importeSolicitado",
-               m.importe_ejecutado::numeric::text AS "importeEjecutado"
+               (sf.importe_solicitado::numeric = m.importe_ejecutado::numeric) IS TRUE AS "importesIguales"
         FROM arreglalo.declaracion_anticipo d
         JOIN arreglalo.solicitud_financiera sf USING (solicitud_financiera_id)
         JOIN arreglalo.movimiento_financiero m USING (movimiento_id)
-        JOIN arreglalo.v_contratacion vc USING (reserva_id)
+        JOIN arreglalo.reserva r ON r.reserva_id = sf.reserva_id
         WHERE d.declaracion_id = $1::bigint AND sf.tipo = 'anticipo'
-        FOR UPDATE OF d, sf, m
+          AND m.solicitud_financiera_id = sf.solicitud_financiera_id
+        FOR UPDATE OF r, d, sf, m
         `,
         [declaracionId],
       );
@@ -286,7 +285,7 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
       }
       if (declaracion.estadoReserva !== 'pendiente_anticipo'
           || !['iniciado', 'incierto'].includes(declaracion.estadoMovimiento)
-          || Number(declaracion.importeSolicitado) !== Number(declaracion.importeEjecutado)) {
+          || !declaracion.importesIguales) {
         throw new Error('El anticipo cambió y ya no puede acreditarse. Actualiza la bandeja.');
       }
 

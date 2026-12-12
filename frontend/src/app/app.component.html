@@ -394,29 +394,15 @@
       </div>
       <span class="workspace-role-chip">{{ area === 'panel-administracion' ? 'Administrador' : 'Superadministrador' }}</span>
     </header>
-    <section class="admin-section-overview" aria-label="Resumen visual de módulos administrativos">
-      <div class="admin-overview-heading">
-        <span class="workspace-eyebrow">VISTA GENERAL</span>
-        <span>{{ seccionesPorPanel[area].length }} módulos</span>
-      </div>
-      <div class="admin-overview-grid">
-        <article class="admin-overview-card" *ngFor="let item of seccionesPorPanel[area]">
-          <div class="admin-overview-card-heading">
-            <strong>{{ item.navTitulo || item.titulo }}</strong>
-            <span class="admin-pending-badge" [attr.aria-label]="etiquetaPendientes(item.vista) + ' pendientes'">
-              <b>{{ etiquetaPendientes(item.vista) }}</b><small>pendientes</small>
-            </span>
-          </div>
-          <span>{{ item.detalle }}</span>
-        </article>
-      </div>
-    </section>
     <div class="admin-layout">
       <aside class="admin-sidebar" aria-label="Módulos administrativos">
         <h2>{{ area === 'panel-administracion' ? 'Operación diaria' : 'Supervisión global' }}</h2>
         <button *ngFor="let item of seccionesPorPanel[area]" type="button" (click)="navegar(item.vista)"
                 [attr.aria-current]="moduloAdministrativo === item.vista ? 'page' : null">
-          {{ item.titulo }}
+          <span class="admin-sidebar-label">{{ item.titulo }}</span>
+          <span class="admin-pending-badge" [attr.aria-label]="etiquetaPendientes(item.vista) + ' pendientes'">
+            {{ etiquetaPendientes(item.vista) }}
+          </span>
         </button>
       </aside>
       <div class="admin-content" [ngSwitch]="moduloAdministrativo">

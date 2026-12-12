@@ -81,6 +81,13 @@ function traducirError(error: unknown): never {
 export class IncidentesSancionesController {
   constructor(private readonly servicio: IncidentesSancionesService) {}
 
+  @Get('pendientes')
+  @Header('Cache-Control', 'no-store')
+  async contarPendientes(@Req() solicitud: SolicitudAutenticada) {
+    try { return { total: await this.servicio.contarPendientes(obtenerActor(solicitud)) }; }
+    catch (error) { traducirError(error); }
+  }
+
   @Post()
   async registrar(
     @Req() solicitud: SolicitudAutenticada,

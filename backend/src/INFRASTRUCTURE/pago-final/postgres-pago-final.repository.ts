@@ -149,11 +149,15 @@ async function consultarUltimoPago(
   actorId: string,
 ) {
   const { rows: [fila] } = await cliente.query<FilaPago & {
+    motivoRechazo: string | null;
     enRevision: boolean;
     yaSolicitoRevision: boolean;
   }>(
     `
     SELECT ${columnasPago},
+        (SELECT r.motivo FROM arreglalo.resolucion_discrepancia_pago r
+         WHERE r.pago_directo_id = p.pago_directo_id
+           AND r.resultado = 'pago_no_acreditado') AS "motivoRechazo",
         EXISTS (
           SELECT 1
           FROM arreglalo.discrepancia_pago_directo d
@@ -171,11 +175,6 @@ async function consultarUltimoPago(
         ) AS "yaSolicitoRevision"
     FROM arreglalo.pago_directo p
     WHERE p.reserva_id = $1::bigint
-      AND NOT EXISTS (
-          SELECT 1 FROM arreglalo.resolucion_discrepancia_pago AS r
-          WHERE r.pago_directo_id = p.pago_directo_id
-            AND r.resultado = 'pago_no_acreditado'
-      )
     ORDER BY p.declarado_en DESC, p.pago_directo_id DESC
     LIMIT 1
     `,
@@ -186,7 +185,15 @@ async function consultarUltimoPago(
     return { pagoRegistrado: null, enRevision: false, yaSolicitoRevision: false };
   }
 
-  const { enRevision, yaSolicitoRevision, ...pago } = fila;
+  const { motivoRechazo, enRevision, yaSolicitoRevision, ...pago } = fila;
+  if (motivoRechazo != null) {
+    return {
+      pagoRegistrado: null,
+      enRevision: false,
+      yaSolicitoRevision: false,
+      rechazo: { pagoId: pago.id, importeCentavos: leerCentavos(pago.importeCentavos), motivo: motivoRechazo },
+    };
+  }
   return {
     pagoRegistrado: convertirPago(pago),
     enRevision: pago.confirmadoEn === null && enRevision,

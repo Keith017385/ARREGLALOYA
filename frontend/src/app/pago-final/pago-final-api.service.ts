@@ -14,6 +14,7 @@ export interface EstadoPagoFinal {
   estadoReserva: string;
   rol: 'cliente' | 'trabajador';
   saldoCentavos: number;
+  rechazo?: { pagoId: string; importeCentavos: number; motivo: string };
   puedeRegistrarPago: boolean;
   plazoRevisionVigente: boolean;
   pagoRegistrado: PagoDirecto | null;

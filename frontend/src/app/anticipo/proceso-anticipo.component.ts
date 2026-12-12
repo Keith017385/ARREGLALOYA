@@ -16,6 +16,8 @@ interface ProcesoAnticipo {
   estadoReserva: string;
   importe: string;
   pagoAcreditado: boolean;
+  trabajadorNombre?: string | null;
+  trabajadorTelefono?: string | null;
   instrucciones: InstruccionesPago;
   declaracion: null | {
     id: string;
@@ -64,6 +66,23 @@ interface ProcesoAnticipo {
           </p>
           <p *ngIf="proceso.estadoReserva === 'cancelada' && !proceso.pagoAcreditado">La reserva fue cancelada antes de que se acreditara el anticipo.</p>
         </div>
+
+        <section *ngIf="puedeContactarTrabajador()" class="worker-contact" aria-label="Contacto del trabajador">
+          <div>
+            <span class="eyebrow">CONTACTO DEL TRABAJADOR</span>
+            <strong>{{ proceso.trabajadorNombre || 'Tu trabajador' }}</strong>
+            <span *ngIf="proceso.trabajadorTelefono">{{ proceso.trabajadorTelefono }}</span>
+            <span *ngIf="!proceso.trabajadorTelefono" class="contact-missing">El trabajador todavía no registró un teléfono.</span>
+          </div>
+          <a *ngIf="numeroWhatsApp()" class="whatsapp-link"
+             [href]="'https://wa.me/' + numeroWhatsApp()" target="_blank" rel="noopener noreferrer"
+             [attr.aria-label]="'Contactar por WhatsApp a ' + (proceso.trabajadorNombre || 'tu trabajador')">
+            <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M16 .8A15.1 15.1 0 0 0 3.05 23.67L1 31l7.52-1.97A15.1 15.1 0 1 0 16 .8Zm0 27.46c-2.3 0-4.55-.62-6.5-1.8l-.47-.28-4.46 1.17 1.19-4.34-.31-.48A12.34 12.34 0 1 1 16 28.26Zm6.77-9.25c-.37-.19-2.17-1.07-2.5-1.19-.34-.13-.58-.19-.83.19-.25.37-.95 1.19-1.16 1.43-.22.25-.43.28-.8.1-.38-.19-1.58-.58-3-1.85-1.1-.98-1.85-2.19-2.07-2.56-.22-.38-.02-.58.16-.76.17-.16.38-.43.56-.65.19-.22.25-.38.38-.62.12-.25.06-.47-.03-.66-.1-.18-.83-2-.11-2.73.19-.19.41-.28.66-.28.2 0 .43.03.65.03.22 0 .51-.09.79.59.28.69.95 2.32 1.03 2.49.09.16.14.37.03.59-.1.22-.15.37-.31.58-.16.19-.34.44-.48.59-.16.16-.33.34-.14.69.19.34.85 1.4 1.83 2.27 1.26 1.13 2.33 1.48 2.67 1.64.34.16.54.13.73-.09.19-.22.84-.97 1.06-1.31.22-.34.44-.28.75-.16.31.13 1.98.94 2.32 1.1.34.16.56.25.65.38.1.12.1.72-.18 1.42-.28.69-1.62 1.33-2.2 1.39-.57.06-1.11.25-3.75-.85Z"/>
+            </svg>
+            <span>Contactar por WhatsApp</span>
+          </a>
+        </section>
 
         <ol *ngIf="proceso.estadoReserva !== 'cancelada'" class="steps" aria-label="Etapas de la reserva">
           <li class="done"><span>1</span><div><strong>Cotización aceptada</strong><span class="step-label">Completada</span><small>El trabajador y el precio quedaron acordados.</small></div></li>
@@ -138,6 +157,12 @@ interface ProcesoAnticipo {
     .payment-status { color: #173d59; background: #f0f6f9; border: 1px solid #c8dbe6; }
     .payment-status strong { font-size: 1.075rem; }
     .payment-status p { margin: .35rem 0 0; }
+    .worker-contact { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0; padding: 1rem; border: 1px solid #cbdbe3; border-radius: 12px; background: #fff; }
+    .worker-contact > div { display: grid; gap: .25rem; color: #28465d; }
+    .contact-missing { color: #8a5a14; }
+    .whatsapp-link { display: inline-flex; align-items: center; gap: .55rem; padding: .7rem 1rem; border-radius: 10px; color: #fff; background: #168b57; font-weight: 700; text-decoration: none; white-space: nowrap; }
+    .whatsapp-link:hover, .whatsapp-link:focus { background: #107346; }
+    .whatsapp-link svg { width: 1.25rem; height: 1.25rem; }
     .payment-status.pending, .feedback.warning { color: #684913; background: #fff8e8; border: 1px solid #f0dfb4; }
     .payment-status.success, .feedback.success { color: #245942; background: #f1faf5; border: 1px solid #c8e2d3; }
     .feedback.error { color: #9e334f; background: #fff0f3; border: 1px solid #edcbd4; }
@@ -162,6 +187,7 @@ interface ProcesoAnticipo {
       .advance-card, .payment-status, .feedback, .transfer-panel { padding: .75rem; }
       .steps { grid-template-columns: 1fr; }
       .advance-heading { align-items: flex-start; flex-direction: column; }
+      .worker-contact { align-items: flex-start; flex-direction: column; }
       .advance-card .btn { white-space: normal; overflow-wrap: normal; }
       dl div { grid-template-columns: 1fr; }
     }
@@ -283,6 +309,20 @@ export class ProcesoAnticipoComponent implements OnChanges, OnDestroy {
     if (!proceso.instrucciones.configurado) return 'Espera a que Administración publique los datos de transferencia.';
     if (proceso.declaracion?.estado === 'rechazada') return 'Te toca revisar el motivo y volver a enviar el comprobante.';
     return 'Te toca declarar el anticipo una vez hecha la transferencia.';
+  }
+
+  puedeContactarTrabajador(): boolean {
+    return !!this.proceso && ['reservada', 'en_ejecucion'].includes(this.proceso.estadoReserva);
+  }
+
+  numeroWhatsApp(): string {
+    const digitos = (this.proceso?.trabajadorTelefono || '').replace(/\D/g, '');
+    if (!digitos) return '';
+    if (digitos.startsWith('00')) return digitos.slice(2);
+    if (digitos.startsWith('591')) return digitos;
+    if (digitos.startsWith('0') && (digitos.length === 8 || digitos.length === 9)) return '591' + digitos.slice(1);
+    if (digitos.length === 7 || digitos.length === 8) return '591' + digitos;
+    return digitos;
   }
 
   textoEstadoAnticipo(): string {

@@ -10,7 +10,7 @@ import { AprobacionDesembolsosApiService, SolicitudDesembolso } from './aprobaci
     <section aria-labelledby="desembolso-titulo">
       <h1 id="desembolso-titulo">Solicitudes de desembolso</h1>
       <p>Revisa el importe solicitado y el fondo disponible antes de aprobar o rechazar cada solicitud.</p>
-      <p class="note"><strong>Documentación:</strong> el esquema PostgreSQL actual no contiene una tabla que vincule archivos con solicitudes financieras de desembolso. Por eso esta pantalla presenta los datos financieros, pero no puede mostrar adjuntos del trabajador.</p>
+      <button type="button" class="btn btn-outline" [disabled]="guardando || cargando" (click)="cargar()">Actualizar bandeja</button>
       <p *ngIf="cargando" role="status">Consultando solicitudes de desembolso…</p>
       <p *ngIf="error" role="alert">{{ error }}</p>
       <p *ngIf="mensaje" role="status">{{ mensaje }}</p>
@@ -20,7 +20,9 @@ import { AprobacionDesembolsosApiService, SolicitudDesembolso } from './aprobaci
         <article class="request-card" *ngFor="let solicitud of lista">
           <div>
             <h2>Solicitud #{{ solicitud.solicitudFinancieraId }} · Reserva #{{ solicitud.reservaId }}</h2>
-            <a [href]="'/api/administracion/desembolsos/' + solicitud.solicitudFinancieraId + '/documento'" target="_blank" rel="noopener">Descargar respaldo</a>
+            <p *ngIf="solicitud.documentosDisponibles === null" class="warning">No se pudo verificar el respaldo. Consulta con soporte.</p>
+            <p *ngIf="solicitud.documentosDisponibles === false">Sin respaldo adjunto.</p>
+            <a *ngIf="solicitud.documentosDisponibles" [href]="'/api/administracion/desembolsos/' + solicitud.solicitudFinancieraId + '/documento'" target="_blank" rel="noopener">Descargar respaldo</a>
             <p><strong>Trabajador:</strong> {{ solicitud.trabajadorNombre }} ({{ solicitud.trabajadorId }})</p>
             <p><strong>Cliente:</strong> {{ solicitud.clienteNombre }}</p>
             <p><strong>Solicitado:</strong> {{ solicitud.importeSolicitadoCentavos / 100 | currency:'BOB':'Bs ' }}</p>
@@ -36,13 +38,13 @@ import { AprobacionDesembolsosApiService, SolicitudDesembolso } from './aprobaci
         <h2>Decisión para solicitud #{{ solicitud.solicitudFinancieraId }}</h2>
         <p>Solicitado: {{ solicitud.importeSolicitadoCentavos / 100 | currency:'BOB':'Bs ' }} · Disponible: {{ solicitud.disponibleCentavos / 100 | currency:'BOB':'Bs ' }}</p>
         <label for="desembolso-decision">Decisión</label>
-        <select id="desembolso-decision" name="decision" [(ngModel)]="decision">
+        <select id="desembolso-decision" name="decision" [(ngModel)]="decision" [disabled]="guardando">
           <option value="aprobada">Aprobar</option>
           <option value="rechazada">Rechazar</option>
         </select>
         <ng-container *ngIf="decision === 'aprobada'">
           <label for="desembolso-importe">Importe autorizado en Bs (máximo solicitado y fondo disponible)</label>
-          <input id="desembolso-importe" type="text" name="importeBs" [(ngModel)]="importeBs" placeholder="Ej. 150.00" [disabled]="guardando">
+          <input id="desembolso-importe" type="text" inputmode="decimal" name="importeBs" [(ngModel)]="importeBs" placeholder="Ej. 150.00" [disabled]="guardando">
         </ng-container>
         <label for="desembolso-motivo">Motivo de la decisión</label>
         <textarea id="desembolso-motivo" name="motivo" rows="3" maxlength="2000"
@@ -83,7 +85,7 @@ export class AprobacionDesembolsosComponent implements OnInit, OnDestroy {
 
   cargar(): void {
     if (this.cargando || this.guardando) return;
-    this.error = ''; this.cargando = true;
+    this.cancelar(); this.solicitudes = null; this.error = ''; this.cargando = true;
     this.operaciones.add(this.api.listarDesembolsos()
       .pipe(finalize(() => { this.cargando = false; }))
       .subscribe(
@@ -95,7 +97,8 @@ export class AprobacionDesembolsosComponent implements OnInit, OnDestroy {
   seleccionar(solicitud: SolicitudDesembolso): void {
     this.seleccionada = solicitud;
     this.decision = 'aprobada';
-    this.importeBs = (solicitud.importeSolicitadoCentavos / 100).toFixed(2);
+    this.importeBs = solicitud.disponibleCentavos >= solicitud.importeSolicitadoCentavos
+      ? (solicitud.importeSolicitadoCentavos / 100).toFixed(2) : '';
     this.motivo = '';
     this.error = ''; this.mensaje = '';
   }
@@ -113,6 +116,10 @@ export class AprobacionDesembolsosComponent implements OnInit, OnDestroy {
         this.error = 'Introduce un importe válido con hasta dos decimales.';
         return;
       }
+    }
+    if (importeCentavos !== null && importeCentavos > Math.min(solicitud.importeSolicitadoCentavos, solicitud.disponibleCentavos)) {
+      this.error = 'El importe supera lo solicitado o el fondo disponible.';
+      return;
     }
     this.guardando = true; this.error = ''; this.mensaje = '';
     this.operaciones.add(this.api.decidirDesembolso(

@@ -1,11 +1,12 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import type { CategoriaQueja, SoporteClienteRepository } from '../CORE/soporte-cliente.repository';
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { SoporteClienteRepository } from '../CORE/soporte-cliente.repository';
+import type { CategoriaQueja } from '../CORE/soporte-cliente.repository';
 
 const categorias: CategoriaQueja[] = ['trabajador', 'pago', 'reserva', 'cuenta', 'plataforma', 'otro'];
 
 @Injectable()
 export class SoporteClienteService {
-  constructor(private readonly repositorio: SoporteClienteRepository) {}
+  constructor(@Inject(SoporteClienteRepository) private readonly repositorio: SoporteClienteRepository) {}
 
   crear(clienteId: string, entrada: { reservaId: unknown; categoria: unknown; descripcion: unknown }) {
     if (entrada.categoria !== undefined && !categorias.includes(entrada.categoria as CategoriaQueja)) {

@@ -30,6 +30,9 @@ interface CredencialesCuenta {
   contrasena: string;
   rol: 'cliente' | 'trabajador';
   zonaId: string;
+  telefono: string;
+  correoContacto: string;
+  direccion: string;
 }
 
 @Component({ selector: 'app-root', templateUrl: './app.component.html' })
@@ -59,7 +62,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   private destinoInicialEspecifico = false;
   datosPerfil = { nombre: '', telefono: '', correoContacto: '', direccion: '' };
   credenciales: CredencialesCuenta = {
-    nombre: '', identificadorAcceso: '', contrasena: '', rol: 'cliente', zonaId: '',
+    nombre: '', identificadorAcceso: '', contrasena: '', rol: 'cliente', zonaId: '', telefono: '', correoContacto: '', direccion: '',
   };
   errorCuenta = '';
   guardandoCuenta = false;
@@ -72,6 +75,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   readonly seccionesPorPanel: { [panel: string]: SeccionPanel[] } = {
     'panel-administracion': [
       { vista: 'documentacion-trabajador', titulo: 'Documentación de trabajadores', navTitulo: 'Trabajadores', detalle: 'Revisa los documentos y registra el resultado.' },
+      { vista: 'quejas-clientes', titulo: 'Quejas y consultas de clientes', navTitulo: 'Quejas', detalle: 'Responde y da seguimiento a los problemas reportados por clientes.' },
       { vista: 'gestion-reclamos', titulo: 'Reclamos formales', navTitulo: 'Reclamos', detalle: 'Analiza los antecedentes y resuelve casos.' },
       { vista: 'revision-pagos', titulo: 'Discrepancias de pago', navTitulo: 'Pagos', detalle: 'Revisa declaraciones de pago en disputa.' },
       { vista: 'verificar-anticipos', titulo: 'Verificar anticipos', navTitulo: 'Anticipos', detalle: 'Verifica transferencias y confirma las reservas.' },
@@ -191,6 +195,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.credenciales.nombre = '';
     this.credenciales.rol = 'cliente';
     this.credenciales.zonaId = '';
+    this.credenciales.telefono = '';
+    this.credenciales.correoContacto = '';
+    this.credenciales.direccion = '';
     this.menuAbierto = false;
     this.errorZonasRegistro = '';
   }
@@ -209,6 +216,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   cambiarRolRegistro(rol: string): void {
     this.credenciales.rol = rol === 'trabajador' ? 'trabajador' : 'cliente';
     this.credenciales.zonaId = '';
+    this.credenciales.telefono = '';
+    this.credenciales.correoContacto = '';
+    this.credenciales.direccion = '';
     this.errorZonasRegistro = '';
     if (this.credenciales.rol !== 'trabajador') { return; }
     this.cargandoZonasRegistro = true;
@@ -247,7 +257,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       .some(clave => parametros.get(clave) === '1')) { return true; }
 
     const pantallas = ['perfil-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
-      'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos'];
+      'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
     return !!pantalla && pantallas.includes(pantalla);
   }
@@ -295,7 +305,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       this.navegar('candidatos-asistencia');
     }
     const pantallas = ['perfil-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
-      'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos'];
+      'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
     if (pantalla && pantallas.includes(pantalla)) { this.navegar(pantalla); }
     this.cargar();
@@ -509,10 +519,11 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   acceso(vista: string): boolean {
     if (!this.cuenta || this.cuenta.estado !== 'activo') { return false; }
     if (vista === 'mis-anticipos') { return this.tieneRol('cliente'); }
+    if (vista === 'centro-ayuda') { return this.tieneRol('cliente'); }
     if (vista === 'panel-trabajador' || ['perfil-trabajador', 'documentos-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador', 'apelaciones-trabajador'].includes(vista)) {
       return this.tieneRol('trabajador');
     }
-    if (vista === 'panel-administracion' || ['documentacion-trabajador', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos'].includes(vista)) {
+    if (vista === 'panel-administracion' || ['documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos'].includes(vista)) {
       return this.tieneRol('administrador');
     }
     if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia'].includes(vista)) {

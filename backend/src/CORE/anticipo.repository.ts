@@ -19,6 +19,8 @@ export interface ProcesoAnticipo {
   estadoReserva: string;
   importe: string;
   pagoAcreditado: boolean;
+  trabajadorNombre?: string | null;
+  trabajadorTelefono?: string | null;
   declaracion: null | {
     id: string;
     estado: 'pendiente' | 'acreditada' | 'rechazada';

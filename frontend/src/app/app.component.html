@@ -63,6 +63,7 @@
         <button [class.active]="vista === 'servicios' || vista === 'trabajadores'" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null" (click)="q=''; navegar('servicios'); cargar()">Servicios</button>
         <button [class.active]="vista === 'solicitud'" [attr.aria-current]="vista === 'solicitud' ? 'page' : null" (click)="solicitar()">Mis solicitudes</button>
         <button [class.active]="vista === 'mis-anticipos'" [attr.aria-current]="vista === 'mis-anticipos' ? 'page' : null" (click)="navegar('mis-anticipos')">Mis reservas y pagos</button>
+        <button [class.active]="vista === 'trabajadores-conocidos'" [attr.aria-current]="vista === 'trabajadores-conocidos' ? 'page' : null" (click)="navegar('trabajadores-conocidos'); cargarTrabajadoresConocidos()">Mis trabajadores</button>
         <button [class.active]="vista === 'centro-ayuda'" [attr.aria-current]="vista === 'centro-ayuda' ? 'page' : null" (click)="navegar('centro-ayuda')">Ayuda y quejas</button>
       </ng-container>
       <ng-container *ngIf="acceso('panel-trabajador')">
@@ -104,6 +105,7 @@
         <button (click)="q=''; navegar('servicios'); cargar()" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null">Servicios</button>
         <button (click)="solicitar()" [attr.aria-current]="vista === 'solicitud' ? 'page' : null">Mis solicitudes</button>
         <button (click)="navegar('mis-anticipos')" [attr.aria-current]="vista === 'mis-anticipos' ? 'page' : null">Mis reservas y pagos</button>
+        <button (click)="navegar('trabajadores-conocidos'); cargarTrabajadoresConocidos()" [attr.aria-current]="vista === 'trabajadores-conocidos' ? 'page' : null">Mis trabajadores</button>
         <button (click)="navegar('centro-ayuda')" [attr.aria-current]="vista === 'centro-ayuda' ? 'page' : null">Ayuda y quejas</button>
       </ng-container>
       <ng-container *ngIf="acceso('panel-trabajador')">
@@ -297,6 +299,37 @@
         <p>Elige un perfil para crear una solicitud vinculada a ese trabajador.</p>
       </aside>
     </div>
+  </section>
+  <section class="page-shell editorial-page known-workers-page" *ngIf="vista === 'trabajadores-conocidos' && acceso('trabajadores-conocidos')">
+    <header class="brand-masthead">
+      <span class="eyebrow">TU HISTORIAL DE SERVICIOS</span>
+      <h1>Mis trabajadores</h1>
+      <p>Encuentra a quienes ya conoces y solicita nuevamente un servicio.</p>
+    </header>
+    <p *ngIf="trabajadoresConocidosCargando" role="status">Cargando tus trabajadores…</p>
+    <div class="catalogue-feedback catalogue-error" *ngIf="errorTrabajadoresConocidos" role="alert">
+      <p>{{ errorTrabajadoresConocidos }}</p>
+      <button class="btn btn-outline" type="button" (click)="cargarTrabajadoresConocidos()">Reintentar</button>
+    </div>
+    <article class="worker-card known-worker-card" *ngFor="let persona of trabajadoresConocidos">
+      <div class="avatar">{{ iniciales(persona.nombre) }}</div>
+      <div class="worker-info">
+        <h3>{{ persona.nombre }}</h3>
+        <p>{{ persona.zona }}</p>
+        <p *ngIf="persona.categoriaNombre">Servicio anterior: {{ persona.categoriaNombre }}</p>
+        <p>{{ persona.reservasCompartidas }} {{ persona.reservasCompartidas === 1 ? 'reserva juntos' : 'reservas juntos' }}<span *ngIf="persona.ultimoServicio"> · Último servicio: {{ persona.ultimoServicio | date:'dd/MM/yyyy':'-0400' }}</span></p>
+        <p *ngIf="persona.puntuacion"><span class="rating">★ {{ persona.puntuacion }}</span> <span class="muted">({{ persona.opiniones }} reseñas)</span></p>
+        <p class="known-worker-unavailable" *ngIf="!persona.disponible">No está disponible para nuevas solicitudes en este momento.</p>
+      </div>
+      <div class="worker-actions">
+        <button class="btn" type="button" [disabled]="!persona.disponible" (click)="solicitarConocido(persona)">Solicitar de nuevo</button>
+      </div>
+    </article>
+    <article class="worker-empty" *ngIf="!trabajadoresConocidosCargando && !errorTrabajadoresConocidos && !trabajadoresConocidos.length">
+      <h2>Aún no tienes trabajadores en tu historial</h2>
+      <p>Cuando completes una reserva, el trabajador aparecerá aquí para que puedas encontrarlo de nuevo.</p>
+      <button class="btn" type="button" (click)="q=''; navegar('servicios'); cargar()">Explorar servicios</button>
+    </article>
   </section>
   <section class="page-shell editorial-page" *ngIf="vista === 'solicitud'">
     <header class="brand-masthead">

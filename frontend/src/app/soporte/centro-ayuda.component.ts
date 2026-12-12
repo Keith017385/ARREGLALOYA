@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
-import { QuejaCliente, SoporteClienteApiService } from './soporte-cliente-api.service';
+import { QuejaCliente, ReservaTrabajadorQueja, SoporteClienteApiService } from './soporte-cliente-api.service';
 
 @Component({
   selector: 'app-centro-ayuda',
@@ -13,15 +13,30 @@ import { QuejaCliente, SoporteClienteApiService } from './soporte-cliente-api.se
       <form (ngSubmit)="enviar()">
         <h2>Contactar a Administración</h2>
         <label>Motivo
-          <select name="categoria" [(ngModel)]="categoria" required>
+          <select name="categoria" [(ngModel)]="categoria" (ngModelChange)="cambiarCategoria($event)" required>
             <option value="trabajador">Problema con un trabajador</option><option value="pago">Pago</option>
             <option value="reserva">Reserva o servicio</option><option value="cuenta">Mi cuenta</option>
             <option value="plataforma">Problema técnico</option><option value="otro">Otro</option>
           </select>
         </label>
-        <label>Número de reserva (opcional)<input name="reservaId" [(ngModel)]="reservaId" inputmode="numeric" maxlength="19" placeholder="Ej. 15"></label>
+        <label *ngIf="requiereReserva() || categoria === 'plataforma'">{{ categoria === 'plataforma' ? 'Técnico relacionado (opcional)' : 'Reserva relacionada' }}
+          <select name="reservaId" [(ngModel)]="reservaId" [required]="requiereReserva()">
+            <option value="">{{ categoria === 'plataforma' ? 'Es un problema general de la plataforma' : 'Selecciona una reserva' }}</option>
+            <option *ngFor="let reserva of reservasParaSeleccionar()" [value]="reserva.reservaId">
+              Reserva #{{ reserva.reservaId }} · {{ reserva.trabajadorNombre }} · {{ etiquetaReserva(reserva.estado) }} · {{ reserva.inicioProgramado | date:'dd/MM/yyyy':'-0400' }}
+            </option>
+          </select>
+        </label>
+        <p *ngIf="requiereReserva() && !cargandoReservas && reservas.length === 0" class="helper" role="status">
+          No encontramos reservas en tu cuenta para relacionar con el caso.
+        </p>
+        <p *ngIf="categoria === 'plataforma' && !cargandoReservas && reservasParaSeleccionar().length === 0" class="helper" role="status">
+          No tienes técnicos asignados a servicios reservados o en curso.
+        </p>
+        <p *ngIf="requiereReserva() && cargandoReservas" class="helper" role="status">Cargando tus reservas…</p>
+        <p *ngIf="requiereReserva() && errorReservas" class="helper warning" role="alert">{{ errorReservas }}</p>
         <label>Describe lo ocurrido<textarea name="descripcion" [(ngModel)]="descripcion" required minlength="10" maxlength="3000" rows="5"></textarea></label>
-        <button class="btn" type="submit" [disabled]="enviando || descripcion.trim().length < 10">{{ enviando ? 'Enviando…' : 'Enviar a Administración' }}</button>
+        <button class="btn" type="submit" [disabled]="enviando || descripcion.trim().length < 10 || (requiereReserva() && !reservaId)">{{ enviando ? 'Enviando…' : 'Enviar a Administración' }}</button>
       </form>
       <section class="support-history" aria-labelledby="support-history-title">
         <h2 id="support-history-title">Mis consultas</h2>
@@ -30,7 +45,7 @@ import { QuejaCliente, SoporteClienteApiService } from './soporte-cliente-api.se
         <article *ngFor="let queja of quejas">
           <div class="history-heading"><strong>Queja #{{ queja.id }} · {{ etiquetaEstado(queja.estado) }}</strong>
             <time>{{ queja.presentadaEn | date:'dd/MM/yyyy HH:mm':'-0400' }}</time></div>
-          <p>{{ etiquetaCategoria(queja.categoria) }}<span *ngIf="queja.reservaId"> · Reserva #{{ queja.reservaId }}</span></p>
+          <p>{{ etiquetaCategoria(queja.categoria) }}<span *ngIf="queja.trabajadorNombre"> · {{ queja.trabajadorNombre }}</span><span *ngIf="queja.reservaId"> · Reserva #{{ queja.reservaId }}</span></p>
           <p class="description">{{ queja.descripcion }}</p>
           <div *ngIf="queja.respuesta" class="reply"><strong>Respuesta de Administración</strong><p>{{ queja.respuesta }}</p></div>
         </article>
@@ -41,7 +56,7 @@ import { QuejaCliente, SoporteClienteApiService } from './soporte-cliente-api.se
     .support-page{max-width:58rem;margin:auto}.eyebrow{color:#65457f;font-size:.72rem;font-weight:700;letter-spacing:.1em}
     h1,h2{color:#173d59;margin:.4rem 0 .8rem}header p{color:#536d7d}
     form,.support-history{display:grid;gap:.8rem;margin:1.2rem 0;padding:1.2rem;border:1px solid #cbdbe3;border-radius:14px;background:#fff}
-    label{display:grid;gap:.35rem;color:#28465d;font-weight:600}input,select,textarea{box-sizing:border-box;width:100%;padding:.65rem;border:1px solid #c8d7df;border-radius:9px;font:inherit}textarea{resize:vertical}
+    label{display:grid;gap:.35rem;color:#28465d;font-weight:600}input,select,textarea{box-sizing:border-box;width:100%;padding:.65rem;border:1px solid #c8d7df;border-radius:9px;font:inherit}textarea{resize:vertical}.helper{margin:0;color:#536d7d;font-size:.92rem}.warning{color:#9e334f}
     .support-history article{padding:1rem 0;border-top:1px solid #e3ebef}.history-heading{display:flex;justify-content:space-between;gap:1rem}.history-heading strong{color:#173d59}.history-heading time,.support-history>p{color:#536d7d}
     .description{white-space:pre-wrap;overflow-wrap:anywhere}.reply{padding:.8rem;border-radius:9px;background:#f1faf5;color:#245942}.reply p{white-space:pre-wrap;margin:.35rem 0 0}
     .notice{padding:.75rem;border-radius:9px}.error{color:#9e334f;background:#fff0f3}.success{color:#245942;background:#f1faf5}
@@ -50,9 +65,33 @@ import { QuejaCliente, SoporteClienteApiService } from './soporte-cliente-api.se
 })
 export class CentroAyudaComponent implements OnInit {
   quejas: QuejaCliente[] = [];
+  reservas: ReservaTrabajadorQueja[] = [];
   categoria = 'otro'; reservaId = ''; descripcion = ''; error = ''; mensaje = ''; cargando = false; enviando = false;
+  cargandoReservas = false; errorReservas = '';
   constructor(private readonly api: SoporteClienteApiService) {}
-  ngOnInit(): void { this.cargar(); }
+  ngOnInit(): void { this.cargar(); this.cargarReservas(); }
+  requiereReserva(): boolean { return ['trabajador', 'pago', 'reserva'].indexOf(this.categoria) >= 0; }
+  reservasParaSeleccionar(): ReservaTrabajadorQueja[] {
+    return this.categoria === 'plataforma'
+      ? this.reservas.filter(reserva => ['reservada', 'en_ejecucion'].indexOf(reserva.estado) >= 0)
+      : this.reservas;
+  }
+  cambiarCategoria(categoria: string): void {
+    const categoriaAnterior = this.categoria;
+    this.categoria = categoria;
+    if (!this.requiereReserva() || categoria === 'plataforma' || categoriaAnterior === 'plataforma') this.reservaId = '';
+  }
+  cargarReservas(): void {
+    this.cargandoReservas = true;
+    this.api.listarReservasCliente().subscribe(items => {
+      this.reservas = items;
+      this.errorReservas = '';
+      this.cargandoReservas = false;
+    }, () => {
+      this.errorReservas = 'No pudimos cargar tus servicios. Vuelve a intentarlo en unos momentos.';
+      this.cargandoReservas = false;
+    });
+  }
   cargar(): void {
     this.cargando = true;
     this.api.listarPropias().subscribe(items => { this.quejas = items; this.cargando = false; }, () => { this.error = 'No pudimos cargar tus quejas.'; this.cargando = false; });
@@ -67,5 +106,6 @@ export class CentroAyudaComponent implements OnInit {
     );
   }
   etiquetaEstado(estado: string): string { return ({ abierta: 'Abierta', en_revision: 'En revisión', respondida: 'Respondida', cerrada: 'Cerrada' } as any)[estado] || estado; }
+  etiquetaReserva(estado: string): string { return ({ pendiente_anticipo: 'Pendiente de anticipo', reservada: 'Reservada', en_ejecucion: 'En curso', finalizada: 'Finalizada', cancelada: 'Cancelada' } as any)[estado] || estado; }
   etiquetaCategoria(categoria: string): string { return ({ trabajador: 'Trabajador', pago: 'Pago', reserva: 'Reserva o servicio', cuenta: 'Cuenta', plataforma: 'Plataforma', otro: 'Otro' } as any)[categoria] || categoria; }
 }

@@ -3,6 +3,7 @@ import { SoporteClienteRepository } from '../CORE/soporte-cliente.repository';
 import type { CategoriaQueja } from '../CORE/soporte-cliente.repository';
 
 const categorias: CategoriaQueja[] = ['trabajador', 'pago', 'reserva', 'cuenta', 'plataforma', 'otro'];
+const categoriasConReserva: CategoriaQueja[] = ['trabajador', 'pago', 'reserva'];
 
 @Injectable()
 export class SoporteClienteService {
@@ -24,9 +25,13 @@ export class SoporteClienteService {
       }
       reservaId = entrada.reservaId;
     }
+    if (categoriasConReserva.includes(entrada.categoria as CategoriaQueja) && !reservaId) {
+      throw new BadRequestException('Selecciona la reserva relacionada para que Administración pueda revisar el caso.');
+    }
     return this.repositorio.crear(clienteId, reservaId, entrada.categoria as CategoriaQueja, entrada.descripcion.trim());
   }
 
+  listarReservasCliente(clienteId: string) { return this.repositorio.listarReservasCliente(clienteId); }
   listarPropias(clienteId: string) { return this.repositorio.listarPropias(clienteId); }
   listarAdministracion(actorId: string) { return this.repositorio.listarAdministracion(actorId); }
 

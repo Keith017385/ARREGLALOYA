@@ -1626,9 +1626,14 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 .admin-overview-heading .workspace-eyebrow { margin:0; }
 .admin-overview-heading > span:last-child { color:var(--muted); font-size:.76rem; font-weight:650; }
 .admin-overview-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
-.admin-overview-card { display:grid; align-content:start; gap:5px; min-height:82px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--surface-tint); cursor:default; }
+.admin-overview-card { display:grid; align-content:start; gap:8px; min-height:82px; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--surface-tint); cursor:default; }
+.admin-overview-card-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
 .admin-overview-card strong { color:var(--ink); font-size:.84rem; line-height:1.35; }
+.admin-pending-badge { display:inline-flex; flex:0 0 auto; align-items:center; gap:5px; padding:4px 7px; border:1px solid #e6d8ec; border-radius:999px; background:#f4edf7; color:var(--palette-violet); }
+.admin-pending-badge b { font-size:.78rem; line-height:1; }
+.admin-pending-badge small { font-size:.62rem; line-height:1; }
 .admin-overview-card span { color:var(--muted); font-size:.72rem; line-height:1.4; }
+.admin-overview-card .admin-pending-badge { color:var(--palette-violet); font-size:inherit; line-height:normal; }
 .admin-layout { grid-template-columns:minmax(220px, 260px) minmax(0, 1fr); gap:22px; }
 .admin-sidebar { gap:6px; padding:16px; border-radius:17px; }
 .admin-sidebar h2 { margin:4px 8px 10px; color:var(--muted); font-size:.76rem; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }

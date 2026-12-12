@@ -1,8 +1,4 @@
-export type RolUsuario =
-'cliente'
-'trabajador'
-'administrador'
-'superadministrador'
+export type RolUsuario = 'cliente' | 'trabajador' | 'administrador' | 'superadministrador';
 
 export interface Usuario{
     usuarioId : string;
@@ -33,6 +29,9 @@ export interface DatosRegistro {
   contrasena: string;
   rol?: RolAutoregistro;
   zonaId?: string;
+  telefono?: string;
+  correoContacto?: string;
+  direccion?: string;
 }
 
 // Datos preparados para guardar en PostgreSQL.
@@ -42,4 +41,7 @@ export interface NuevaCuenta {
   hashCredencial: string;
   rol: RolAutoregistro;
   zonaId?: string;
+  telefono?: string;
+  correoContacto?: string;
+  direccion?: string;
 }

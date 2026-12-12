@@ -63,6 +63,7 @@
         <button [class.active]="vista === 'servicios' || vista === 'trabajadores'" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null" (click)="q=''; navegar('servicios'); cargar()">Servicios</button>
         <button [class.active]="vista === 'solicitud'" [attr.aria-current]="vista === 'solicitud' ? 'page' : null" (click)="solicitar()">Mis solicitudes</button>
         <button [class.active]="vista === 'mis-anticipos'" [attr.aria-current]="vista === 'mis-anticipos' ? 'page' : null" (click)="navegar('mis-anticipos')">Mis reservas y pagos</button>
+        <button [class.active]="vista === 'centro-ayuda'" [attr.aria-current]="vista === 'centro-ayuda' ? 'page' : null" (click)="navegar('centro-ayuda')">Ayuda y quejas</button>
       </ng-container>
       <ng-container *ngIf="acceso('panel-trabajador')">
         <button [class.active]="vista === 'panel-trabajador'" [attr.aria-current]="vista === 'panel-trabajador' ? 'page' : null" (click)="navegar('panel-trabajador')">Resumen</button>
@@ -103,6 +104,7 @@
         <button (click)="q=''; navegar('servicios'); cargar()" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null">Servicios</button>
         <button (click)="solicitar()" [attr.aria-current]="vista === 'solicitud' ? 'page' : null">Mis solicitudes</button>
         <button (click)="navegar('mis-anticipos')" [attr.aria-current]="vista === 'mis-anticipos' ? 'page' : null">Mis reservas y pagos</button>
+        <button (click)="navegar('centro-ayuda')" [attr.aria-current]="vista === 'centro-ayuda' ? 'page' : null">Ayuda y quejas</button>
       </ng-container>
       <ng-container *ngIf="acceso('panel-trabajador')">
         <button (click)="navegar('panel-trabajador')" [attr.aria-current]="vista === 'panel-trabajador' ? 'page' : null">Resumen</button>
@@ -326,6 +328,9 @@
   <section class="page-shell" *ngIf="vista === 'mis-anticipos' && cuenta && acceso('mis-anticipos')">
     <app-mis-anticipos></app-mis-anticipos>
   </section>
+  <section class="page-shell" *ngIf="vista === 'centro-ayuda' && cuenta && acceso('centro-ayuda')">
+    <app-centro-ayuda></app-centro-ayuda>
+  </section>
   <section class="page-shell" *ngIf="vista === 'avisos-cancelacion'"><app-avisos-cancelacion></app-avisos-cancelacion></section>
   <section class="page-shell" *ngIf="vista === 'opinion-servicio'"><app-respuesta-opinion [calificacionId]="calificacionIdParaOpinion"></app-respuesta-opinion></section>
   <section class="page-shell" *ngIf="vista === 'mi-cuenta' && cuenta">
@@ -335,7 +340,7 @@
     <p *ngIf="cuenta.telefono">{{ cuenta.telefono }}</p>
     <p *ngIf="cuenta.estado === 'suspendido_voluntario'">Tu cuenta de trabajador está suspendida.</p>
     <div class="actions">
-      <button class="btn" *ngIf="cuenta.estado === 'activo'" (click)="abrirPerfil()">Editar perfil</button>
+      <button class="btn" *ngIf="cuenta.estado === 'activo' && !tieneRol('trabajador')" (click)="abrirPerfil()">Editar perfil</button>
       <button class="btn btn-outline" *ngIf="tieneRol('cliente') && cuenta.estado === 'activo'" (click)="solicitar()">Mis solicitudes</button>
       <button class="btn btn-outline" *ngIf="acceso('panel-trabajador')" (click)="navegar('panel-trabajador')">Área de trabajador</button>
       <button class="btn btn-outline" *ngIf="acceso('panel-administracion')" (click)="navegar('panel-administracion')">Área de administración</button>
@@ -361,6 +366,7 @@
       </aside>
       <div class="admin-content" [ngSwitch]="moduloAdministrativo">
         <app-documentacion-trabajador *ngSwitchCase="'documentacion-trabajador'"></app-documentacion-trabajador>
+        <app-soporte-administracion *ngSwitchCase="'quejas-clientes'"></app-soporte-administracion>
         <app-gestion-reclamos *ngSwitchCase="'gestion-reclamos'"></app-gestion-reclamos>
         <app-revision-discrepancias-pago *ngSwitchCase="'revision-pagos'"></app-revision-discrepancias-pago>
         <app-administracion-anticipos *ngSwitchCase="'verificar-anticipos'"></app-administracion-anticipos>
@@ -405,7 +411,7 @@
     <app-desembolso-trabajador></app-desembolso-trabajador>
   </section>
   <section class="page-shell" *ngIf="vista === 'apelaciones-trabajador' && cuenta && acceso(vista)"><app-mis-apelaciones></app-mis-apelaciones></section>
-  <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','documentacion-trabajador','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos'].includes(vista)) && !acceso(vista)">
+  <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','documentacion-trabajador','quejas-clientes','centro-ayuda','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos'].includes(vista)) && !acceso(vista)">
     <h1>{{ cuenta ? 'Acceso restringido' : 'Inicia sesión para continuar' }}</h1>
     <p *ngIf="cuenta">Tu cuenta no tiene acceso a esta sección.</p>
     <button class="btn" *ngIf="!cuenta" (click)="abrirSesion()">Iniciar sesión</button>
@@ -488,6 +494,15 @@
         </label>
         <p class="signup-hint" *ngIf="modal === 'registro'">Las cuentas de administrador y superadministrador son habilitadas por la dirección; inicia sesión con el correo asignado.</p>
         <ng-container *ngIf="modal === 'registro' && credenciales.rol === 'trabajador'">
+          <label>Teléfono de contacto
+            <input name="telefono" type="tel" [(ngModel)]="credenciales.telefono" required minlength="6" maxlength="20" autocomplete="tel">
+          </label>
+          <label>Correo de contacto
+            <input name="correoContacto" type="email" [(ngModel)]="credenciales.correoContacto" required email maxlength="150" autocomplete="email">
+          </label>
+          <label>Dirección
+            <input name="direccion" [(ngModel)]="credenciales.direccion" required minlength="5" maxlength="200" autocomplete="street-address">
+          </label>
           <label>Zona de atención
             <select name="zonaId" [(ngModel)]="credenciales.zonaId" required>
               <option value="">Selecciona tu zona</option>
@@ -496,7 +511,7 @@
           </label>
           <p *ngIf="cargandoZonasRegistro" role="status">Cargando zonas…</p>
           <p *ngIf="errorZonasRegistro" role="alert">{{ errorZonasRegistro }}</p>
-          <p class="signup-hint">Después podrás añadir tus servicios y presentar tus documentos para revisión.</p>
+          <p class="signup-hint">Antes de aparecer en el catálogo, Administración revisará tus datos y aprobará tu carnet y certificado.</p>
         </ng-container>
         <label>Correo electrónico
           <input type="email" name="correo" [(ngModel)]="credenciales.identificadorAcceso" required email autocomplete="username">

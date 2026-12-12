@@ -11,6 +11,8 @@ cd ARREGLALOYA
 
 La integración de los aportes de Keith para reserva, anticipo y cancelación ya está en `main` mediante el [PR #27](https://github.com/Keith017385/ARREGLALOYA/pull/27). Las ramas `feature/cu*` conservan el historial por caso de uso.
 
+La migración `17_verificacion_perfil_y_soporte_cliente.sql` añade la aprobación administrativa del perfil antes de publicar trabajadores y el centro de quejas para clientes. Los datos actuales de trabajadores también quedan en revisión inicial.
+
 ## Preparar PostgreSQL
 
 El repositorio incluye migraciones incrementales hasta la 14 y la migración 16 para el historial de anticipos. El esquema base y el instalador de base nueva no están incluidos. **No es posible hacer una instalación desde cero usando solo este repositorio**: solicita los dos archivos base al responsable de la base, verifica su versión y valida primero en PostgreSQL de desarrollo. Si tu base también tiene pendiente la migración 15 de cancelaciones, aplícala antes de la 16.
@@ -29,6 +31,7 @@ En una base de desarrollo vacía, instala primero `01_esquema.sql` y `02_reglas_
 - `13_apelacion_sancion.sql`
 - `14_proceso_pago_anticipo.sql`
 - `16_historial_anticipo_y_datos_del_comprobante.sql`
+- `17_verificacion_perfil_y_soporte_cliente.sql`
 
 En desarrollo local, las sesiones se guardan en memoria y se reinician al detener el backend. En producción, aplica `12_sesion_http.sql` antes de iniciar el servicio y otorga al usuario del backend permisos sobre esa tabla; configura un `SESSION_SECRET` aleatorio de al menos 32 caracteres. En una base compartida, el propietario debe aplicar solo las migraciones pendientes y otorgar los permisos de acceso correspondientes. Las zonas se cargan por entorno y deben existir para publicar solicitudes. Las cuentas nuevas reciben el rol cliente; la administración de la base debe asignar los demás roles.
 
@@ -73,6 +76,7 @@ Las credenciales ficticias para probar los cuatro roles y el comando de carga lo
 - CU-06 a CU-11: cambio de precio, inicio y finalización, pago final, calificación, reclamo y asistencia.
 - CU-12 a CU-17: perfil y documentos del trabajador, ofertas y visitas, cancelación del trabajador, revisión de documentos y reclamos.
 - CU-18 a CU-25: discrepancias, sanciones, escalamiento de asistencia, cancelación del cliente, solicitud y aprobación de desembolso, suspensión y respuesta a opiniones.
+- Revisión administrativa de perfiles de trabajadores y atención de quejas de clientes.
 
 El menú **Mi cuenta** muestra las opciones según los roles de la sesión. Los perfiles seleccionables en CU-03 requieren coincidencia con la zona y todas las categorías de la solicitud y aprobación vigente de carnet y certificado.
 

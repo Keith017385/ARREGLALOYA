@@ -5,11 +5,11 @@
 </p>
 
 <ng-container *ngIf="usuarioIdValido">
-<nav class="worker-section-nav" aria-label="Secciones de solicitudes y trabajos">
-  <a href="#solicitudes-disponibles"><span>Solicitudes disponibles</span><strong>{{ solicitudes.length }}</strong></a>
-  <a href="#mis-trabajos"><span>Mis trabajos activos</span><strong>{{ trabajosReservados.length }}</strong></a>
-  <a href="#mis-ofertas"><span>Ofertas e historial</span><strong>{{ ofertasEnSeguimiento.length }}</strong></a>
-</nav>
+<section class="worker-section-summary" aria-label="Resumen visual de solicitudes y trabajos">
+  <div class="worker-section-indicator"><span>Solicitudes disponibles</span><strong>{{ solicitudes.length }}</strong></div>
+  <div class="worker-section-indicator"><span>Mis trabajos activos</span><strong>{{ trabajosReservados.length }}</strong></div>
+  <div class="worker-section-indicator"><span>Ofertas e historial</span><strong>{{ ofertasEnSeguimiento.length }}</strong></div>
+</section>
 
 <div class="worker-dashboard-grid">
   <div class="worker-main-column">

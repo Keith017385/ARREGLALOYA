@@ -11,6 +11,8 @@
   <a href="#mis-ofertas"><span>Ofertas e historial</span><strong>{{ ofertasEnSeguimiento.length }}</strong></a>
 </nav>
 
+<div class="worker-dashboard-grid">
+  <div class="worker-main-column">
 <section id="solicitudes-disponibles" class="solicitudes-container worker-requests" aria-labelledby="solicitudes-disponibles-title" tabindex="-1">
 
   <div *ngIf="!perfilAprobado" class="mensaje vacio" role="status">
@@ -116,36 +118,6 @@
 
 </section>
 
-<section id="mis-trabajos" class="solicitudes-container worker-jobs" aria-labelledby="mis-trabajos-title" tabindex="-1">
-  <div class="worker-section-heading">
-    <div>
-      <span class="worker-eyebrow">SERVICIOS CONTRATADOS</span>
-      <h2 id="mis-trabajos-title" class="panel-title">Mis trabajos</h2>
-    </div>
-    <span class="offer-count">{{ trabajosReservados.length }}</span>
-  </div>
-  <p *ngIf="cargandoOfertas" class="mensaje" role="status">Cargando tus trabajos…</p>
-  <p *ngIf="falloCargaOfertas" class="mensaje error" role="alert">No pudimos consultar tus trabajos. Vuelve a intentarlo.</p>
-  <div class="worker-empty" *ngIf="!trabajosReservados.length && !cargandoOfertas && !falloCargaOfertas">
-    <span aria-hidden="true">✓</span>
-    <strong>Aún no tienes trabajos contratados</strong>
-    <p>Cuando una solicitud se convierta en reserva, podrás ver aquí su estado y abrir su seguimiento.</p>
-  </div>
-  <article class="worker-offer-card worker-job-card" *ngFor="let trabajo of trabajosReservados">
-    <div class="worker-job-heading">
-      <div>
-        <span class="worker-eyebrow">RESERVA #{{ trabajo.reservaId }}</span>
-        <h3>Solicitud #{{ trabajo.solicitudId }}</h3>
-      </div>
-      <span class="worker-job-state">{{ etiquetaEstadoReserva(trabajo.estadoReserva) }}</span>
-    </div>
-    <p>{{ trabajo.descripcion }}</p>
-    <div class="reservation-actions worker-job-actions">
-      <a class="btn btn-outline" [href]="'?finalizarReserva=' + trabajo.reservaId + '&rol=trabajador'">Ver y actualizar servicio</a>
-      <a class="btn btn-outline" [href]="'?cancelarServicio=' + trabajo.reservaId">Gestionar cancelación</a>
-    </div>
-  </article>
-</section>
 <section id="mis-ofertas" class="solicitudes-container worker-offers" aria-labelledby="mis-ofertas-title" tabindex="-1">
   <div class="worker-section-heading">
     <div>
@@ -184,7 +156,41 @@
           <label>Mano de obra (BOB)<input name="manoObra" [(ngModel)]="manoObra" inputmode="decimal" required></label>
           <label>Materiales (BOB)<input name="materiales" [(ngModel)]="materiales" inputmode="decimal" required></label>
           <label>Transporte (BOB)<input name="transporte" [(ngModel)]="transporte" inputmode="decimal" required></label>
-        </ng-container>
+  </div>
+  <aside class="worker-side-column" aria-label="Servicios contratados">
+<section id="mis-trabajos" class="solicitudes-container worker-jobs" aria-labelledby="mis-trabajos-title" tabindex="-1">
+  <div class="worker-section-heading">
+    <div>
+      <span class="worker-eyebrow">SERVICIOS CONTRATADOS</span>
+      <h2 id="mis-trabajos-title" class="panel-title">Mis trabajos</h2>
+    </div>
+    <span class="offer-count">{{ trabajosReservados.length }}</span>
+  </div>
+  <p *ngIf="cargandoOfertas" class="mensaje" role="status">Cargando tus trabajos…</p>
+  <p *ngIf="falloCargaOfertas" class="mensaje error" role="alert">No pudimos consultar tus trabajos. Vuelve a intentarlo.</p>
+  <div class="worker-empty" *ngIf="!trabajosReservados.length && !cargandoOfertas && !falloCargaOfertas">
+    <span aria-hidden="true">✓</span>
+    <strong>Aún no tienes trabajos contratados</strong>
+    <p>Cuando una solicitud se convierta en reserva, podrás ver aquí su estado y abrir su seguimiento.</p>
+  </div>
+  <article class="worker-offer-card worker-job-card" *ngFor="let trabajo of trabajosReservados">
+    <div class="worker-job-heading">
+      <div>
+        <span class="worker-eyebrow">RESERVA #{{ trabajo.reservaId }}</span>
+        <h3>Solicitud #{{ trabajo.solicitudId }}</h3>
+      </div>
+      <span class="worker-job-state">{{ etiquetaEstadoReserva(trabajo.estadoReserva) }}</span>
+    </div>
+    <p>{{ trabajo.descripcion }}</p>
+    <div class="reservation-actions worker-job-actions">
+      <a class="btn btn-outline" [href]="'?finalizarReserva=' + trabajo.reservaId + '&rol=trabajador'">Ver y actualizar servicio</a>
+      <a class="btn btn-outline" [href]="'?cancelarServicio=' + trabajo.reservaId">Gestionar cancelación</a>
+    </div>
+  </article>
+</section>
+  </aside>
+</div>
+</ng-container>
         <label>{{ oferta.estadoVisita === 'realizada' ? 'Vigente hasta' : 'Horario acordado' }}
           <input type="datetime-local" name="fecha" [(ngModel)]="fecha" required>
         </label>

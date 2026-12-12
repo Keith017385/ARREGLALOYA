@@ -57,6 +57,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   trabajadoresCargando = false;
   errorTrabajadores = '';
   trabajadoresConocidos: TrabajadorConocido[] = [];
+  private consultaConocidos?: Subscription;
   trabajadoresConocidosCargando = false;
   errorTrabajadoresConocidos = '';
   private solicitudPendienteAcceso = false;
@@ -248,7 +249,12 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   cerrarSesion(): void {
     this.http.post('/api/usuarios/sesion/cerrar', {}).subscribe(
-      () => { this.cuenta = null; this.destinoInicialEspecifico = false; this.navegar('inicio'); },
+      () => {
+        this.limpiarHistorial();
+        this.cuenta = null;
+        this.destinoInicialEspecifico = false;
+        this.navegar('inicio');
+      },
       () => { this.errorCuenta = 'No se pudo cerrar la sesión.'; }
     );
   }
@@ -420,6 +426,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   ngOnDestroy() {
+    this.consultaConocidos?.unsubscribe();
     this.stopFastenerChroma();
     if (this.consulta) { this.consulta.unsubscribe(); }
     if (this.consultaTrabajadores) { this.consultaTrabajadores.unsubscribe(); }
@@ -501,10 +508,17 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     );
   }
 
-  cargarTrabajadoresConocidos(): void {
-    this.trabajadoresConocidosCargando = true;
+  private limpiarHistorial(): void {
+    this.consultaConocidos?.unsubscribe();
+    this.trabajadoresConocidos = [];
+    this.trabajadoresConocidosCargando = false;
     this.errorTrabajadoresConocidos = '';
-    this.http.get<TrabajadorConocido[]>('/api/catalogo/mis-trabajadores').subscribe(
+  }
+
+  cargarTrabajadoresConocidos(): void {
+    this.limpiarHistorial();
+    this.trabajadoresConocidosCargando = true;
+    this.consultaConocidos = this.http.get<TrabajadorConocido[]>('/api/catalogo/mis-trabajadores').subscribe(
       datos => {
         this.trabajadoresConocidos = Array.isArray(datos) ? datos : [];
         this.trabajadoresConocidosCargando = false;

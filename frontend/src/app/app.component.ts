@@ -12,6 +12,13 @@ interface TrabajadorCatalogo {
   opiniones: number;
   puntuacion: string | null;
 }
+interface TrabajadorConocido extends TrabajadorCatalogo {
+  reservasCompartidas: number;
+  ultimoServicio: string | null;
+  categoriaId: string | null;
+  categoriaNombre: string | null;
+  disponible: boolean;
+}
 interface PerfilCuenta {
   usuarioId: string;
   estado: string;
@@ -49,6 +56,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   trabajadores: TrabajadorCatalogo[] = [];
   trabajadoresCargando = false;
   errorTrabajadores = '';
+  trabajadoresConocidos: TrabajadorConocido[] = [];
+  trabajadoresConocidosCargando = false;
+  errorTrabajadoresConocidos = '';
   private solicitudPendienteAcceso = false;
   // Vistas de casos de uso: cada API valida permisos en el servidor.
   tipoOperacion = '';
@@ -491,6 +501,31 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     );
   }
 
+  cargarTrabajadoresConocidos(): void {
+    this.trabajadoresConocidosCargando = true;
+    this.errorTrabajadoresConocidos = '';
+    this.http.get<TrabajadorConocido[]>('/api/catalogo/mis-trabajadores').subscribe(
+      datos => {
+        this.trabajadoresConocidos = Array.isArray(datos) ? datos : [];
+        this.trabajadoresConocidosCargando = false;
+      },
+      error => {
+        this.trabajadoresConocidos = [];
+        this.errorTrabajadoresConocidos = error.error && error.error.message
+          || 'No pudimos cargar tus trabajadores anteriores. Intenta nuevamente.';
+        this.trabajadoresConocidosCargando = false;
+      }
+    );
+  }
+
+  solicitarConocido(trabajador: TrabajadorConocido): void {
+    if (!trabajador.disponible) return;
+    this.categoriaIdActiva = trabajador.categoriaId || '';
+    this.seleccion = trabajador.categoriaNombre || '';
+    this.trabajadorElegido = trabajador;
+    this.solicitar(trabajador);
+  }
+
   iniciales(nombre: string): string {
     return nombre.trim().split(/\s+/).slice(0, 2).map(parte => parte.charAt(0).toUpperCase()).join('');
   }
@@ -520,6 +555,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (!this.cuenta || this.cuenta.estado !== 'activo') { return false; }
     if (vista === 'mis-anticipos') { return this.tieneRol('cliente'); }
     if (vista === 'centro-ayuda') { return this.tieneRol('cliente'); }
+    if (vista === 'trabajadores-conocidos') { return this.tieneRol('cliente'); }
     if (vista === 'panel-trabajador' || ['perfil-trabajador', 'documentos-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador', 'apelaciones-trabajador'].includes(vista)) {
       return this.tieneRol('trabajador');
     }

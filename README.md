@@ -15,6 +15,13 @@ La migración `17_verificacion_perfil_y_soporte_cliente.sql` añade la aprobaci�
 
 ## Preparar PostgreSQL
 
+Para comprobar la migración 16, ejecuta [verificar_anticipo.sql](database/verificar_anticipo.sql)
+con la conexión del backend. Las cuatro comprobaciones deben devolver `true`.
+Si alguna falla, comprueba la base de destino, la migración y los permisos con su responsable.
+La consulta solo lee metadatos. Para declarar un anticipo, configura también
+`ANTICIPO_BANCO`, `ANTICIPO_TITULAR` y `ANTICIPO_CUENTA` en el entorno privado del backend.
+En pruebas utiliza datos ficticios. Reinicia NestJS después de cambiar el entorno.
+
 El repositorio incluye migraciones incrementales hasta la 14 y la migración 16 para el historial de anticipos. El esquema base y el instalador de base nueva no están incluidos. **No es posible hacer una instalación desde cero usando solo este repositorio**: solicita los dos archivos base al responsable de la base, verifica su versión y valida primero en PostgreSQL de desarrollo. Si tu base también tiene pendiente la migración 15 de cancelaciones, aplícala antes de la 16.
 
 En una base de desarrollo vacía, instala primero `01_esquema.sql` y `02_reglas_y_operaciones.sql` del proyecto de base de datos Arréglalo Ya. Luego ejecuta las migraciones del repositorio en el siguiente orden:

@@ -156,6 +156,15 @@
           <label>Mano de obra (BOB)<input name="manoObra" [(ngModel)]="manoObra" inputmode="decimal" required></label>
           <label>Materiales (BOB)<input name="materiales" [(ngModel)]="materiales" inputmode="decimal" required></label>
           <label>Transporte (BOB)<input name="transporte" [(ngModel)]="transporte" inputmode="decimal" required></label>
+        </ng-container>
+        <label>{{ oferta.estadoVisita === 'realizada' ? 'Vigente hasta' : 'Horario acordado' }}
+          <input type="datetime-local" name="fecha" [(ngModel)]="fecha" required>
+        </label>
+        <button class="btn" type="submit" [disabled]="formOferta.invalid || enviando">Guardar</button>
+      </form>
+    </ng-container>
+  </article>
+</section>
   </div>
   <aside class="worker-side-column" aria-label="Servicios contratados">
 <section id="mis-trabajos" class="solicitudes-container worker-jobs" aria-labelledby="mis-trabajos-title" tabindex="-1">
@@ -190,15 +199,6 @@
 </section>
   </aside>
 </div>
-</ng-container>
-        <label>{{ oferta.estadoVisita === 'realizada' ? 'Vigente hasta' : 'Horario acordado' }}
-          <input type="datetime-local" name="fecha" [(ngModel)]="fecha" required>
-        </label>
-        <button class="btn" type="submit" [disabled]="formOferta.invalid || enviando">Guardar</button>
-      </form>
-    </ng-container>
-  </article>
-</section>
 </ng-container>
 
 </div>

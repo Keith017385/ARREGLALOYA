@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
-    "build": "npm run clean && tsc",
-    "start": "node dist/main.js",
-    "test": "npm run build && node --test test/*.test.cjs",
-    "seed:demo": "node scripts/seed-demo.cjs"
+    "clean": "node scripts/with-compatible-node.cjs clean",
+    "build": "node scripts/with-compatible-node.cjs build",
+    "start": "node scripts/with-compatible-node.cjs start",
+    "test": "node scripts/with-compatible-node.cjs test",
+    "seed:demo": "node scripts/with-compatible-node.cjs seed:demo"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",

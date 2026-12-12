@@ -25,5 +25,6 @@ export interface OfertaTrabajador {
   visitaProgramada: string | null;
   cotizacionId: string | null;
   reservaId: string | null;
+  estadoReserva: string | null;
   decision: string | null;
 }

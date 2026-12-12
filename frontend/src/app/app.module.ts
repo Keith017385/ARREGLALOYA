@@ -16,6 +16,7 @@ import { FinalizacionServicioModule } from './finalizacion-servicio/finalizacion
 import { ModificacionPrecioConectadaComponent } from './modificacion-precio/modificacion-precio-conectada.component';
 
 import { PerfilTrabajadorComponent } from './trabajadores/perfil-trabajador.component';
+import { ServiciosTrabajadorComponent } from './trabajadores/servicios-trabajador.component';
 import { DocumentosTrabajadorComponent } from './trabajadores/documentos-trabajador.component';
 import { SolicitudesTrabajadorComponent } from './trabajadores/solicitudes-trabajador.component';
 import { CuentaTrabajadorComponent } from './trabajadores/cuenta-trabajador.component';
@@ -34,7 +35,7 @@ import { DesembolsoTrabajadorComponent } from './trabajadores/desembolso-trabaja
 import { SoporteClienteModule } from './soporte/soporte-cliente.module';
 
 @NgModule({
-  declarations: [AppComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
+  declarations: [AppComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, ServiciosTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
   imports: [
     BrowserModule,
     FormsModule,

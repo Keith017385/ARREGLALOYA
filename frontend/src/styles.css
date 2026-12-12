@@ -650,6 +650,13 @@ nav button.active:after{
   font-size:11px;
   padding:10px 17px;
 }
+.known-worker-card .worker-info p{font-size:.9rem;line-height:1.45}
+.known-worker-card .worker-info { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .known-worker-card .worker-actions .btn { min-height: 44px; font-size: 1rem; }
+}
+.known-worker-unavailable{color:var(--error-ink);font-weight:600}
+.known-worker-card .worker-actions .btn:disabled{cursor:not-allowed;opacity:.55}
 .help-card{
   padding:32px;
   background:var(--surface-tint);
@@ -1614,10 +1621,15 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 .admin-heading { align-items:flex-end; }
 .admin-heading-copy { min-width:0; }
 .workspace-role-chip { flex:0 0 auto; padding:9px 14px; border:1px solid var(--line); border-radius:999px; background:var(--surface); color:var(--deep); font-size:.78rem; font-weight:700; box-shadow:var(--elevation-1); }
+.admin-pending-badge { display:inline-flex; flex:0 0 auto; align-items:center; gap:5px; padding:4px 7px; border:1px solid #e6d8ec; border-radius:999px; background:#f4edf7; color:var(--palette-violet); }
+.admin-pending-badge b { font-size:.78rem; line-height:1; }
+.admin-pending-badge small { font-size:.62rem; line-height:1; }
 .admin-layout { grid-template-columns:minmax(220px, 260px) minmax(0, 1fr); gap:22px; }
 .admin-sidebar { gap:6px; padding:16px; border-radius:17px; }
 .admin-sidebar h2 { margin:4px 8px 10px; color:var(--muted); font-size:.76rem; font-weight:750; letter-spacing:.09em; text-transform:uppercase; }
-.admin-sidebar button { min-height:46px; border:1px solid transparent; border-radius:11px; color:var(--ink); transition:background 150ms ease, border-color 150ms ease, color 150ms ease; }
+.admin-sidebar button { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:46px; border:1px solid transparent; border-radius:11px; color:var(--ink); text-align:left; transition:background 150ms ease, border-color 150ms ease, color 150ms ease; }
+.admin-sidebar-label { min-width:0; flex:1; }
+.admin-sidebar button .admin-pending-badge { min-width:28px; justify-content:center; }
 .admin-sidebar button:hover { border-color:var(--line); background:var(--surface-tint); }
 .admin-sidebar button[aria-current="page"] { border-color:var(--line); background:var(--primary-container); color:var(--deep); box-shadow:inset 3px 0 var(--palette-navy); }
 .admin-content { min-height:440px; padding:clamp(18px, 3vw, 30px); border-radius:17px; }

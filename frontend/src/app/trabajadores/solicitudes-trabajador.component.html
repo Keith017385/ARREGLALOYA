@@ -193,6 +193,8 @@
     <p>{{ trabajo.descripcion }}</p>
     <div class="reservation-actions worker-job-actions">
       <a class="btn btn-outline" [href]="'?finalizarReserva=' + trabajo.reservaId + '&rol=trabajador'">Ver y actualizar servicio</a>
+      <a *ngIf="trabajo.estadoReserva === 'en_ejecucion'" class="btn btn-outline"
+         [href]="'?modificarReserva=' + trabajo.reservaId">Gestionar cambio de precio</a>
       <a class="btn btn-outline" [href]="'?cancelarServicio=' + trabajo.reservaId">Gestionar cancelación</a>
     </div>
   </article>

@@ -119,6 +119,28 @@ async function buscarPropuesta(
   };
 }
 
+async function buscarPendiente(
+  cliente: PoolClient,
+  reservaId: string,
+): Promise<PropuestaPrecioGuardada | null> {
+  const { rows } = await cliente.query<{
+    id: string; variacion: string; motivo: string; proponenteId: string; propuestaEn: Date;
+  }>(
+    `
+    SELECT m.modificacion_id::text AS id, (m.importe_variacion * 100)::text AS variacion,
+        m.motivo, m.proponente_id::text AS "proponenteId", m.propuesta_en AS "propuestaEn"
+    FROM arreglalo.modificacion_precio AS m
+    LEFT JOIN arreglalo.decision_modificacion AS d USING (modificacion_id)
+    WHERE m.reserva_id = $1::bigint AND d.modificacion_id IS NULL
+    ORDER BY m.modificacion_id
+    LIMIT 1
+    `,
+    [reservaId],
+  );
+  const fila = rows[0];
+  return fila ? { ...fila, reservaId, variacion: leerCentavos(fila.variacion), decisionRegistrada: null } : null;
+}
+
 async function insertarPropuesta(
   cliente: PoolClient,
   propuesta: PropuestaPrecioNueva,
@@ -209,6 +231,7 @@ export class PostgresModificacionPrecioRepository
 
       const resultado = await ejecutar({
         obtenerReserva: () => obtenerReserva(cliente, reservaId),
+        buscarPendiente: () => buscarPendiente(cliente, reservaId),
         buscarPropuesta: (id) => buscarPropuesta(cliente, reservaId, id),
         guardarPropuesta: (propuesta) => insertarPropuesta(cliente, propuesta),
         guardarDecision: (registro) => insertarDecision(cliente, reservaId, registro),

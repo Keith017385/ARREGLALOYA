@@ -14,7 +14,15 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
 
   async listarDesembolsos(actorId: string): Promise<SolicitudDesembolsoPendiente[]> {
     await comprobarAdministrador(this.pool, actorId);
+    // Una instalación sin la migración 09 aún debe poder listar solicitudes anteriores.
+    const { rows: [permiso] } = await this.pool.query<{ lectura: boolean | null }>(
+      "SELECT has_table_privilege(to_regclass('arreglalo.documento_desembolso'), 'SELECT') AS lectura",
+    );
+    const respaldo = permiso.lectura
+      ? 'EXISTS (SELECT 1 FROM arreglalo.documento_desembolso doc WHERE doc.solicitud_financiera_id = sf.solicitud_financiera_id)'
+      : 'NULL::boolean';
     const { rows } = await this.pool.query<{
+      documentosDisponibles: boolean | null;
       solicitudFinancieraId: string;
       reservaId: string;
       trabajadorId: string;
@@ -35,6 +43,7 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
              (sf.importe_solicitado::numeric * 100)::bigint::text AS "importeSolicitadoCentavos",
              (COALESCE(vf.disponible, 0)::numeric * 100)::bigint::text AS "disponibleCentavos",
              sf.solicitada_en AS "solicitadaEn",
+             ${respaldo} AS "documentosDisponibles",
              vc.estado AS "reservaEstado",
              EXISTS (
                SELECT 1 FROM arreglalo.reclamo_operacion ro
@@ -59,7 +68,7 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
       ...fila,
       importeSolicitadoCentavos: centavosSeguros(fila.importeSolicitadoCentavos) || 0,
       disponibleCentavos: centavosSeguros(fila.disponibleCentavos) || 0,
-      documentosDisponibles: false,
+
     }));
   }
 
@@ -90,6 +99,22 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
         [solicitudFinancieraId],
       );
       if (previa.existe) throw new Error('La solicitud de desembolso ya fue decidida.');
+
+      if (decision === 'aprobada') {
+        // Serializar decisiones distintas sobre el mismo fondo antes de consultar su saldo.
+        await cliente.query('SELECT 1 FROM arreglalo.reserva WHERE reserva_id = $1 FOR UPDATE', [solicitud.reservaId]);
+        const { rows: [limite] } = await cliente.query<{ suficiente: boolean }>(
+          `SELECT $2::numeric / 100 <= sf.importe_solicitado
+                  AND $2::numeric / 100 <= COALESCE(vf.disponible, 0) AS suficiente
+           FROM arreglalo.solicitud_financiera sf
+           LEFT JOIN arreglalo.v_fondo vf USING (reserva_id)
+           WHERE sf.solicitud_financiera_id = $1::bigint`,
+          [solicitudFinancieraId, importeAutorizadoCentavos],
+        );
+        if (!limite?.suficiente) {
+          throw new Error('Autorización superior al importe solicitado o al fondo disponible. Actualiza la bandeja.');
+        }
+      }
 
       const { rows: [fila] } = await cliente.query<{
         decisionFinancieraId: string;

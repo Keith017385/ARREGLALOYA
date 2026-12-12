@@ -31,6 +31,7 @@ import { MisAnticiposComponent } from './anticipo/mis-anticipos.component';
 import { SolicitudesComponent } from './solicitudes/solicitudes.component';
 
 import { DesembolsoTrabajadorComponent } from './trabajadores/desembolso-trabajador.component';
+import { SoporteClienteModule } from './soporte/soporte-cliente.module';
 
 @NgModule({
   declarations: [AppComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
@@ -53,6 +54,7 @@ import { DesembolsoTrabajadorComponent } from './trabajadores/desembolso-trabaja
     IncidentesSancionesModule,
     CandidatosAsistenciaModule,
     RespuestaOpinionModule,
+    SoporteClienteModule,
   ],
   bootstrap: [AppComponent],
 })

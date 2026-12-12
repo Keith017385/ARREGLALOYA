@@ -161,14 +161,14 @@
   gap: 18px;
 }
 
-.worker-section-nav {
+.worker-section-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 2px;
 }
 
-.worker-section-nav a {
+.worker-section-indicator {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -180,13 +180,11 @@
   background: var(--surface);
   color: var(--ink);
   font-weight: 650;
-  text-decoration: none;
   box-shadow: var(--elevation-1);
+  cursor: default;
 }
 
-.worker-section-nav a:hover { border-color: var(--primary); color: var(--primary); }
-.worker-section-nav a:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-.worker-section-nav strong { display:grid; min-width:30px; height:30px; place-items:center; padding:0 8px; border-radius:10px; background:var(--secondary-container); color:var(--primary); font-size:.82rem; }
+.worker-section-indicator strong { display:grid; min-width:30px; height:30px; place-items:center; padding:0 8px; border-radius:10px; background:var(--secondary-container); color:var(--primary); font-size:.82rem; }
 .worker-columns [id] { scroll-margin-top: 105px; }
 
 .worker-columns .solicitudes-container {
@@ -309,8 +307,8 @@
 .worker-job-card .reservation-actions .btn { flex:0 1 auto; }
 .worker-job-card > p { margin:0; }
 @media (max-width:760px) {
-  .worker-section-nav { grid-template-columns:1fr; gap:8px; }
-  .worker-section-nav a { min-height:46px; }
+  .worker-section-summary { grid-template-columns:1fr; gap:8px; }
+  .worker-section-indicator { min-height:46px; }
   .worker-job-heading { flex-wrap:wrap; }
   .worker-job-actions .btn { flex:1 1 100%; }
 }

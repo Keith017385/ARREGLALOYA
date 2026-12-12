@@ -394,6 +394,18 @@
       </div>
       <span class="workspace-role-chip">{{ area === 'panel-administracion' ? 'Administrador' : 'Superadministrador' }}</span>
     </header>
+    <section class="admin-section-overview" aria-label="Resumen visual de módulos administrativos">
+      <div class="admin-overview-heading">
+        <span class="workspace-eyebrow">VISTA GENERAL</span>
+        <span>{{ seccionesPorPanel[area].length }} módulos</span>
+      </div>
+      <div class="admin-overview-grid">
+        <article class="admin-overview-card" *ngFor="let item of seccionesPorPanel[area]">
+          <strong>{{ item.navTitulo || item.titulo }}</strong>
+          <span>{{ item.detalle }}</span>
+        </article>
+      </div>
+    </section>
     <div class="admin-layout">
       <aside class="admin-sidebar" aria-label="Módulos administrativos">
         <h2>{{ area === 'panel-administracion' ? 'Operación diaria' : 'Supervisión global' }}</h2>

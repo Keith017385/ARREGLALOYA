@@ -4,6 +4,12 @@ import type { IncidentesSancionesRepository } from '../../CORE/incidentes-sancio
 export class IncidentesSancionesService {
   constructor(private readonly repositorio: IncidentesSancionesRepository) {}
 
+  async contarPendientes(actorId: string): Promise<number> {
+    const cantidad = await this.repositorio.contarPendientes(actorId);
+    if (cantidad === null) throw new Error('Se requiere un administrador activo.');
+    return cantidad;
+  }
+
   async consultarIncidente(incidenteId: string, actorId: string) {
     const resultado = await this.repositorio.consultarIncidente(incidenteId, actorId);
 

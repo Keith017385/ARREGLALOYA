@@ -13,6 +13,24 @@ import type {
 export class PostgresIncidentesSancionesRepository implements IncidentesSancionesRepository {
   constructor(private readonly pool: Pool) {}
 
+  async contarPendientes(actorId: string): Promise<number | null> {
+    const { rows: [fila] } = await this.pool.query<{ autorizado: boolean; cantidad: string | null }>(
+      `WITH permiso AS MATERIALIZED (
+         SELECT arreglalo.es_administrador($1::bigint) IS TRUE AS autorizado
+       )
+       SELECT permiso.autorizado,
+              CASE WHEN permiso.autorizado THEN (
+                SELECT count(*)::text FROM arreglalo.incidente WHERE confirmado_en IS NULL
+              ) ELSE NULL END AS cantidad
+       FROM permiso`,
+      [actorId],
+    );
+    if (!fila?.autorizado || fila.cantidad === null) return null;
+    const cantidad = Number(fila.cantidad);
+    if (!Number.isSafeInteger(cantidad) || cantidad < 0) throw new Error('PostgreSQL devolvió un conteo de incidentes inválido.');
+    return cantidad;
+  }
+
   async consultarIncidente(incidenteId: string, actorId: string): Promise<ConsultaIncidente> {
     type FilaConsulta =
       | { autorizado: boolean; id: null }

@@ -9,7 +9,7 @@
 
   <div *ngIf="!perfilAprobado" class="mensaje vacio" role="status">
     <h3>{{ perfilRechazado ? 'Completa las correcciones de tu perfil' : 'Verificación pendiente' }}</h3>
-    <p>Para ofrecer servicios y recibir oportunidades, Administración debe aprobar tus datos y tus documentos. Puedes revisar el estado y enviar cambios desde Perfil y servicios.</p>
+    <p>Para ofrecer servicios y recibir oportunidades, Administración debe aprobar tus datos y tus documentos. Puedes revisar el estado y enviar cambios desde Mi perfil.</p>
   </div>
 
   <div class="encabezado">
@@ -110,6 +110,36 @@
 
 </div>
 
+<section class="solicitudes-container worker-jobs" aria-label="Mis trabajos contratados">
+  <div class="worker-section-heading">
+    <div>
+      <span class="worker-eyebrow">SERVICIOS CONTRATADOS</span>
+      <h2 class="panel-title">Mis trabajos</h2>
+    </div>
+    <span class="offer-count">{{ trabajosReservados.length }}</span>
+  </div>
+  <p *ngIf="cargandoOfertas" class="mensaje" role="status">Cargando tus trabajos…</p>
+  <p *ngIf="falloCargaOfertas" class="mensaje error" role="alert">No pudimos consultar tus trabajos. Vuelve a intentarlo.</p>
+  <div class="worker-empty" *ngIf="!trabajosReservados.length && !cargandoOfertas && !falloCargaOfertas">
+    <span aria-hidden="true">✓</span>
+    <strong>Aún no tienes trabajos contratados</strong>
+    <p>Cuando una solicitud se convierta en reserva, podrás ver aquí su estado y abrir su seguimiento.</p>
+  </div>
+  <article class="worker-offer-card worker-job-card" *ngFor="let trabajo of trabajosReservados">
+    <div class="worker-job-heading">
+      <div>
+        <span class="worker-eyebrow">RESERVA #{{ trabajo.reservaId }}</span>
+        <h3>Solicitud #{{ trabajo.solicitudId }}</h3>
+      </div>
+      <span class="worker-job-state">{{ etiquetaEstadoReserva(trabajo.estadoReserva) }}</span>
+    </div>
+    <p>{{ trabajo.descripcion }}</p>
+    <div class="reservation-actions">
+      <a class="btn btn-outline" [href]="'?finalizarReserva=' + trabajo.reservaId + '&rol=trabajador'">Ver y actualizar servicio</a>
+      <a class="btn btn-outline" [href]="'?cancelarServicio=' + trabajo.reservaId">Gestionar cancelación</a>
+    </div>
+  </article>
+</section>
 <section class="solicitudes-container worker-offers" aria-label="Mis ofertas">
   <div class="worker-section-heading">
     <div>

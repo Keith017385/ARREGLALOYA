@@ -8,6 +8,7 @@ export interface OfertaTrabajador {
   visitaProgramada: Date | null;
   cotizacionId: string | null;
   reservaId: string | null;
+  estadoReserva: string | null;
   decision: string | null;
 }
 

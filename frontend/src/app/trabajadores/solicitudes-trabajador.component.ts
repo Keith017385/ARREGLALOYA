@@ -142,6 +142,14 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
     );
   }
 
+  get trabajosReservados(): OfertaTrabajador[] {
+    const estadosVisibles = ['pendiente_anticipo', 'reservada', 'en_ejecucion'];
+    return this.ofertas.filter(oferta => !!oferta.reservaId && estadosVisibles.indexOf(oferta.estadoReserva || '') >= 0);
+  }
+
+  etiquetaEstadoReserva(estado: string | null): string {
+    return ({ pendiente_anticipo: 'Anticipo pendiente', reservada: 'Reservado', en_ejecucion: 'En curso' } as any)[estado || ''] || 'Estado pendiente';
+  }
   trackBySolicitud(index: number, solicitud: SolicitudDisponible): string {
     return solicitud.solicitudId;
   }

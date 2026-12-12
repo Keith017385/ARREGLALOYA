@@ -37,7 +37,7 @@ interface ResolucionRegistrada {
 
     <p *ngIf="cargando" role="status">Consultando pagos en disputa…</p>
     <p *ngIf="error" role="alert">{{ error }}</p>
-    <p *ngIf="mensaje" role="status">{{ mensaje }}</p>
+    <p #aviso role="status" tabindex="-1" class="aviso">{{ mensaje }}</p>
 
     <ng-container *ngIf="casos as lista">
       <p *ngIf="lista.length === 0">No hay pagos en disputa para revisar.</p>
@@ -67,7 +67,7 @@ interface ResolucionRegistrada {
             </p>
           </li>
         </ul>
-        <form (submit)="$event.preventDefault(); guardarResolucion(caso, resultado.value, motivo.value)">
+        <form (submit)="$event.preventDefault(); guardarResolucion(caso, resultado.value, motivo.value, aviso)">
           <fieldset [disabled]="pagoGuardando !== null || requiereActualizar">
             <legend>Resolver disputa</legend>
             <label>
@@ -80,7 +80,7 @@ interface ResolucionRegistrada {
             </label>
             <p *ngIf="!coincidenImportes(caso)">Solo se puede acreditar un pago que coincida con el saldo esperado.</p>
             <label>
-              Motivo de la decisión
+              Motivo de la decisión (visible para el cliente si se rechaza el pago)
               <textarea #motivo rows="3" required maxlength="2000"></textarea>
             </label>
             <button type="submit" class="btn">
@@ -96,6 +96,8 @@ interface ResolucionRegistrada {
       (click)="cargar()">Actualizar bandeja</button>
   `,
   styles: [`
+    .aviso:empty { display: none; }
+    .aviso { background: #e8f7ed; color: #15482a; padding: 1rem; border-left: 4px solid #237447; }
     article { border-bottom: 1px solid #ddd; margin-bottom: 1.25rem; padding-bottom: 1rem; }
     li { margin-bottom: 0.75rem; overflow-wrap: anywhere; }
     li p { white-space: pre-wrap; }
@@ -131,7 +133,7 @@ export class RevisionDiscrepanciasPagoComponent implements OnInit, OnDestroy {
     return caso.diferencia !== null && Number(caso.diferencia) === 0;
   }
 
-  guardarResolucion(caso: PagoEnDisputa, resultado: string, motivo: string): void {
+  guardarResolucion(caso: PagoEnDisputa, resultado: string, motivo: string, aviso?: HTMLElement): void {
     if (this.cargando || this.pagoGuardando !== null || this.requiereActualizar) {
       return;
     }
@@ -162,7 +164,11 @@ export class RevisionDiscrepanciasPagoComponent implements OnInit, OnDestroy {
       .subscribe(
         (resolucion) => {
           this.casos = (this.casos || []).filter((fila) => fila.pagoId !== resolucion.pagoId);
-          this.mensaje = `Resolución #${resolucion.id} guardada para el pago #${resolucion.pagoId}.`;
+          const decision = resolucion.resultado === 'pago_acreditado' ? 'acreditado' : 'no acreditado';
+          this.mensaje = `Resolución #${resolucion.id} guardada. Pago #${resolucion.pagoId} ${decision}. Reserva #${caso.reservaId}.`;
+          if (aviso) {
+            requestAnimationFrame(() => aviso.focus());
+          }
         },
         (error: HttpErrorResponse) => {
           if (error.status === 401 || error.status === 403) {

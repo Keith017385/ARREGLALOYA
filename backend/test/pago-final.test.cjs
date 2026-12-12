@@ -1,5 +1,26 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const { PagoFinalService } = require('../dist/SERVICE/pago-final/pago-final.service');
+
+test('un rechazo explica el saldo al cliente sin exponer el motivo al trabajador', async () => {
+  const rechazo = { pagoId: '9', importeCentavos: 12000, motivo: 'Importe diferente' };
+  const servicio = new PagoFinalService({
+    enReserva: (_, consultar) => consultar({
+      obtenerReserva: async () => ({ ...reserva, id: '17', trabajadorId: '11' }),
+      consultarPlazo: async () => ({ finalizadaEn: null, ahora: new Date() }),
+      consultarUltimoPago: async () => ({
+        rechazo, pagoRegistrado: null, enRevision: false, yaSolicitoRevision: false,
+      }),
+    }),
+  });
+  const cliente = await servicio.consultarEstado('17', '10');
+  assert.deepEqual(cliente.rechazo, rechazo);
+  assert.equal(cliente.saldoCentavos, 15000);
+  assert.equal(cliente.puedeRegistrarPago, true);
+  assert.equal(cliente.pagoRegistrado, null);
+  assert.equal('rechazo' in await servicio.consultarEstado('17', '11'), false);
+  await assert.rejects(servicio.consultarEstado('17', '12'), /participantes/);
+});
 
 const {
   calcularSaldoDirecto,

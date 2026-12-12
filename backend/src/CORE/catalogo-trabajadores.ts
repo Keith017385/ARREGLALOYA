@@ -7,6 +7,15 @@ export interface TrabajadorCatalogo {
   puntuacion: string | null;
 }
 
+export interface TrabajadorConocido extends TrabajadorCatalogo {
+  reservasCompartidas: number;
+  ultimoServicio: Date | null;
+  categoriaId: string | null;
+  categoriaNombre: string | null;
+  disponible: boolean;
+}
+
 export abstract class CatalogoTrabajadoresRepository {
   abstract listar(categoriaId: string): Promise<TrabajadorCatalogo[]>;
+  abstract listarConocidos(clienteId: string): Promise<TrabajadorConocido[]>;
 }

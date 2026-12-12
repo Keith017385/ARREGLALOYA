@@ -8,4 +8,8 @@ export class CatalogoTrabajadoresService {
   listar(categoriaId: string) {
     return this.repositorio.listar(categoriaId);
   }
+
+  listarConocidos(clienteId: string) {
+    return this.repositorio.listarConocidos(clienteId);
+  }
 }

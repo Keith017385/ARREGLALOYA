@@ -318,11 +318,11 @@
         <p>{{ persona.zona }}</p>
         <p *ngIf="persona.categoriaNombre">Servicio anterior: {{ persona.categoriaNombre }}</p>
         <p>{{ persona.reservasCompartidas }} {{ persona.reservasCompartidas === 1 ? 'reserva juntos' : 'reservas juntos' }}<span *ngIf="persona.ultimoServicio"> · Último servicio: {{ persona.ultimoServicio | date:'dd/MM/yyyy':'-0400' }}</span></p>
-        <p *ngIf="persona.puntuacion"><span class="rating">★ {{ persona.puntuacion }}</span> <span class="muted">({{ persona.opiniones }} reseñas)</span></p>
+        <p *ngIf="persona.puntuacion"><span class="rating">★ {{ persona.puntuacion }}</span>&nbsp;<span class="muted">({{ persona.opiniones }} {{ persona.opiniones === 1 ? 'reseña' : 'reseñas' }})</span></p>
         <p class="known-worker-unavailable" *ngIf="!persona.disponible">No está disponible para nuevas solicitudes en este momento.</p>
       </div>
       <div class="worker-actions">
-        <button class="btn" type="button" [disabled]="!persona.disponible" (click)="solicitarConocido(persona)">Solicitar de nuevo</button>
+        <button class="btn" type="button" [attr.aria-label]="'Solicitar de nuevo a ' + persona.nombre" [disabled]="!persona.disponible" (click)="solicitarConocido(persona)">Solicitar de nuevo</button>
       </div>
     </article>
     <article class="worker-empty" *ngIf="!trabajadoresConocidosCargando && !errorTrabajadoresConocidos && !trabajadoresConocidos.length">

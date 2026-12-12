@@ -9,6 +9,7 @@ import {
   NotFoundException,
   Param,
   Post,
+  Put,
   Query,
   Req,
   UnauthorizedException,
@@ -34,7 +35,7 @@ function traducirError(error: unknown): never {
   const mensaje = error.message;
   if (mensaje === 'Se requiere un administrador activo.' || mensaje === 'Se requiere administrador activo' || mensaje === 'Aprobación sin administrador activo') throw new ForbiddenException(mensaje);
   if (mensaje.startsWith('No se encontró')) throw new NotFoundException(mensaje);
-  if (mensaje.includes('obligatorio') || mensaje.includes('debe tener entre') || mensaje.includes('no es válido') || mensaje.includes('debe ser') || mensaje.includes('no debe tener')) throw new BadRequestException(mensaje);
+  if (mensaje.includes('obligatorio') || mensaje.includes('debe tener entre') || mensaje.includes('no es válido') || mensaje.includes('zona seleccionada') || mensaje.includes('debe ser') || mensaje.includes('no debe tener')) throw new BadRequestException(mensaje);
   if (mensaje.includes('ya fue') || mensaje.includes('ya tiene') || mensaje.includes('no se pueden') || mensaje.includes('no pertenece') || mensaje.includes('no corresponde') || mensaje.includes('supera el importe disponible') || mensaje.includes('Autorización superior') || mensaje.includes('Conciliar compromisos')) throw new ConflictException(mensaje);
   throw error;
 }
@@ -43,6 +44,20 @@ interface CuerpoRevisionDocumento { resultado?: unknown; motivo?: unknown; }
 interface CuerpoResolucionPerfil { decision?: unknown; motivo?: unknown; }
 
 import { DocumentacionTrabajadorService } from '../../SERVICE/documentacion-trabajador/documentacion-trabajador.service';
+import type { DatosPerfil } from '../../CORE/perfil-trabajador';
+
+function validarEdicionPerfil(body: unknown): DatosPerfil {
+  if (!body || typeof body !== 'object') throw new BadRequestException('Datos del perfil no válidos.');
+  const datos = body as Record<string, unknown>;
+  const nombre = typeof datos.nombre === 'string' ? datos.nombre.trim() : '';
+  const telefono = typeof datos.telefono === 'string' ? datos.telefono.trim() : '';
+  const correoContacto = typeof datos.correoContacto === 'string' ? datos.correoContacto.trim() : '';
+  const direccion = typeof datos.direccion === 'string' ? datos.direccion.trim() : '';
+  if (!esIdValido(datos.zonaId)) {
+    throw new BadRequestException('La zona seleccionada no es válida.');
+  }
+  return { nombre, telefono, correoContacto, direccion, zonaId: datos.zonaId };
+}
 
 @Controller('administracion')
 export class DocumentacionTrabajadorController {
@@ -84,6 +99,17 @@ export class DocumentacionTrabajadorController {
   @Header('Cache-Control', 'no-store')
   async listarPerfilesPendientes(@Req() solicitud: SolicitudAutenticada) {
     try { return await this.servicio.listarPerfilesPendientes(obtenerActor(solicitud)); }
+    catch (error) { traducirError(error); }
+  }
+
+  @Put('perfiles-trabajador/:revisionId')
+  async actualizarPerfilPendiente(
+    @Req() solicitud: SolicitudAutenticada,
+    @Param('revisionId') revisionId: string,
+    @Body() cuerpo: unknown,
+  ) {
+    validarId(revisionId, 'revisión de perfil');
+    try { return await this.servicio.actualizarPerfilPendiente(obtenerActor(solicitud), revisionId, validarEdicionPerfil(cuerpo)); }
     catch (error) { traducirError(error); }
   }
 

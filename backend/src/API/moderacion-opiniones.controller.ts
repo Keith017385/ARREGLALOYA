@@ -1,5 +1,5 @@
 
-import { Controller, Get, Post, Param, Req, Body, Header, UnauthorizedException, BadRequestException } from '@nestjs/common';
+import { Controller, Query, Get, Post, Param, Req, Body, Header, UnauthorizedException, BadRequestException } from '@nestjs/common';
 import { ModeracionOpinionesService } from '../SERVICE/moderacion-opiniones.service';
 
 function idValido(id: unknown): string {
@@ -22,7 +22,9 @@ export class ModeracionOpinionesController {
   }
   @Get('administracion/reportes-opiniones')
   @Header('Cache-Control','no-store')
-  listar(@Req() req: any) { return this.servicio.listar(actor(req)); }
+  listar(@Req() req: any, @Query('estado') estado?: string, @Query('antes') antes?: string) {
+    return this.servicio.listar(actor(req), estado, antes === undefined ? undefined : idValido(antes));
+  }
   @Post('administracion/reportes-opiniones/:id/revision')
   revisar(@Req() req: any, @Param('id') id: string) {
     return this.servicio.revisar(actor(req),idValido(id));

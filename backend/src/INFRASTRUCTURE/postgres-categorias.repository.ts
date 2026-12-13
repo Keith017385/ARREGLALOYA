@@ -7,7 +7,10 @@ export class PostgresCategoriasRepository extends CategoriasRepository {
   async listar(busqueda: string): Promise<Categoria[]> {
     const sql = `SELECT categoria_id::text AS id, codigo, nombre
       FROM arreglalo.categoria
-      WHERE $1 = '' OR strpos(lower(nombre), lower($1)) > 0
+      WHERE $1 = '' OR strpos(
+        translate(lower(nombre), 'áéíóúüñ', 'aeiouun'),
+        translate(lower($1), 'áéíóúüñ', 'aeiouun')
+      ) > 0
       ORDER BY nombre, categoria_id LIMIT 100`;
     try {
       const resultado = await this.db.pool.query<Categoria>(sql, [busqueda]);

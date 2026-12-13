@@ -24,6 +24,7 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
     const { rows } = await this.pool.query<{
       documentosDisponibles: boolean | null;
       solicitudFinancieraId: string;
+      tipo: 'desembolso' | 'reembolso';
       reservaId: string;
       trabajadorId: string;
       trabajadorNombre: string;
@@ -36,6 +37,7 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
     }>(
       `
       SELECT sf.solicitud_financiera_id::text AS "solicitudFinancieraId",
+             sf.tipo,
              sf.reserva_id::text AS "reservaId",
              vc.trabajador_id::text AS "trabajadorId",
              COALESCE(pt.nombre, 'Trabajador #' || vc.trabajador_id::text) AS "trabajadorNombre",
@@ -56,7 +58,7 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
       LEFT JOIN arreglalo.perfil_usuario pt ON pt.usuario_id = vc.trabajador_id
       LEFT JOIN arreglalo.perfil_usuario pc ON pc.usuario_id = vc.cliente_id
       LEFT JOIN arreglalo.v_fondo vf USING (reserva_id)
-      WHERE sf.tipo = 'desembolso'
+      WHERE sf.tipo IN ('desembolso', 'reembolso')
         AND NOT EXISTS (
           SELECT 1 FROM arreglalo.decision_financiera df
           WHERE df.solicitud_financiera_id = sf.solicitud_financiera_id
@@ -92,7 +94,7 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
         [solicitudFinancieraId],
       );
       if (!solicitud) throw new Error('No se encontró la solicitud financiera.');
-      if (solicitud.tipo !== 'desembolso') throw new Error('La solicitud no corresponde a un desembolso.');
+      if (solicitud.tipo !== 'desembolso' && solicitud.tipo !== 'reembolso') throw new Error('La solicitud no corresponde a una operación de salida autorizable.');
       const { rows: [previa] } = await cliente.query<{ existe: boolean }>(
         `SELECT EXISTS (SELECT 1 FROM arreglalo.decision_financiera
                         WHERE solicitud_financiera_id = $1::bigint) AS existe`,

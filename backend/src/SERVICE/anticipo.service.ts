@@ -10,6 +10,14 @@ import type {
 export class AnticipoService {
   constructor(private readonly repo: AnticipoRepository) {}
 
+  casoCancelacion(reservaId: string, actorId: string, entrada?: unknown) {
+    if (entrada === undefined) return this.repo.casoCancelacion(reservaId, actorId);
+    if (typeof entrada !== 'string' || entrada.trim().length < 10 || entrada.trim().length > 1000 || entrada.includes('\0')) {
+      throw new BadRequestException('Escribe un motivo de 10 a 1000 caracteres.');
+    }
+    return this.repo.casoCancelacion(reservaId, actorId, entrada.trim());
+  }
+
   async consultar(reservaId: string, actorId: string) {
     const proceso = await this.repo.consultar(reservaId, actorId);
     if (!proceso) throw new Error('No se encontró el anticipo de esta reserva.');
@@ -51,7 +59,7 @@ export class AnticipoService {
   }
 
   resolver(actorId: string, declaracionId: string, decision: unknown, motivo: unknown,
-    referenciaEntrada: unknown, fechaEntrada: unknown) {
+    referenciaEntrada: unknown, fechaEntrada: unknown, cancelar = false) {
     if (decision !== 'acreditada' && decision !== 'rechazada') {
       throw new BadRequestException('Selecciona si el pago está acreditado o debe rechazarse.');
     }
@@ -79,7 +87,7 @@ export class AnticipoService {
     if (decision === 'acreditada' && (!referencia || !fechaTransferencia)) {
       throw new BadRequestException('Lee del comprobante la referencia bancaria y la fecha de transferencia antes de acreditar.');
     }
-    return this.repo.resolver(actorId, declaracionId, decision, texto, referencia || null, fechaTransferencia);
+    return this.repo.resolver(actorId, declaracionId, decision, texto, referencia || null, fechaTransferencia, cancelar);
   }
 
   historial(actorId: string) { return this.repo.historial(actorId); }

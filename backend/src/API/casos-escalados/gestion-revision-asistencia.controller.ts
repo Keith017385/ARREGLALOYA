@@ -13,16 +13,12 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { GestionRevisionAsistenciaService } from '../../SERVICE/casos-escalados/gestion-revision-asistencia.service';
+import { esIdValido } from '../autenticacion/sesion';
 
 interface SolicitudAutenticada {
   user?: { usuarioId?: unknown };
 }
 
-function esIdValido(valor: unknown): valor is string {
-  return typeof valor === 'string'
-    && /^[1-9][0-9]{0,18}$/.test(valor)
-    && BigInt(valor) <= 9223372036854775807n;
-}
 
 function validarSolicitud(solicitud: SolicitudAutenticada, respuestaId?: string): string {
   const actorId = solicitud.user?.usuarioId;

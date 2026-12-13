@@ -49,3 +49,17 @@ SELECT to_regclass('arreglalo.reporte_opinion'),
 ```
 
 El catálogo y el historial de trabajadores necesitan la vista desde la primera consulta. El SQL debe ejecutarse antes de activar el backend actualizado.
+
+## Bandeja administrativa y comprobación previa al despliegue
+
+La bandeja abre en pendientes. Al iniciar una revisión pasa a «En revisión» y al resolverla pasa a «Resueltos». El administrador debe elegir la decisión y escribir el fundamento. Al cambiar de filtro o actualizar la lista se mantienen los borradores en memoria mientras el componente siga abierto. Recargar el navegador descarta esos textos.
+
+| Método y ruta | Parámetros | Resultado |
+|---|---|---|
+| GET /api/administracion/reportes-opiniones | estado = pendiente, en_revision o resuelto | Hasta 20 reportes, de mayor a menor identificador |
+| GET /api/administracion/reportes-opiniones | estado y antes = último ID recibido | Siguiente página sin repetir el límite anterior |
+| GET /api/administracion/reportes-opiniones | Sin parámetros | Consulta anterior de hasta 200 reportes |
+
+El cursor es una cadena decimal positiva dentro del rango bigint. Un estado desconocido o un cursor sin estado devuelve 400.
+
+Desde backend, compilar con `npm.cmd run build` y ejecutar `node scripts/verificar-moderacion.cjs ID_ADMIN` sustituyendo ID_ADMIN por un administrador activo de prueba en la base configurada. El programa verifica las relaciones y permisos, recorre la bandeja en una transacción de solo lectura y contrasta el total con PostgreSQL. No imprime motivos ni opiniones. Si falla, revisar la conexión y la migración 18 antes de desplegar. Esta verificación no prueba las escrituras.

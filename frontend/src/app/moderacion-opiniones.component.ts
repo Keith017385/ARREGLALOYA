@@ -15,7 +15,7 @@ import { HttpClient } from '@angular/common/http';
  <ng-container *ngIf="!calificacionId">
  <div class="filtros">
  <label>Estado del reporte
- <select [ngModel]="estado" (ngModelChange)="cargar($event)" [disabled]="ocupado">
+ <select [(ngModel)]="seleccion" (ngModelChange)="cargar($event)" [disabled]="ocupado">
  <option value="pendiente">Pendientes</option>
  <option value="en_revision">En revisión</option>
  <option value="resuelto">Resueltos</option>
@@ -49,12 +49,13 @@ export class ModeracionOpinionesComponent implements OnInit {
  motivo = ''; error = ''; mensaje = ''; ocupado = false; enviado = false;
  reportes: any[] = [];
  estado = 'pendiente';
+ seleccion = this.estado;
  hayMas = false;
  private borradores = new Map<string, {nuevaDecision:string; nuevoFundamento:string}>();
  identificar(_: number, reporte: {id:string}) { return reporte.id; }
  constructor(private http: HttpClient) {}
  ngOnInit() { if (!this.calificacionId) this.cargar(); }
- fallo(e: any) { this.ocupado = false; this.error = e.error && e.error.message || 'No se pudo completar la operación.'; }
+ fallo(e: any) { this.seleccion = this.estado; this.ocupado = false; this.error = e.error && e.error.message || 'No se pudo completar la operación.'; }
  cargar(estado = this.estado, mas = false, aviso = '') {
    if (this.ocupado) return;
    this.error = ''; this.mensaje = aviso; this.ocupado = true;
@@ -66,8 +67,9 @@ export class ModeracionOpinionesComponent implements OnInit {
          this.borradores.set(r.id, {nuevaDecision:r.nuevaDecision, nuevoFundamento:r.nuevoFundamento});
        }
      }
-     this.estado = estado;
+     this.estado = this.seleccion = estado;
      this.hayMas = rows.length === 20;
+     if (mas && !rows.length) this.mensaje = "Llegaste al final de la lista.";
      const pagina = rows.map(r => ({...r, nuevaDecision:'', nuevoFundamento:'', ...this.borradores.get(r.id)}));
      this.reportes = mas ? this.reportes.concat(pagina) : pagina;
      this.ocupado = false;

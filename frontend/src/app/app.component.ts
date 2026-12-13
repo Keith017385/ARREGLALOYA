@@ -94,11 +94,13 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       { vista: 'gestion-reclamos', titulo: 'Reclamos formales', navTitulo: 'Reclamos', detalle: 'Analiza los antecedentes y resuelve casos.' },
       { vista: 'revision-pagos', titulo: 'Discrepancias de pago', navTitulo: 'Pagos', detalle: 'Revisa declaraciones de pago en disputa.' },
       { vista: 'verificar-anticipos', titulo: 'Verificar anticipos', navTitulo: 'Anticipos', detalle: 'Verifica transferencias y confirma las reservas.' },
+      { vista: 'gestion-devoluciones', titulo: 'Cancelaciones y devoluciones', navTitulo: 'Devoluciones', detalle: 'Revisa versiones, vencimientos, decisiones y comprobantes.' },
       { vista: 'incidentes', titulo: 'Incidentes y sanciones', navTitulo: 'Incidentes', detalle: 'Registra incidentes confirmados y aplica medidas.' },
       { vista: 'apelaciones-administracion', titulo: 'Apelaciones de sanciones', navTitulo: 'Apelaciones', detalle: 'Revisa evidencias y registra decisiones fundamentadas.' },
       { vista: 'aprobacion-desembolsos', titulo: 'Aprobación de desembolsos', navTitulo: 'Desembolsos', detalle: 'Consulta respaldos y registra una decisión.' },
     ],
     'panel-superadministracion': [
+      { vista: 'gestion-devoluciones-super', titulo: 'Devoluciones escaladas', navTitulo: 'Devoluciones', detalle: 'Revisa el mismo expediente e historial que Administración escaló.' },
       { vista: 'revisiones-asistencia', titulo: 'Revisión de casos escalados', navTitulo: 'Revisiones', detalle: 'Resuelve revisiones excepcionales de asistencia.' },
       { vista: 'candidatos-asistencia', titulo: 'Casos para escalar', navTitulo: 'Escalamientos', detalle: 'Supervisa casos que requieren intervención global.' },
     ],
@@ -109,6 +111,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     { vista: 'documentos-trabajador', titulo: 'Mis documentos', navTitulo: 'Documentos', detalle: 'Presenta y consulta el estado de tus documentos.' },
     { vista: 'apelaciones-trabajador', titulo: 'Apelar una sanción', navTitulo: 'Apelaciones', detalle: 'Presenta evidencias y consulta el estado de tu apelación.' },
     { vista: 'cuenta-trabajador', titulo: 'Mi cuenta de trabajador', navTitulo: 'Mi cuenta', detalle: 'Consulta el estado y administra tu cuenta.' },
+      { vista: 'responder-devoluciones', titulo: 'Devoluciones', navTitulo: 'Devoluciones', detalle: 'Responde los casos que Administración te solicite.' },
   ];
 
   @ViewChild('fastenerVideo') private fastenerVideo?: ElementRef<HTMLVideoElement>;
@@ -517,6 +520,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.resumenAdminCargando = true;
     this.adminPendientes = {};
     const conteos = superadmin ? [
+      this.obtenerCantidadPendiente('/api/administracion/devoluciones', undefined, d => d.estado === 'escalada'),
       this.obtenerCantidadPendiente('/api/superadministracion/revisiones-asistencia'),
       this.obtenerCantidadPendiente('/api/superadministracion/candidatos-escalamiento/asistencia'),
     ] : [
@@ -533,10 +537,11 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       this.http.get<{ total: number }>('/api/administracion/incidentes/pendientes').pipe(map(r => r.total), catchError(() => of(null))),
       this.obtenerCantidadPendiente('/api/administracion/apelaciones-sanciones'),
       this.obtenerCantidadPendiente('/api/administracion/desembolsos'),
+      this.obtenerCantidadPendiente('/api/administracion/devoluciones', undefined, d => ['solicitada','esperando_trabajador','respuesta_recibida','sin_respuesta','en_revision'].includes(d.estado)),
     ];
     const claves = superadmin
-      ? ['revisiones-asistencia', 'candidatos-asistencia']
-      : ['documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'verificar-anticipos', 'incidentes', 'apelaciones-administracion', 'aprobacion-desembolsos'];
+      ? ['gestion-devoluciones-super', 'revisiones-asistencia', 'candidatos-asistencia']
+      : ['documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'verificar-anticipos', 'incidentes', 'apelaciones-administracion', 'aprobacion-desembolsos', 'gestion-devoluciones'];
     this.consultaResumenAdmin = forkJoin(conteos).subscribe(
       resultados => {
         resultados.forEach((cantidad, indice) => { this.adminPendientes[claves[indice]] = cantidad; });
@@ -655,15 +660,16 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   acceso(vista: string): boolean {
     if (!this.cuenta || this.cuenta.estado !== 'activo') { return false; }
     if (vista === 'mis-anticipos') { return this.tieneRol('cliente'); }
+    if (vista === 'mis-devoluciones') { return this.tieneRol('cliente'); }
     if (vista === 'centro-ayuda') { return this.tieneRol('cliente'); }
     if (vista === 'trabajadores-conocidos') { return this.tieneRol('cliente'); }
-    if (vista === 'panel-trabajador' || ['perfil-trabajador', 'mis-servicios', 'documentos-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador', 'apelaciones-trabajador'].includes(vista)) {
+    if (vista === 'panel-trabajador' || ['perfil-trabajador', 'mis-servicios', 'documentos-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador', 'apelaciones-trabajador', 'responder-devoluciones'].includes(vista)) {
       return this.tieneRol('trabajador');
     }
-    if (vista === 'panel-administracion' || ['documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos'].includes(vista)) {
+    if (vista === 'panel-administracion' || ['documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos', 'gestion-devoluciones'].includes(vista)) {
       return this.tieneRol('administrador');
     }
-    if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia'].includes(vista)) {
+    if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia', 'gestion-devoluciones-super'].includes(vista)) {
       return this.tieneRol('superadministrador');
     }
     return false;

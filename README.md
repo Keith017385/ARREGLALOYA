@@ -50,7 +50,7 @@ Para habilitar el pago manual del anticipo, configura en el `.env` local del bac
 
 ## Ejecutar el backend
 
-Requiere Node.js 20 o superior (se recomienda Node 24.18.0) y acceso a la base PostgreSQL del equipo. Los scripts `npm run build`, `npm test`, `npm start`, `npm run clean` y `npm run seed:demo` detectan automáticamente una instalación de Node 20 o superior en ubicaciones comunes de NVM para Windows o en `C:\Program Files\nodejs`; no hace falta cambiar el `PATH` en cada terminal. Node 24 debe estar instalado en el equipo. Para instalar dependencias (`npm ci`), usa npm 9 o superior, incluido con Node 24, porque el `package-lock.json` del backend usa formato v3.
+Requiere Node.js 20 o superior (se recomienda Node 24.18.0) y acceso a la base PostgreSQL del equipo. Los scripts `npm run build`, `npm test`, `npm start` y `npm run clean` detectan automáticamente una instalación de Node 20 o superior en ubicaciones comunes de NVM para Windows o en `C:\Program Files\nodejs`; no hace falta cambiar el `PATH` en cada terminal. Node 24 debe estar instalado en el equipo. Para instalar dependencias (`npm ci`), usa npm 9 o superior, incluido con Node 24, porque el `package-lock.json` del backend usa formato v3.
 
 ```bash
 cd backend
@@ -78,8 +78,6 @@ node ./node_modules/@angular/cli/bin/ng serve --host 127.0.0.1 --port 4200 --pro
 ```
 
 Abrir `http://127.0.0.1:4200/`. El proxy `frontend/proxy.conf.json` reenvía las solicitudes `/api` al backend local. Ejecutar frontend y backend en dos terminales.
-
-Las credenciales ficticias para probar los cuatro roles y el comando de carga local están en [docs/CUENTAS_DEMO.md](docs/CUENTAS_DEMO.md). El seed solo permite una base PostgreSQL local y requiere habilitarse explícitamente.
 
 ## Casos de uso incorporados
 

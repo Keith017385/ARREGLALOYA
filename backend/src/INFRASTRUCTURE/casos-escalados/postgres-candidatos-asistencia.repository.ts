@@ -20,10 +20,20 @@ export class PostgresCandidatosAsistenciaRepository implements CandidatosAsisten
         SELECT ra.respuesta_asistencia_id::text AS "respuestaId",
                da.asistencia_id::text AS "asistenciaId",
                da.reserva_id::text AS "reservaId",
+               vc.estado AS "reservaEstado",
+               s.descripcion AS servicio,
+               COALESCE(pc.nombre, 'Usuario #' || vc.cliente_id::text) AS "clienteNombre",
+               COALESCE(pt.nombre, 'Trabajador #' || vc.trabajador_id::text) AS "trabajadorNombre",
+               vc.inicio_programado AS "inicioProgramado",
                ra.respondida_en AS "rechazadaEn",
-               to_char(plazo.vence_el, 'YYYY-MM-DD') AS "fechaVencimientoBolivia"
+               to_char(plazo.vence_el, 'YYYY-MM-DD') AS "fechaVencimientoBolivia",
+               (reloj.hoy - plazo.vence_el)::integer AS "diasVencidos"
         FROM arreglalo.respuesta_asistencia ra
         JOIN arreglalo.declaracion_asistencia da USING (asistencia_id)
+        JOIN arreglalo.v_contratacion vc ON vc.reserva_id = da.reserva_id
+        JOIN arreglalo.solicitud s ON s.solicitud_id = vc.solicitud_id
+        LEFT JOIN arreglalo.perfil_usuario pc ON pc.usuario_id = vc.cliente_id
+        LEFT JOIN arreglalo.perfil_usuario pt ON pt.usuario_id = vc.trabajador_id
         CROSS JOIN LATERAL (
           SELECT (ra.respondida_en AT TIME ZONE 'America/La_Paz')::date AS fecha
         ) rechazo

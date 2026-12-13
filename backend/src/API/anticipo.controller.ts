@@ -114,6 +114,37 @@ export class AnticipoController {
     } catch (error) { traducirError(error); }
   }
 
+  @Post('reservas/:reservaId/complemento-anticipo/solicitudes/:solicitudId/declaraciones')
+  @UseInterceptors(FileInterceptor('comprobante', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
+  async declararComplemento(
+    @Req() solicitud: SolicitudAutenticada,
+    @Param('reservaId') reservaId: string,
+    @Param('solicitudId') solicitudId: string,
+    @UploadedFile() archivo?: ArchivoSubido,
+  ) {
+    const actorId = obtenerActor(solicitud);
+    validarId(reservaId, 'reserva');
+    validarId(solicitudId, 'solicitud');
+    try {
+      return await this.servicio.declararComplemento(reservaId, solicitudId, actorId, validarComprobante(archivo));
+    } catch (error) { traducirError(error); }
+  }
+
+  @Get('reservas/:reservaId/cancelacion-anticipo')
+  @Header('Cache-Control', 'no-store')
+  async caso(@Req() req: SolicitudAutenticada, @Param('reservaId') id: string) {
+    validarId(id, 'reserva');
+    try { return await this.servicio.casoCancelacion(id, obtenerActor(req)); }
+    catch (e) { traducirError(e); }
+  }
+
+  @Post('reservas/:reservaId/cancelacion-anticipo')
+  async cancelar(@Req() req: SolicitudAutenticada, @Param('reservaId') id: string, @Body() datos?: { motivo?: unknown }) {
+    validarId(id, 'reserva');
+    try { return await this.servicio.casoCancelacion(id, obtenerActor(req), datos?.motivo ?? ''); }
+    catch (e) { traducirError(e); }
+  }
+
   @Get('administracion/anticipos-pendientes')
   @Header('Cache-Control', 'no-store')
   async listarPendientes(@Req() solicitud: SolicitudAutenticada) {
@@ -150,13 +181,13 @@ export class AnticipoController {
   async resolver(
     @Req() solicitud: SolicitudAutenticada,
     @Param('declaracionId') declaracionId: string,
-    @Body() cuerpo: { decision?: unknown; motivo?: unknown; referencia?: unknown; fechaTransferencia?: unknown } | undefined,
+    @Body() cuerpo: { decision?: unknown; motivo?: unknown; referencia?: unknown; fechaTransferencia?: unknown; conciliarCancelacion?: boolean } | undefined,
   ) {
     validarId(declaracionId, 'declaración');
     try {
       return await this.servicio.resolver(
         obtenerActor(solicitud), declaracionId, cuerpo?.decision, cuerpo?.motivo,
-        cuerpo?.referencia, cuerpo?.fechaTransferencia,
+        cuerpo?.referencia, cuerpo?.fechaTransferencia, cuerpo?.conciliarCancelacion === true,
       );
     } catch (error) { traducirError(error); }
   }

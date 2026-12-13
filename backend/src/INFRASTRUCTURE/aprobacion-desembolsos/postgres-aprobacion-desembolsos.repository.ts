@@ -14,8 +14,17 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
 
   async listarDesembolsos(actorId: string): Promise<SolicitudDesembolsoPendiente[]> {
     await comprobarAdministrador(this.pool, actorId);
+    // Una instalación sin la migración 09 aún debe poder listar solicitudes anteriores.
+    const { rows: [permiso] } = await this.pool.query<{ lectura: boolean | null }>(
+      "SELECT has_table_privilege(to_regclass('arreglalo.documento_desembolso'), 'SELECT') AS lectura",
+    );
+    const respaldo = permiso.lectura
+      ? 'EXISTS (SELECT 1 FROM arreglalo.documento_desembolso doc WHERE doc.solicitud_financiera_id = sf.solicitud_financiera_id)'
+      : 'NULL::boolean';
     const { rows } = await this.pool.query<{
+      documentosDisponibles: boolean | null;
       solicitudFinancieraId: string;
+      tipo: 'desembolso' | 'reembolso';
       reservaId: string;
       trabajadorId: string;
       trabajadorNombre: string;
@@ -28,6 +37,7 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
     }>(
       `
       SELECT sf.solicitud_financiera_id::text AS "solicitudFinancieraId",
+             sf.tipo,
              sf.reserva_id::text AS "reservaId",
              vc.trabajador_id::text AS "trabajadorId",
              COALESCE(pt.nombre, 'Trabajador #' || vc.trabajador_id::text) AS "trabajadorNombre",
@@ -35,6 +45,7 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
              (sf.importe_solicitado::numeric * 100)::bigint::text AS "importeSolicitadoCentavos",
              (COALESCE(vf.disponible, 0)::numeric * 100)::bigint::text AS "disponibleCentavos",
              sf.solicitada_en AS "solicitadaEn",
+             ${respaldo} AS "documentosDisponibles",
              vc.estado AS "reservaEstado",
              EXISTS (
                SELECT 1 FROM arreglalo.reclamo_operacion ro
@@ -47,7 +58,7 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
       LEFT JOIN arreglalo.perfil_usuario pt ON pt.usuario_id = vc.trabajador_id
       LEFT JOIN arreglalo.perfil_usuario pc ON pc.usuario_id = vc.cliente_id
       LEFT JOIN arreglalo.v_fondo vf USING (reserva_id)
-      WHERE sf.tipo = 'desembolso'
+      WHERE sf.tipo IN ('desembolso', 'reembolso')
         AND NOT EXISTS (
           SELECT 1 FROM arreglalo.decision_financiera df
           WHERE df.solicitud_financiera_id = sf.solicitud_financiera_id
@@ -59,7 +70,7 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
       ...fila,
       importeSolicitadoCentavos: centavosSeguros(fila.importeSolicitadoCentavos) || 0,
       disponibleCentavos: centavosSeguros(fila.disponibleCentavos) || 0,
-      documentosDisponibles: false,
+
     }));
   }
 
@@ -83,13 +94,29 @@ export class PostgresAprobacionDesembolsosRepository implements AprobacionDesemb
         [solicitudFinancieraId],
       );
       if (!solicitud) throw new Error('No se encontró la solicitud financiera.');
-      if (solicitud.tipo !== 'desembolso') throw new Error('La solicitud no corresponde a un desembolso.');
+      if (solicitud.tipo !== 'desembolso' && solicitud.tipo !== 'reembolso') throw new Error('La solicitud no corresponde a una operación de salida autorizable.');
       const { rows: [previa] } = await cliente.query<{ existe: boolean }>(
         `SELECT EXISTS (SELECT 1 FROM arreglalo.decision_financiera
                         WHERE solicitud_financiera_id = $1::bigint) AS existe`,
         [solicitudFinancieraId],
       );
       if (previa.existe) throw new Error('La solicitud de desembolso ya fue decidida.');
+
+      if (decision === 'aprobada') {
+        // Serializar decisiones distintas sobre el mismo fondo antes de consultar su saldo.
+        await cliente.query('SELECT 1 FROM arreglalo.reserva WHERE reserva_id = $1 FOR UPDATE', [solicitud.reservaId]);
+        const { rows: [limite] } = await cliente.query<{ suficiente: boolean }>(
+          `SELECT $2::numeric / 100 <= sf.importe_solicitado
+                  AND $2::numeric / 100 <= COALESCE(vf.disponible, 0) AS suficiente
+           FROM arreglalo.solicitud_financiera sf
+           LEFT JOIN arreglalo.v_fondo vf USING (reserva_id)
+           WHERE sf.solicitud_financiera_id = $1::bigint`,
+          [solicitudFinancieraId, importeAutorizadoCentavos],
+        );
+        if (!limite?.suficiente) {
+          throw new Error('Autorización superior al importe solicitado o al fondo disponible. Actualiza la bandeja.');
+        }
+      }
 
       const { rows: [fila] } = await cliente.query<{
         decisionFinancieraId: string;

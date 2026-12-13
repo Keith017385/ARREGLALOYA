@@ -1,3 +1,4 @@
+import { AnticipoService } from './anticipo.service';
 import type {
   ConsultaComplementoAnticipoRepository,
   InicioComplementoAnticipoRepository,
@@ -10,8 +11,9 @@ export class ComplementoAnticipoService {
     private readonly inicioRepositorio: InicioComplementoAnticipoRepository,
   ) {}
 
-  consultar(reservaId: string, clienteId: string) {
-    return this.consultaRepositorio.consultar(reservaId, clienteId);
+  async consultar(reservaId: string, clienteId: string) {
+    const detalle = await this.consultaRepositorio.consultar(reservaId, clienteId);
+    return detalle && { ...detalle, instrucciones: AnticipoService.leerInstrucciones() };
   }
 
   iniciar(reservaId: string, clienteId: string) {

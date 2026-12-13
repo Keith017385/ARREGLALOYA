@@ -39,6 +39,8 @@ interface AnticipoCliente {
       </button>
       <a *ngIf="reserva.estadoReserva === 'en_ejecucion'" class="btn btn-outline"
         [href]="'?finalizarReserva=' + reserva.reservaId">Confirmar finalización del servicio</a>
+      <a *ngIf="reserva.estadoReserva === 'finalizada'" class="btn btn-outline"
+        [href]="'?calificarReserva=' + reserva.reservaId">Calificar el servicio</a>
       <app-proceso-anticipo *ngIf="reservaAbierta === reserva.reservaId" [reservaId]="reserva.reservaId"></app-proceso-anticipo>
     </article>
   `,

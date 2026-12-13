@@ -1,3 +1,4 @@
+import { consultarCaso, conciliarCaso, liquidarCaso, instalada } from './cancelacion-en-revision';
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type {
@@ -23,6 +24,10 @@ async function revertir(conexion: PoolClient): Promise<boolean> {
 
 export class PostgresAnticipoRepository implements AnticipoRepository {
   constructor(private readonly pool: Pool) {}
+
+  casoCancelacion(reservaId: string, actorId: string, motivo?: string) {
+    return consultarCaso(this.pool, reservaId, actorId, motivo);
+  }
 
   async consultar(reservaId: string, actorId: string): Promise<ProcesoAnticipo | null> {
     const { rows: [fila] } = await this.pool.query<ProcesoAnticipo>(
@@ -251,9 +256,13 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
 
   async listarPendientes(actorId: string): Promise<AnticipoPendiente[]> {
     await comprobarAdministrador(this.pool, actorId);
+    const caso = await instalada(this.pool)
+      ? `(SELECT json_build_object('motivo',c.motivo,'actorId',c.actor_id::text,'fecha',c.solicitada_en)
+          FROM arreglalo.cancelacion_en_revision c WHERE c.declaracion_id=d.declaracion_id AND c.resultado IS NULL)`
+      : 'NULL';
     const { rows } = await this.pool.query<AnticipoPendiente>(
       `
-      SELECT d.declaracion_id::text AS id, sf.tipo,
+      SELECT d.declaracion_id::text AS id, sf.tipo, ${caso} AS cancelacion,
              sf.reserva_id::text AS "reservaId",
              COALESCE(p.nombre, 'Cliente #' || vc.cliente_id::text) AS cliente,
              COALESCE(s.descripcion, 'Servicio del hogar') AS servicio,
@@ -300,12 +309,19 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
     motivo: string,
     referencia: string | null,
     fechaTransferencia: Date | null,
+    cancelar = false,
   ): Promise<{ declaracionId: string; reservaId: string; estado: string }> {
     const cliente = await this.pool.connect();
     let descartar = false;
     try {
       await cliente.query('BEGIN ISOLATION LEVEL READ COMMITTED');
       await comprobarAdministrador(cliente, actorId);
+      // Tomar primero la reserva igual que al solicitar una cancelación.
+      await cliente.query(
+        `SELECT r.reserva_id FROM arreglalo.declaracion_anticipo d
+         JOIN arreglalo.solicitud_financiera sf USING (solicitud_financiera_id)
+         JOIN arreglalo.reserva r USING (reserva_id)
+         WHERE d.declaracion_id=$1 FOR UPDATE OF r`, [declaracionId]);
       const { rows: [declaracion] } = await cliente.query<{
         reservaId: string;
         estadoReserva: string;
@@ -346,6 +362,8 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
         throw new Error('El anticipo cambió y ya no puede acreditarse. Actualiza la bandeja.');
       }
 
+      const caso = complemento ? null : await conciliarCaso(cliente, declaracionId, actorId, decision === 'acreditada', cancelar);
+      if (complemento && cancelar) throw new Error('El anticipo cambió. Actualiza la bandeja.');
       if (complemento && decision === 'acreditada') {
         const vigente = await cliente.query(
           `SELECT 1 FROM arreglalo.v_fondo f
@@ -395,7 +413,9 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
         [declaracionId, actorId, decision, referencia, fechaTransferencia, motivo],
       );
 
-      if (decision === 'acreditada' && complemento) {
+      if (caso) {
+        await liquidarCaso(cliente, declaracion.reservaId, caso);
+      } else if (decision === 'acreditada' && complemento) {
         const aplicado = await cliente.query(
           `SELECT 1 FROM arreglalo.reserva JOIN arreglalo.v_fondo USING (reserva_id)
            WHERE reserva_id = $1 AND estado = $2 AND complemento_anticipo = 0`,
@@ -413,7 +433,7 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
       }
 
       await cliente.query('COMMIT');
-      return { declaracionId, reservaId: declaracion.reservaId, estado: decision };
+      return { declaracionId, reservaId: declaracion.reservaId, estado: caso ? 'cancelada' : decision };
     } catch (error) {
       descartar = await revertir(cliente);
       throw error;

@@ -15,7 +15,7 @@ import { ComplementoAnticipoController } from './API/complemento-anticipo.contro
 import { CalificacionOpinionController } from './API/calificacion-opinion/calificacion-opinion.controller';
 import { ReclamoFormalController } from './API/reclamo-formal/reclamo-formal.controller';
 import { DeclaracionAsistenciaController, RevisionAsistenciaController } from './API/declaracion-asistencia/declaracion-asistencia.controller';
-import { AvisosCancelacionController, CancelacionClienteController } from './API/cancelacion-cliente/cancelacion-cliente.controller';
+import { AvisosCancelacionController, CancelacionClienteController, RevisionesCancelacionAnticipoController } from './API/cancelacion-cliente/cancelacion-cliente.controller';
 import { RevisionDiscrepanciasPagoController } from './API/revision-discrepancias-pago/revision-discrepancias-pago.controller';
 import { IncidentesSancionesController } from './API/incidentes-sanciones/incidentes-sanciones.controller';
 import { CandidatosAsistenciaController } from './API/casos-escalados/candidatos-asistencia.controller';
@@ -38,6 +38,7 @@ import { SolicitudesController } from './API/solicitudes.controller';
 import { SolicitudDesembolsoController } from './API/solicitud-desembolso.controller';
 import { AnticipoController } from './API/anticipo.controller';
 import { SoporteClienteController } from './API/soporte-cliente.controller';
+import { DevolucionController } from './API/devolucion/devolucion.controller';
 import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sancion.controller';
 
 @Module({
@@ -54,6 +55,7 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
     RevisionAsistenciaController,
     AvisosCancelacionController,
     CancelacionClienteController,
+    RevisionesCancelacionAnticipoController,
     RevisionDiscrepanciasPagoController,
     IncidentesSancionesController,
     CandidatosAsistenciaController,
@@ -73,6 +75,7 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
     ApelacionSancionController,
     AnticipoController,
     SoporteClienteController,
+    DevolucionController,
   ],
   providers: [...casosDeUsoProviders, PropietarioTrabajadorGuard],
 })

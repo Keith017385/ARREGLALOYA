@@ -34,9 +34,10 @@ import { SolicitudesComponent } from './solicitudes/solicitudes.component';
 
 import { DesembolsoTrabajadorComponent } from './trabajadores/desembolso-trabajador.component';
 import { SoporteClienteModule } from './soporte/soporte-cliente.module';
+import { DevolucionesComponent } from './devoluciones/devoluciones.component';
 
 @NgModule({
-  declarations: [AppComponent, CancelacionRevisionComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, ServiciosTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
+  declarations: [AppComponent, CancelacionRevisionComponent, DevolucionesComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, ServiciosTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
   imports: [
     BrowserModule,
     FormsModule,

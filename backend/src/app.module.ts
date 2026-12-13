@@ -40,6 +40,7 @@ import { SolicitudesController } from './API/solicitudes.controller';
 import { SolicitudDesembolsoController } from './API/solicitud-desembolso.controller';
 import { AnticipoController } from './API/anticipo.controller';
 import { SoporteClienteController } from './API/soporte-cliente.controller';
+import { DevolucionController } from './API/devolucion/devolucion.controller';
 import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sancion.controller';
 
 @Module({
@@ -76,6 +77,7 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
     ApelacionSancionController,
     AnticipoController,
     SoporteClienteController,
+    DevolucionController,
   ],
   providers: [ModeracionOpinionesService, ...casosDeUsoProviders, PropietarioTrabajadorGuard],
 })

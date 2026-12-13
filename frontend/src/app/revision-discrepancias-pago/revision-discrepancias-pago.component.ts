@@ -16,6 +16,9 @@ interface PagoEnDisputa {
   reservaId: string;
   servicio: string;
   importeDeclarado: string;
+  puedeAcreditarse: boolean;
+  importeEsperado: string | null;
+  diferencia: string | null;
   pendienteDesde: string;
   declaraciones: DeclaracionDePago[];
 }
@@ -35,7 +38,7 @@ interface ResolucionRegistrada {
 
     <p *ngIf="cargando" role="status">Consultando pagos en disputa…</p>
     <p *ngIf="error" role="alert">{{ error }}</p>
-    <p *ngIf="mensaje" role="status">{{ mensaje }}</p>
+    <p #aviso role="status" tabindex="-1" class="aviso">{{ mensaje }}</p>
 
     <ng-container *ngIf="casos as lista">
       <p *ngIf="lista.length === 0">No hay pagos en disputa para revisar.</p>
@@ -44,11 +47,17 @@ interface ResolucionRegistrada {
       <article *ngFor="let caso of lista">
         <h2>Pago #{{ caso.pagoId }} · Reserva #{{ caso.reservaId }}</h2>
         <p>{{ caso.servicio }}</p>
-        <p>Importe declarado: Bs {{ caso.importeDeclarado }}</p>
+        <p>Importe declarado: {{ caso.importeDeclarado | currency:'BOB':'Bs ' }}</p>
+        <ng-container *ngIf="caso.importeEsperado !== null">
+          <p>Importe esperado: {{ caso.importeEsperado | currency:'BOB':'Bs ' }}</p>
+          <p>Diferencia (declarado menos esperado): {{ caso.diferencia | currency:'BOB':'Bs ' }}</p>
+        </ng-container>
+        <p *ngIf="caso.importeEsperado === null">Saldo no disponible. Verifica la reserva antes de decidir.</p>
         <p>Pendiente desde {{ caso.pendienteDesde | date:'dd/MM/yyyy HH:mm':'-0400' }}</p>
 
-        <h3>Declaraciones</h3>
-        <ul>
+        <p *ngIf="caso.declaraciones.length === 0">Diferencia detectada automáticamente.</p>
+        <h3 *ngIf="caso.declaraciones.length">Declaraciones</h3>
+        <ul *ngIf="caso.declaraciones.length">
           <li *ngFor="let declaracion of caso.declaraciones">
             <strong>Solicitante #{{ declaracion.solicitanteId }}</strong>
             <time [attr.datetime]="declaracion.solicitadaEn">
@@ -60,19 +69,20 @@ interface ResolucionRegistrada {
             </p>
           </li>
         </ul>
-        <form (submit)="$event.preventDefault(); guardarResolucion(caso, resultado.value, motivo.value)">
+        <form (submit)="$event.preventDefault(); guardarResolucion(caso, resultado.value, motivo.value, aviso)">
           <fieldset [disabled]="pagoGuardando !== null || requiereActualizar">
             <legend>Resolver disputa</legend>
             <label>
               Resultado
               <select #resultado required>
                 <option value="">Selecciona un resultado</option>
-                <option value="pago_acreditado">Pago acreditado</option>
+                <option value="pago_acreditado" [disabled]="!puedeAcreditar(caso)">Pago acreditado</option>
                 <option value="pago_no_acreditado">Pago no acreditado</option>
               </select>
             </label>
+            <p *ngIf="!puedeAcreditar(caso)">La acreditación requiere una reserva finalizada, sin cambios de precio pendientes y con el importe exacto del saldo.</p>
             <label>
-              Motivo de la decisión
+              Motivo de la decisión (visible para el cliente si se rechaza el pago)
               <textarea #motivo rows="3" required maxlength="2000"></textarea>
             </label>
             <button type="submit" class="btn">
@@ -88,6 +98,8 @@ interface ResolucionRegistrada {
       (click)="cargar()">Actualizar bandeja</button>
   `,
   styles: [`
+    .aviso:empty { display: none; }
+    .aviso { background: #e8f7ed; color: #15482a; padding: 1rem; border-left: 4px solid #237447; }
     article { border-bottom: 1px solid #ddd; margin-bottom: 1.25rem; padding-bottom: 1rem; }
     li { margin-bottom: 0.75rem; overflow-wrap: anywhere; }
     li p { white-space: pre-wrap; }
@@ -119,13 +131,22 @@ export class RevisionDiscrepanciasPagoComponent implements OnInit, OnDestroy {
     this.envio.unsubscribe();
   }
 
-  guardarResolucion(caso: PagoEnDisputa, resultado: string, motivo: string): void {
+  puedeAcreditar(caso: PagoEnDisputa): boolean {
+    return caso.puedeAcreditarse === true;
+  }
+
+  guardarResolucion(caso: PagoEnDisputa, resultado: string, motivo: string, aviso?: HTMLElement): void {
     if (this.cargando || this.pagoGuardando !== null || this.requiereActualizar) {
       return;
     }
 
     if (resultado !== 'pago_acreditado' && resultado !== 'pago_no_acreditado') {
       this.error = 'Selecciona un resultado para la resolución.';
+      return;
+    }
+
+    if (resultado === 'pago_acreditado' && !this.puedeAcreditar(caso)) {
+      this.error = 'Este pago no admite acreditación. Revisa el saldo y el estado de la reserva.';
       return;
     }
 
@@ -145,7 +166,14 @@ export class RevisionDiscrepanciasPagoComponent implements OnInit, OnDestroy {
       .subscribe(
         (resolucion) => {
           this.casos = (this.casos || []).filter((fila) => fila.pagoId !== resolucion.pagoId);
-          this.mensaje = `Resolución #${resolucion.id} guardada para el pago #${resolucion.pagoId}.`;
+          const decision = resolucion.resultado === 'pago_acreditado' ? 'acreditado' : 'no acreditado';
+          this.mensaje = `Resolución #${resolucion.id} guardada. Pago #${resolucion.pagoId} ${decision}. Reserva #${caso.reservaId}.`;
+          if (resultado === 'pago_no_acreditado') {
+            this.mensaje += ' El importe rechazado no se descuenta del saldo.';
+          }
+          if (aviso) {
+            requestAnimationFrame(() => aviso.focus());
+          }
         },
         (error: HttpErrorResponse) => {
           if (error.status === 401 || error.status === 403) {

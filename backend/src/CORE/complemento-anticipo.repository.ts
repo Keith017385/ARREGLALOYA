@@ -8,6 +8,8 @@ export interface ComplementoAnticipoPendiente {
   anticipoObjetivo: string;
   anticipoRecibido: string;
   complementoPendiente: string;
+  estadoComprobante: 'pendiente' | 'acreditada' | 'rechazada' | null;
+  motivoRechazo: string | null;
 }
 
 export interface SolicitudComplementoAnticipo {

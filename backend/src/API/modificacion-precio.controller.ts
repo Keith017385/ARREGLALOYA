@@ -4,6 +4,7 @@ import {
   ConflictException,
   Controller,
   ForbiddenException,
+  Get,
   NotFoundException,
   Param,
   Post,
@@ -36,6 +37,14 @@ function validarId(valor: string, nombre: string): void {
   if (!esIdValido(valor)) {
     throw new BadRequestException(`${nombre} debe ser un ID numérico válido.`);
   }
+}
+
+function leerPrecioBase(valor: unknown): number | undefined {
+  if (valor === undefined) return undefined;
+  if (typeof valor !== 'number' || !Number.isSafeInteger(valor) || valor <= 0) {
+    throw new BadRequestException('El precio base debe ser positivo y expresarse en centavos.');
+  }
+  return valor;
 }
 
 async function ejecutarOperacion<T>(
@@ -72,6 +81,11 @@ async function ejecutarOperacion<T>(
       case 'No se encontro la propuesta en esta reserva.':
         throw new NotFoundException('No se encontró la propuesta en esta reserva.');
 
+      case 'Hay un complemento en revisión. Espera la decisión administrativa.':
+      case 'Ya hay una propuesta pendiente de respuesta.':
+      case 'El precio vigente cambió. Vuelve a consultar.':
+        throw new ConflictException(error.message);
+
       case 'La propuesta ya tiene una decisión registrada.':
         throw new ConflictException('La propuesta ya tiene una decisión registrada.');
 
@@ -97,11 +111,18 @@ async function ejecutarOperacion<T>(
 export class ModificacionPrecioController {
   constructor(private readonly servicio: ModificacionPrecioService) {}
 
+  @Get()
+  consultar(@Req() solicitud: SolicitudConUsuario, @Param('reservaId') reservaId: string) {
+    const actor = leerActor(solicitud);
+    validarId(reservaId, 'reservaId');
+    return ejecutarOperacion(() => this.servicio.consultar(reservaId, actor));
+  }
+
   @Post()
   proponer(
     @Req() solicitud: SolicitudConUsuario,
     @Param('reservaId') reservaId: string,
-    @Body() datos: { variacion?: unknown; motivo?: unknown } | undefined,
+    @Body() datos: { variacion?: unknown; motivo?: unknown; precioBase?: unknown } | undefined,
   ) {
     const trabajadorId = leerActor(solicitud);
     validarId(reservaId, 'reservaId');
@@ -123,8 +144,9 @@ export class ModificacionPrecioController {
       throw new BadRequestException('El motivo es obligatorio.');
     }
 
+    const precioBase = leerPrecioBase(datos?.precioBase);
     return ejecutarOperacion(() =>
-      this.servicio.proponer(reservaId, trabajadorId, variacion, motivo),
+      this.servicio.proponer(reservaId, trabajadorId, variacion, motivo, precioBase),
     );
   }
 
@@ -133,7 +155,7 @@ export class ModificacionPrecioController {
     @Req() solicitud: SolicitudConUsuario,
     @Param('reservaId') reservaId: string,
     @Param('propuestaId') propuestaId: string,
-    @Body() datos: { decision?: unknown } | undefined,
+    @Body() datos: { decision?: unknown; precioBase?: unknown } | undefined,
   ) {
     const clienteId = leerActor(solicitud);
     validarId(reservaId, 'reservaId');
@@ -145,8 +167,9 @@ export class ModificacionPrecioController {
       throw new BadRequestException('La decisión debe ser ACEPTADA o RECHAZADA.');
     }
 
+    const precioBase = leerPrecioBase(datos?.precioBase);
     return ejecutarOperacion(() =>
-      this.servicio.decidir(reservaId, propuestaId, clienteId, decision),
+      this.servicio.decidir(reservaId, propuestaId, clienteId, decision, precioBase),
     );
   }
 }

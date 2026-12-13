@@ -1,6 +1,7 @@
 import { AfterViewChecked, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Subscription } from 'rxjs';
+import { forkJoin, Observable, of, Subscription } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
 import { Categoria } from './catalogo/categoria';
 import { CatalogoService } from './catalogo/catalogo.service';
 
@@ -83,6 +84,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   cargandoZonasRegistro = false;
 
   moduloAdministrativo = 'documentacion-trabajador';
+  adminPendientes: { [vista: string]: number | null } = {};
+  resumenAdminCargando = false;
+  private consultaResumenAdmin?: Subscription;
   readonly seccionesPorPanel: { [panel: string]: SeccionPanel[] } = {
     'panel-administracion': [
       { vista: 'documentacion-trabajador', titulo: 'Documentación de trabajadores', navTitulo: 'Trabajadores', detalle: 'Revisa los documentos y registra el resultado.' },
@@ -91,21 +95,24 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       { vista: 'gestion-reclamos', titulo: 'Reclamos formales', navTitulo: 'Reclamos', detalle: 'Analiza los antecedentes y resuelve casos.' },
       { vista: 'revision-pagos', titulo: 'Discrepancias de pago', navTitulo: 'Pagos', detalle: 'Revisa declaraciones de pago en disputa.' },
       { vista: 'verificar-anticipos', titulo: 'Verificar anticipos', navTitulo: 'Anticipos', detalle: 'Verifica transferencias y confirma las reservas.' },
+      { vista: 'gestion-devoluciones', titulo: 'Cancelaciones y devoluciones', navTitulo: 'Devoluciones', detalle: 'Revisa versiones, vencimientos, decisiones y comprobantes.' },
       { vista: 'incidentes', titulo: 'Incidentes y sanciones', navTitulo: 'Incidentes', detalle: 'Registra incidentes confirmados y aplica medidas.' },
       { vista: 'apelaciones-administracion', titulo: 'Apelaciones de sanciones', navTitulo: 'Apelaciones', detalle: 'Revisa evidencias y registra decisiones fundamentadas.' },
       { vista: 'aprobacion-desembolsos', titulo: 'Aprobación de desembolsos', navTitulo: 'Desembolsos', detalle: 'Consulta respaldos y registra una decisión.' },
     ],
     'panel-superadministracion': [
+      { vista: 'gestion-devoluciones-super', titulo: 'Devoluciones escaladas', navTitulo: 'Devoluciones', detalle: 'Revisa el mismo expediente e historial que Administración escaló.' },
       { vista: 'revisiones-asistencia', titulo: 'Revisión de casos escalados', navTitulo: 'Revisiones', detalle: 'Resuelve revisiones excepcionales de asistencia.' },
       { vista: 'candidatos-asistencia', titulo: 'Casos para escalar', navTitulo: 'Escalamientos', detalle: 'Supervisa casos que requieren intervención global.' },
     ],
   };
   readonly seccionesTrabajador: SeccionPanel[] = [
     { vista: 'solicitudes-trabajador', titulo: 'Solicitudes y ofertas', navTitulo: 'Solicitudes', detalle: 'Encuentra trabajos y envía tus propuestas.' },
-    { vista: 'perfil-trabajador', titulo: 'Perfil y servicios', navTitulo: 'Perfil', detalle: 'Administra tu perfil y las categorías que atiendes.' },
+    { vista: 'mis-servicios', titulo: 'Mis servicios', navTitulo: 'Mis servicios', detalle: 'Administra por separado las categorías de trabajo que ofreces.' },
     { vista: 'documentos-trabajador', titulo: 'Mis documentos', navTitulo: 'Documentos', detalle: 'Presenta y consulta el estado de tus documentos.' },
     { vista: 'apelaciones-trabajador', titulo: 'Apelar una sanción', navTitulo: 'Apelaciones', detalle: 'Presenta evidencias y consulta el estado de tu apelación.' },
     { vista: 'cuenta-trabajador', titulo: 'Mi cuenta de trabajador', navTitulo: 'Mi cuenta', detalle: 'Consulta el estado y administra tu cuenta.' },
+      { vista: 'responder-devoluciones', titulo: 'Devoluciones', navTitulo: 'Devoluciones', detalle: 'Responde los casos que Administración te solicite.' },
   ];
 
   @ViewChild('fastenerVideo') private fastenerVideo?: ElementRef<HTMLVideoElement>;
@@ -162,7 +169,15 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     return !!this.cuenta && this.cuenta.roles.includes(rol);
   }
 
+  claveVisible = false;
+
+  private limpiarClave(): void {
+    this.claveVisible = false;
+    this.credenciales.contrasena = '';
+  }
+
   enviarCuenta(): void {
+    if (this.guardandoCuenta) return;
     const registro = this.modal === 'registro';
     this.errorCuenta = '';
     this.mensajeCuenta = '';
@@ -178,7 +193,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.http.post('/api/usuarios/' + (registro ? 'registro' : 'sesion'), datos).subscribe(
       () => {
         this.guardandoCuenta = false;
-        this.credenciales.contrasena = '';
+        this.limpiarClave();
         if (registro) {
           this.modal = 'sesion';
           this.mensajeCuenta = 'Cuenta creada. Ahora inicia sesión con tu correo y contraseña.';
@@ -198,6 +213,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   abrirSesion(): void {
+    this.limpiarClave();
     this.modal = 'sesion';
     this.errorCuenta = '';
     this.mensajeCuenta = '';
@@ -205,6 +221,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   abrirRegistro(): void {
+    this.limpiarClave();
     this.modal = 'registro';
     this.errorCuenta = '';
     this.mensajeCuenta = '';
@@ -224,6 +241,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   cerrarModal(): void {
+    this.limpiarClave();
     this.modal = '';
     this.errorCuenta = '';
     this.mensajeCuenta = '';
@@ -277,7 +295,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (['avisosCancelacion', 'revisionPagos', 'incidentes', 'revisionesAsistencia', 'candidatosAsistencia']
       .some(clave => parametros.get(clave) === '1')) { return true; }
 
-    const pantallas = ['perfil-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
+    const pantallas = ['perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
       'moderacion-opiniones', 'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
     return !!pantalla && pantallas.includes(pantalla);
@@ -325,7 +343,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     } else if (parametros.get('candidatosAsistencia') === '1') {
       this.navegar('candidatos-asistencia');
     }
-    const pantallas = ['perfil-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
+    const pantallas = ['perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
       'moderacion-opiniones', 'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
     if (pantalla && pantallas.includes(pantalla)) { this.navegar(pantalla); }
@@ -342,12 +360,14 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   volverDeOperacion(): void {
-    const eraTrabajador = this.tipoOperacion === 'cancelacion-trabajador';
-    const eraCancelacion = eraTrabajador || this.tipoOperacion === 'cancelacion';
+    const eraModificacion = this.tipoOperacion === 'modificacion';
+    const eraCancelacionTrabajador = this.tipoOperacion === 'cancelacion-trabajador';
+    const eraTrabajador = eraCancelacionTrabajador || (eraModificacion && this.tieneRol('trabajador') && !this.tieneRol('cliente'));
+    const eraCancelacion = eraCancelacionTrabajador || this.tipoOperacion === 'cancelacion';
     this.tipoOperacion = '';
-    if (eraCancelacion) {
+    if (eraCancelacion || eraModificacion) {
       const url = new URL(window.location.href);
-      url.searchParams.delete(eraTrabajador ? 'cancelarServicio' : 'cancelarReserva');
+      url.searchParams.delete(eraModificacion ? 'modificarReserva' : (eraCancelacionTrabajador ? 'cancelarServicio' : 'cancelarReserva'));
       window.history.replaceState(null, '', url.toString());
     }
     if (eraTrabajador) this.navegar('solicitudes-trabajador');
@@ -432,6 +452,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   ngOnDestroy() {
     this.consultaConocidos?.unsubscribe();
+    this.consultaResumenAdmin?.unsubscribe();
     this.stopFastenerChroma();
     if (this.consulta) { this.consulta.unsubscribe(); }
     if (this.consultaTrabajadores) { this.consultaTrabajadores.unsubscribe(); }
@@ -439,6 +460,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   cargar() {
     if (this.consulta) { this.consulta.unsubscribe(); }
     const busqueda = this.q.trim();
+    this.consultaAplicada = busqueda;
     this.cargando = true; this.error = '';
     this.consulta = this.catalogo.buscar(busqueda).subscribe(
       datos => {
@@ -448,6 +470,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       },
       () => { this.categorias = []; this.error = 'No pudimos cargar los servicios. Comprueba la conexión y vuelve a intentar.'; this.cargando = false; }
     );
+  }
+  abrirMiPerfil(): void {
+    this.navegar(this.tieneRol('trabajador') ? 'perfil-trabajador' : 'mi-cuenta');
   }
   navegar(vista: string) {
     const desdeMenu = this.menuAbierto;
@@ -469,7 +494,66 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
         this.moduloAdministrativo = secciones.length ? secciones[0].vista : '';
       }
     }
-    if (vista === 'inicio' && this.q) { this.filtrar(''); }
+    if (this.areaAdministrativa) { this.cargarResumenAdministrativo(this.areaAdministrativa); }
+    if (vista === 'inicio' && (this.q || this.consultaAplicada)) { this.filtrar(''); }
+  }
+
+  private obtenerCantidadPendiente(ruta: string, params?: { [param: string]: string }, filtrar?: (fila: any) => boolean): Observable<number | null> {
+    return this.http.get<any>(ruta, { params }).pipe(
+      map(respuesta => {
+        const lista = Array.isArray(respuesta) ? respuesta : null;
+        if (!lista) { throw new Error('Respuesta inválida'); }
+        return filtrar ? lista.filter(filtrar).length : lista.length;
+      }),
+      catchError(() => of(null)),
+    );
+  }
+
+  etiquetaPendientes(vista: string): string {
+    if (this.resumenAdminCargando && this.adminPendientes[vista] === undefined) { return '…'; }
+    const cantidad = this.adminPendientes[vista];
+    if (cantidad === null || cantidad === undefined) { return '—'; }
+    const limitado = ['revision-pagos', 'revisiones-asistencia', 'candidatos-asistencia'].includes(vista) && cantidad === 50;
+    return limitado ? '50+' : String(cantidad);
+  }
+
+  private cargarResumenAdministrativo(area: string): void {
+    this.consultaResumenAdmin?.unsubscribe();
+    const vistas = this.seccionesPorPanel[area] || [];
+    if (!vistas.length) { return; }
+    const superadmin = area === 'panel-superadministracion';
+    this.resumenAdminCargando = true;
+    this.adminPendientes = {};
+    const conteos = superadmin ? [
+      this.obtenerCantidadPendiente('/api/administracion/devoluciones', undefined, d => d.estado === 'escalada'),
+      this.obtenerCantidadPendiente('/api/superadministracion/revisiones-asistencia'),
+      this.obtenerCantidadPendiente('/api/superadministracion/candidatos-escalamiento/asistencia'),
+    ] : [
+      forkJoin([
+        this.obtenerCantidadPendiente('/api/administracion/documentacion-trabajadores', { estado: 'pendiente' }),
+        this.obtenerCantidadPendiente('/api/administracion/perfiles-trabajador-pendientes'),
+      ]).pipe(map(conteos => conteos[0] === null || conteos[1] === null ? null : Number(conteos[0]) + Number(conteos[1]))),
+      this.obtenerCantidadPendiente('/api/administracion/quejas-clientes', undefined, q => q.estado !== 'cerrada'),
+      this.obtenerCantidadPendiente('/api/administracion/reclamos', { estado: 'todos' }, r => r.estado !== 'resuelto'),
+      this.http.get<{ total: number }>('/api/administracion/discrepancias-pago/pendientes').pipe(
+        map(resumen => resumen.total), catchError(() => of(null)),
+      ),
+      this.obtenerCantidadPendiente('/api/administracion/anticipos-pendientes'),
+      this.http.get<{ total: number }>('/api/administracion/incidentes/pendientes').pipe(map(r => r.total), catchError(() => of(null))),
+      this.obtenerCantidadPendiente('/api/administracion/apelaciones-sanciones'),
+      this.obtenerCantidadPendiente('/api/administracion/desembolsos'),
+      this.obtenerCantidadPendiente('/api/administracion/devoluciones', undefined, d => ['solicitada','esperando_trabajador','respuesta_recibida','sin_respuesta','en_revision'].includes(d.estado)),
+    ];
+    const claves = superadmin
+      ? ['gestion-devoluciones-super', 'revisiones-asistencia', 'candidatos-asistencia']
+      : ['documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'verificar-anticipos', 'incidentes', 'apelaciones-administracion', 'aprobacion-desembolsos', 'gestion-devoluciones'];
+    this.consultaResumenAdmin = forkJoin(conteos).subscribe(
+      resultados => {
+        resultados.forEach((cantidad, indice) => { this.adminPendientes[claves[indice]] = cantidad; });
+        this.resumenAdminCargando = false;
+      },
+      () => { claves.forEach(clave => { this.adminPendientes[clave] = null; }); this.resumenAdminCargando = false; },
+    );
   }
   cerrarMenu(evento: KeyboardEvent): void {
     if (!this.menuAbierto) { return; }
@@ -477,8 +561,16 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     evento.preventDefault();
     document.getElementById('boton-menu-principal')?.focus();
   }
-  buscar() { this.categoriaActiva = ''; this.navegar('servicios'); this.cargar(); }
-  filtrar(categoria: string) { this.categoriaActiva = categoria; this.q = categoria; this.cargar(); }
+  consultaAplicada = '';
+
+  buscar() {
+    this.q = this.q.trim().replace(/\s+/g, ' ');
+    this.categoriaActiva = '';
+    this.filtros = false;
+    this.navegar('servicios');
+    this.cargar();
+  }
+  filtrar(categoria: string) { this.filtros = false; this.categoriaActiva = categoria; this.q = categoria; this.cargar(); }
   elegir(categoria: Categoria) {
     this.seleccion = categoria.nombre;
     this.categoriaIdActiva = categoria.id;
@@ -573,15 +665,16 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   acceso(vista: string): boolean {
     if (!this.cuenta || this.cuenta.estado !== 'activo') { return false; }
     if (vista === 'mis-anticipos') { return this.tieneRol('cliente'); }
+    if (vista === 'mis-devoluciones') { return this.tieneRol('cliente'); }
     if (vista === 'centro-ayuda') { return this.tieneRol('cliente'); }
     if (vista === 'trabajadores-conocidos') { return this.tieneRol('cliente'); }
-    if (vista === 'panel-trabajador' || ['perfil-trabajador', 'documentos-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador', 'apelaciones-trabajador'].includes(vista)) {
+    if (vista === 'panel-trabajador' || ['perfil-trabajador', 'mis-servicios', 'documentos-trabajador', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador', 'apelaciones-trabajador', 'responder-devoluciones'].includes(vista)) {
       return this.tieneRol('trabajador');
     }
-    if (vista === 'panel-administracion' || ['moderacion-opiniones', 'documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos'].includes(vista)) {
+    if (vista === 'panel-administracion' || ['moderacion-opiniones', 'documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos', 'gestion-devoluciones'].includes(vista)) {
       return this.tieneRol('administrador');
     }
-    if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia'].includes(vista)) {
+    if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia', 'gestion-devoluciones-super'].includes(vista)) {
       return this.tieneRol('superadministrador');
     }
     return false;

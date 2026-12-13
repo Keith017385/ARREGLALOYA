@@ -104,7 +104,7 @@
     <p *ngIf="!trabajadores.length && !cargandoTrabajadores && !errorSeleccion">No hay trabajadores verificados para la zona y las categorías de esta solicitud.</p>
     <article *ngFor="let trabajador of trabajadores">
       <h4>{{ trabajador.nombre }}</h4>
-      <p>{{ trabajador.zona }} · {{ trabajador.opiniones }} opiniones<span *ngIf="trabajador.puntuacion"> · {{ trabajador.puntuacion }}/5</span></p>
+      <p>{{ trabajador.zona }} · {{ trabajador.opiniones }} {{ trabajador.opiniones === 1 ? 'opinión' : 'opiniones' }}<span *ngIf="trabajador.puntuacion"> · {{ trabajador.puntuacion }}/5</span></p>
       <p *ngIf="trabajador.seleccionado">Trabajador seleccionado.</p>
       <button *ngIf="!trabajador.seleccionado" class="btn" type="button" [disabled]="guardandoSeleccion"
               (click)="seleccionarTrabajador(solicitud.id, trabajador.id)">Seleccionar trabajador</button>
@@ -112,6 +112,7 @@
   </section>
   <section class="solicitud-subpanel" *ngIf="solicitudElegida === solicitud.id">
     <h4>Cotizaciones y reserva</h4>
+    <p role="status" *ngIf="decidiendo">Guardando tu decisión…</p>
     <p *ngIf="cargandoOfertas" role="status">Cargando ofertas…</p>
     <p *ngIf="errorOfertas" role="alert">{{ errorOfertas }}</p>
     <p *ngIf="!cargandoOfertas && !errorOfertas && !ofertas.length">Todavía no hay ofertas.</p>
@@ -119,8 +120,10 @@
       <h5>{{ oferta.trabajador }}</h5>
       <p *ngIf="!oferta.cotizacionId">Oferta {{ oferta.estadoOferta }}. El trabajador aún no envió la cotización.</p>
       <div *ngIf="oferta.cotizacionId">
-        <p>{{ oferta.precio }} BOB · Vigente hasta {{ oferta.venceEn | date:'short' }}</p>
-        <p *ngIf="oferta.decision">Cotización {{ oferta.decision }}.</p>
+        <p class="importe-oferta"><strong>Bs {{ oferta.precio }}</strong>
+          <span *ngIf="oferta.disponible">Vigente hasta {{ oferta.venceEn | date:'dd/MM/yyyy HH:mm' }}</span>
+        </p>
+        <p role="status" *ngIf="oferta.decision">Cotización {{ oferta.decision }}.</p>
         <p class="solicitud-siguiente" *ngIf="!oferta.decision && oferta.disponible"><strong>Te toca:</strong> revisar la cotización y decidir.</p>
         <button *ngIf="oferta.decision === 'aceptada'" class="btn btn-outline" type="button"
                 (click)="consultarReserva(oferta.cotizacionId)" [disabled]="guardandoReserva || cargandoReserva">Ver reserva y anticipo</button>
@@ -150,7 +153,7 @@
             </form>
           </ng-container>
         </section>
-        <p *ngIf="!oferta.decision && !oferta.disponible">Cotización no disponible.</p>
+        <p *ngIf="!oferta.decision && !oferta.disponible">Cotización no disponible. Vuelve a consultar las ofertas.</p>
         <div class="solicitud-acciones" *ngIf="oferta.disponible">
           <button class="btn" type="button" [disabled]="decidiendo" (click)="decidirOferta(solicitud.id, oferta.cotizacionId, 'aceptada')">Aceptar cotización</button>
           <button class="btn btn-outline" type="button" [disabled]="decidiendo" (click)="decidirOferta(solicitud.id, oferta.cotizacionId, 'rechazada')">Rechazar cotización</button>

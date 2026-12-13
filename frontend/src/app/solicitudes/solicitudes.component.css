@@ -61,3 +61,12 @@ textarea { min-height: 5.5rem; resize: vertical; }
   .solicitud-acciones .btn, .solicitud-nueva > .solicitud-acciones .btn, .solicitud-reserva > a { width: 100%; }
   .solicitud-shortcuts .btn { flex: 1 1 8rem; }
 }
+
+.importe-oferta { display:flex; gap:.35rem 1rem; flex-wrap:wrap; align-items:baseline; color:var(--muted); }
+.importe-oferta strong { font-size:1.25rem; color:var(--deep); font-variant-numeric:tabular-nums; }
+.solicitud-oferta { overflow-wrap:anywhere; min-width:0; }
+@media (max-width:600px) {
+  .solicitud-oferta { padding:.85rem; background:var(--surface-tint); border-radius:14px; }
+  .solicitud-reserva input { min-width:0; width:100%; box-sizing:border-box; font-size:16px; }
+  .solicitud-oferta .btn { width:100%; }
+}

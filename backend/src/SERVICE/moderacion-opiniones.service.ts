@@ -34,7 +34,11 @@ export class ModeracionOpinionesService {
     return fila;
   }
 
-  async listar(actor: string) {
+  async listar(actor: string, estado?: string, antes?: string) {
+    if (estado !== undefined && !['pendiente','en_revision','resuelto'].includes(estado)) {
+      throw new BadRequestException('Estado de reporte inválido.');
+    }
+    if (antes !== undefined && !estado) throw new BadRequestException('Indica el estado para paginar.');
     await this.administrador(this.db.pool,actor);
     const { rows } = await this.db.pool.query(`
       SELECT r.reporte_id::text AS id, r.calificacion_id::text AS "calificacionId",
@@ -47,7 +51,10 @@ export class ModeracionOpinionesService {
       LEFT JOIN arreglalo.v_reputacion_moderada rep ON rep.trabajador_id=vc.trabajador_id
       LEFT JOIN LATERAL (SELECT opinion,puntuacion FROM arreglalo.version_calificacion
        WHERE calificacion_id=c.calificacion_id ORDER BY version DESC LIMIT 1) v ON true
-      ORDER BY (r.estado='resuelto'), r.creado_en DESC, r.reporte_id DESC LIMIT 200`);
+      WHERE ($1::text IS NULL OR r.estado=$1) AND ($2::bigint IS NULL OR r.reporte_id < $2)
+      ORDER BY CASE WHEN $1 IS NULL THEN r.estado='resuelto' END,
+        CASE WHEN $1 IS NULL THEN r.creado_en END DESC, r.reporte_id DESC LIMIT $3`,
+      [estado ?? null, antes ?? null, estado ? 20 : 200]);
     return rows;
   }
 

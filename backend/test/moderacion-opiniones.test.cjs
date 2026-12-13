@@ -76,3 +76,23 @@ test('trabajador sin calificaciones válidas tiene promedio nulo', async () => {
   const servicio = new ModeracionOpinionesService({pool: {query: async () => ({rows:[]})}});
   assert.deepEqual(await servicio.reputacion('1'), {trabajadorId:'1', cantidad:0, promedio:null});
 });
+
+test('moderación valida estado y cursor antes de consultar', async () => {
+  const api = new ModeracionOpinionesController(new ModeracionOpinionesService({}));
+  const req = {user:{usuarioId:'11'}};
+  for (const cursor of ['0','-1','9223372036854775808','1.5']) {
+    assert.throws(() => api.listar(req,'pendiente',cursor), {status:400});
+  }
+  await assert.rejects(api.listar(req,'otro'), {status:400});
+  await assert.rejects(api.listar(req,undefined,'10'), {status:400});
+});
+
+test('la bandeja limita por estado y conserva identificadores bigint sin redondear', async () => {
+  const servicio = new ModeracionOpinionesService({pool:{query:async (sql,args) => {
+    if (sql.includes('es_administrador')) return {rows:[{permitido:true}]};
+    assert.deepEqual(args,['en_revision','9007199254740993',20]);
+    assert.match(sql,/reporte_id < \$2/);
+    return {rows:[]};
+  }}});
+  assert.deepEqual(await servicio.listar('11','en_revision','9007199254740993'),[]);
+});

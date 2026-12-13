@@ -114,6 +114,22 @@ export class AnticipoController {
     } catch (error) { traducirError(error); }
   }
 
+  @Post('reservas/:reservaId/complemento-anticipo/solicitudes/:solicitudId/declaraciones')
+  @UseInterceptors(FileInterceptor('comprobante', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
+  async declararComplemento(
+    @Req() solicitud: SolicitudAutenticada,
+    @Param('reservaId') reservaId: string,
+    @Param('solicitudId') solicitudId: string,
+    @UploadedFile() archivo?: ArchivoSubido,
+  ) {
+    const actorId = obtenerActor(solicitud);
+    validarId(reservaId, 'reserva');
+    validarId(solicitudId, 'solicitud');
+    try {
+      return await this.servicio.declararComplemento(reservaId, solicitudId, actorId, validarComprobante(archivo));
+    } catch (error) { traducirError(error); }
+  }
+
   @Get('administracion/anticipos-pendientes')
   @Header('Cache-Control', 'no-store')
   async listarPendientes(@Req() solicitud: SolicitudAutenticada) {

@@ -49,14 +49,30 @@ import {
           <p>Complemento pendiente <strong>Bs {{ complementoPendiente | number:'1.2-2' }}</strong></p>
           <p>Si ya transferiste, solicita la conciliación antes de volver a pagar.</p>
           <p *ngIf="estado?.pendiente">Primero responde al cambio de precio pendiente.</p>
-          <button *ngIf="!estado?.pendiente && !solicitud" type="button" class="btn" [disabled]="ocupado" (click)="solicitar()">
+          <p *ngIf="detalle.estadoComprobante === 'pendiente'" role="status">Comprobante en revisión. No repitas la transferencia.</p>
+          <p *ngIf="detalle.motivoRechazo" role="alert">Comprobante rechazado. {{ detalle.motivoRechazo }}</p>
+          <p *ngIf="!detalle.instrucciones.configurado">Administración debe configurar la cuenta de destino.</p>
+          <button *ngIf="!estado?.pendiente && !solicitud && detalle.estadoComprobante !== 'pendiente' && detalle.instrucciones.configurado" type="button" class="btn" [disabled]="ocupado" (click)="solicitar()">
             Solicitar complemento
           </button>
           <p *ngIf="solicitud as registro" role="status">
             Solicitud #{{ registro.solicitudId }} {{ registro.reutilizada ? 'ya existente' : 'registrada' }}
             por Bs {{ registro.importeSolicitado | number:'1.2-2' }}. Esta solicitud no cobra ni acredita dinero.
           </p>
+          <div *ngIf="solicitud && !avisoFondo && detalle.instrucciones.configurado">
+            <p *ngIf="detalle.instrucciones.modoDemo" role="alert">Demostración. No realices transferencias reales.</p>
+            <p>Banco {{ detalle.instrucciones.banco }} · Titular {{ detalle.instrucciones.beneficiario }} · Cuenta {{ detalle.instrucciones.cuenta }}</p>
+            <label>Comprobante de transferencia (PDF, PNG o JPEG, máximo 5 MB)
+              <input type="file" #archivo accept="application/pdf,image/png,image/jpeg" [disabled]="ocupado">
+            </label>
+            <button class="btn" type="button" [disabled]="ocupado" (click)="adjuntar(archivo.files)">
+              {{ procesando ? 'Enviando…' : 'Enviar a revisión' }}
+            </button>
+          </div>
         </ng-container>
+        <p *ngIf="detalle.estadoComprobante === 'acreditada' && complementoPendiente === 0" role="status">
+          Complemento acreditado. No queda anticipo pendiente.
+        </p>
       </article>
       <p *ngIf="avisoFondo" role="alert">{{ avisoFondo }}</p>
       <button class="btn btn-outline" type="button" [disabled]="ocupado" (click)="resultado = null; cargar()">Actualizar estado</button>
@@ -67,7 +83,7 @@ import {
     .change-form label { display: grid; gap: .35rem; text-align: start; }
     .change-form input, .change-form textarea { width: 100%; box-sizing: border-box; }
     .change-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: .8rem; }
-    article { overflow-wrap: anywhere; }
+    article { overflow-wrap: anywhere; } article input { display: block; max-width: 100%; margin: .75rem 0; }
   `],
 })
 export class ModificacionPrecioConectadaComponent implements OnInit {
@@ -134,6 +150,21 @@ export class ModificacionPrecioConectadaComponent implements OnInit {
           this.avisoFondo = 'El importe cambió. Actualiza el estado antes de transferir.';
         }
       },
+      e => this.recuperar(e),
+    );
+  }
+
+  adjuntar(archivos: FileList | null): void {
+    if (this.ocupado || !this.solicitud || this.avisoFondo) return;
+    const archivo = archivos && archivos.item(0);
+    if (!archivo || archivo.size > 5 * 1024 * 1024 || !['application/pdf', 'image/png', 'image/jpeg'].includes(archivo.type)) {
+      this.error = 'Selecciona un PDF, PNG o JPEG de hasta 5 MB.';
+      return;
+    }
+    this.error = '';
+    this.procesando = true;
+    this.api.adjuntarComprobante(this.reservaId, this.solicitud.solicitudId, archivo).subscribe(
+      () => { this.procesando = false; this.cargar(); },
       e => this.recuperar(e),
     );
   }

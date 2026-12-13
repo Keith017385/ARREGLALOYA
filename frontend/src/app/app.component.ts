@@ -514,7 +514,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       ]).pipe(map(conteos => conteos[0] === null || conteos[1] === null ? null : Number(conteos[0]) + Number(conteos[1]))),
       this.obtenerCantidadPendiente('/api/administracion/quejas-clientes', undefined, q => q.estado !== 'cerrada'),
       this.obtenerCantidadPendiente('/api/administracion/reclamos', { estado: 'todos' }, r => r.estado !== 'resuelto'),
-      this.obtenerCantidadPendiente('/api/administracion/discrepancias-pago'),
+      this.http.get<{ total: number }>('/api/administracion/discrepancias-pago/pendientes').pipe(
+        map(resumen => resumen.total), catchError(() => of(null)),
+      ),
       this.obtenerCantidadPendiente('/api/administracion/anticipos-pendientes'),
       this.http.get<{ total: number }>('/api/administracion/incidentes/pendientes').pipe(map(r => r.total), catchError(() => of(null))),
       this.obtenerCantidadPendiente('/api/administracion/apelaciones-sanciones'),

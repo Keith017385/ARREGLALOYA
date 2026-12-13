@@ -14,18 +14,13 @@ import {
   UnprocessableEntityException,
 } from '@nestjs/common';
 import { PagoFinalService } from '../../SERVICE/pago-final/pago-final.service';
+import { esIdValido } from '../autenticacion/sesion';
 
 interface SolicitudAutenticada {
   user?: { usuarioId?: unknown };
 }
 
-const MAX_BIGINT_POSTGRES = 9223372036854775807n;
 
-function esIdValido(valor: unknown): valor is string {
-  return typeof valor === 'string'
-    && /^[1-9][0-9]{0,18}$/.test(valor)
-    && BigInt(valor) <= MAX_BIGINT_POSTGRES;
-}
 
 function obtenerActor(solicitud: SolicitudAutenticada): string {
   const id = solicitud.user?.usuarioId;

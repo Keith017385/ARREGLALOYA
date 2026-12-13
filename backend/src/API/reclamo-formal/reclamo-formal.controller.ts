@@ -12,16 +12,12 @@
   UnauthorizedException,
 } from '@nestjs/common';
 import { ReclamoFormalService } from '../../SERVICE/reclamo-formal/reclamo-formal.service';
+import { esIdValido } from '../autenticacion/sesion';
 
 interface SolicitudAutenticada {
   user?: { usuarioId?: unknown };
 }
 
-function esIdValido(valor: unknown): valor is string {
-  return typeof valor === 'string'
-    && /^[1-9][0-9]{0,18}$/.test(valor)
-    && BigInt(valor) <= 9223372036854775807n;
-}
 
 function validarSolicitud(solicitud: SolicitudAutenticada, reservaId: string): string {
   const actorId = solicitud.user?.usuarioId;

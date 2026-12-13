@@ -15,18 +15,12 @@ import { EmisionCodigoService } from '../../SERVICE/finalizacion-servicio/emisio
 import { FinalizacionService } from '../../SERVICE/finalizacion-servicio/finalizacion.service';
 
 import { PostgresInicioServicioRepository } from '../../INFRASTRUCTURE/finalizacion-servicio/postgres-inicio-servicio.repository';
+import { esIdValido } from '../autenticacion/sesion';
 
 interface SolicitudConUsuario {
   user?: { usuarioId?: unknown };
 }
 
-function esIdValido(valor: unknown): valor is string {
-  return (
-    typeof valor === 'string' &&
-    /^[1-9]\d{0,18}$/.test(valor) &&
-    BigInt(valor) <= 9223372036854775807n
-  );
-}
 
 function leerActor(solicitud: SolicitudConUsuario): string {
   const usuarioId = solicitud.user?.usuarioId;

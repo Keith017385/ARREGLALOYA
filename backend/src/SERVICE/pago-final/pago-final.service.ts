@@ -20,7 +20,7 @@ export class PagoFinalService {
       }
 
       const { finalizadaEn, ahora } = await operaciones.consultarPlazo();
-      const estadoPago = await operaciones.consultarUltimoPago(actorId);
+      const { rechazo, ...estadoPago } = await operaciones.consultarUltimoPago(actorId);
       return {
         reservaId: reserva.id,
         estadoReserva: reserva.estado,
@@ -35,6 +35,7 @@ export class PagoFinalService {
         plazoRevisionVigente: reserva.estado === 'finalizada' && finalizadaEn !== null
           && estaEnPlazoDeDiscrepancia(finalizadaEn, ahora),
         ...estadoPago,
+        ...(rechazo && actorId === reserva.clienteId ? { rechazo } : {}),
       };
     });
   }

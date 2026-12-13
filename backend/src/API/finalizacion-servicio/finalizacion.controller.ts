@@ -70,6 +70,9 @@ async function ejecutar<T>(operacion: () => Promise<T>): Promise<T> {
         case 'El codigo ya fue utilizado.':
           throw new ConflictException('El código ya fue utilizado.');
 
+        case 'Resuelve el cambio de precio antes de finalizar el servicio.':
+        case 'Falta verificar el anticipo. Si ya pagaste, espera la revisión antes de finalizar.':
+          throw new ConflictException(error.message);
         case 'La reserva debe estar en ejecucion para generar un codigo.':
         case 'La reserva debe estar en ejecucion para finalizar.':
           throw new ConflictException('La reserva debe estar en ejecución.');

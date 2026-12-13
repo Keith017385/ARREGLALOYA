@@ -1,5 +1,26 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const { PagoFinalService } = require('../dist/SERVICE/pago-final/pago-final.service');
+
+test('un rechazo explica el saldo al cliente sin exponer el motivo al trabajador', async () => {
+  const rechazo = { pagoId: '9', importeCentavos: 12000, motivo: 'Importe diferente' };
+  const servicio = new PagoFinalService({
+    enReserva: (_, consultar) => consultar({
+      obtenerReserva: async () => ({ ...reserva, id: '17', trabajadorId: '11' }),
+      consultarPlazo: async () => ({ finalizadaEn: null, ahora: new Date() }),
+      consultarUltimoPago: async () => ({
+        rechazo, pagoRegistrado: null, enRevision: false, yaSolicitoRevision: false,
+      }),
+    }),
+  });
+  const cliente = await servicio.consultarEstado('17', '10');
+  assert.deepEqual(cliente.rechazo, rechazo);
+  assert.equal(cliente.saldoCentavos, 15000);
+  assert.equal(cliente.puedeRegistrarPago, true);
+  assert.equal(cliente.pagoRegistrado, null);
+  assert.equal('rechazo' in await servicio.consultarEstado('17', '11'), false);
+  await assert.rejects(servicio.consultarEstado('17', '12'), /participantes/);
+});
 
 const {
   calcularSaldoDirecto,
@@ -26,11 +47,17 @@ test('permite al cliente declarar el saldo completo de una reserva finalizada', 
   assert.doesNotThrow(() => validarDeclaracionPagoFinal(reserva, '10', 15000));
 });
 
-test('rechaza importes que no coinciden con el saldo vigente', () => {
-  for (const importe of [0, 12000, 16000, 15000.5]) {
+test('permite declarar un importe menor o mayor que el saldo vigente', () => {
+  for (const importe of [12000, 16000]) {
+    assert.doesNotThrow(() => validarDeclaracionPagoFinal(reserva, '10', importe));
+  }
+});
+
+test('rechaza importes que no son enteros positivos en centavos', () => {
+  for (const importe of [0, -100, 15000.5]) {
     assert.throws(
       () => validarDeclaracionPagoFinal(reserva, '10', importe),
-      /debe coincidir con el saldo/,
+      /entero positivo en centavos/,
     );
   }
 });

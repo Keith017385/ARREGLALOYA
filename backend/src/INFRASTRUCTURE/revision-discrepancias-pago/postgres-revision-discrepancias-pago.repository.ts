@@ -7,6 +7,32 @@ import type {
 
 import type { DatosResolucionPago } from '../../CORE/revision-discrepancias-pago/resolucion-discrepancia-pago';
 
+// La bandeja anticipa la misma regla que se revalida bajo bloqueo al resolver.
+const PUEDE_ACREDITARSE = `(
+                 vc.estado = 'finalizada'
+                 AND f.saldo_directo = p.importe_declarado::numeric
+                 AND NOT EXISTS (
+                   SELECT 1
+                   FROM arreglalo.modificacion_precio m
+                   WHERE m.reserva_id = p.reserva_id
+                     AND NOT EXISTS (
+                       SELECT 1 FROM arreglalo.decision_modificacion dm
+                       WHERE dm.modificacion_id = m.modificacion_id
+                     )
+                 )
+               ) IS TRUE`;
+const ORIGEN_PAGOS = `FROM arreglalo.pago_directo p
+        JOIN arreglalo.v_contratacion vc ON vc.reserva_id = p.reserva_id
+        JOIN arreglalo.solicitud s ON s.solicitud_id = vc.solicitud_id
+        LEFT JOIN arreglalo.v_fondo f ON f.reserva_id = p.reserva_id`;
+const FILTRO_PENDIENTES = `p.confirmado_en IS NULL
+          AND (d.pendiente_desde IS NOT NULL OR p.importe_declarado::numeric <> f.saldo_directo)
+          AND NOT EXISTS (
+            SELECT 1
+            FROM arreglalo.resolucion_discrepancia_pago r
+            WHERE r.pago_directo_id = p.pago_directo_id
+          )`;
+
 export class PostgresRevisionDiscrepanciasPagoRepository
   implements RevisionDiscrepanciasPagoRepository {
   constructor(private readonly pool: Pool) {}
@@ -56,24 +82,12 @@ export class PostgresRevisionDiscrepanciasPagoRepository
                EXISTS (
                  SELECT 1 FROM arreglalo.discrepancia_pago_directo d
                  WHERE d.pago_directo_id = p.pago_directo_id
-               ) AS "tieneDiscrepancia",
+               ) OR (p.importe_declarado::numeric <> f.saldo_directo) IS TRUE AS "tieneDiscrepancia",
                EXISTS (
                  SELECT 1 FROM arreglalo.resolucion_discrepancia_pago r
                  WHERE r.pago_directo_id = p.pago_directo_id
                ) AS "yaResuelto",
-               (
-                 vc.estado = 'finalizada'
-                 AND f.saldo_directo = p.importe_declarado::numeric
-                 AND NOT EXISTS (
-                   SELECT 1
-                   FROM arreglalo.modificacion_precio m
-                   WHERE m.reserva_id = p.reserva_id
-                     AND NOT EXISTS (
-                       SELECT 1 FROM arreglalo.decision_modificacion dm
-                       WHERE dm.modificacion_id = m.modificacion_id
-                     )
-                 )
-               ) IS TRUE AS "puedeAcreditarse"
+               ${PUEDE_ACREDITARSE} AS "puedeAcreditarse"
         FROM arreglalo.pago_directo p
         JOIN arreglalo.v_contratacion vc ON vc.reserva_id = p.reserva_id
         LEFT JOIN arreglalo.v_fondo f ON f.reserva_id = p.reserva_id
@@ -152,6 +166,24 @@ export class PostgresRevisionDiscrepanciasPagoRepository
     }
   }
 
+  async contarPendientes(actorId: string): Promise<number | null> {
+    // Una fila por pago, sin traer los textos de las declaraciones al panel.
+    const { rows } = await this.pool.query<{ total: number | null }>(
+      `SELECT CASE WHEN arreglalo.es_administrador($1::bigint) IS TRUE THEN (
+         SELECT count(*)::integer
+         ${ORIGEN_PAGOS}
+         LEFT JOIN LATERAL (
+           SELECT min(dp.solicitada_en) AS pendiente_desde
+           FROM arreglalo.discrepancia_pago_directo dp
+           WHERE dp.pago_directo_id = p.pago_directo_id
+         ) d ON true
+         WHERE ${FILTRO_PENDIENTES}
+       ) END AS total`,
+      [actorId],
+    );
+    return rows[0].total;
+  }
+
   async listarPendientes(actorId: string): Promise<PagoEnDisputa[] | null> {
     const { rows } = await this.pool.query<PagoEnDisputa | { pagoId: null }>(
       `
@@ -161,13 +193,15 @@ export class PostgresRevisionDiscrepanciasPagoRepository
         SELECT p.pago_directo_id::text AS "pagoId",
                p.reserva_id::text AS "reservaId",
                s.descripcion AS servicio,
+               ${PUEDE_ACREDITARSE} AS "puedeAcreditarse",
                p.importe_declarado::numeric::text AS "importeDeclarado",
-               d.pendiente_desde AS "pendienteDesde",
-               d.declaraciones
-        FROM arreglalo.pago_directo p
-        JOIN arreglalo.v_contratacion vc ON vc.reserva_id = p.reserva_id
-        JOIN arreglalo.solicitud s ON s.solicitud_id = vc.solicitud_id
-        JOIN LATERAL (
+               f.saldo_directo::text AS "importeEsperado",
+               (p.importe_declarado::numeric - f.saldo_directo)::text AS diferencia,
+               CASE WHEN p.importe_declarado::numeric <> f.saldo_directo
+                 THEN p.declarado_en ELSE d.pendiente_desde END AS "pendienteDesde",
+               COALESCE(d.declaraciones, '[]'::jsonb) AS declaraciones
+        ${ORIGEN_PAGOS}
+        LEFT JOIN LATERAL (
           SELECT min(dp.solicitada_en) AS pendiente_desde,
                  jsonb_agg(
                    jsonb_build_object(
@@ -181,15 +215,10 @@ export class PostgresRevisionDiscrepanciasPagoRepository
                  ) AS declaraciones
           FROM arreglalo.discrepancia_pago_directo dp
           WHERE dp.pago_directo_id = p.pago_directo_id
-        ) d ON d.pendiente_desde IS NOT NULL
+        ) d ON true
         WHERE permiso.autorizado IS TRUE
-          AND p.confirmado_en IS NULL
-          AND NOT EXISTS (
-            SELECT 1
-            FROM arreglalo.resolucion_discrepancia_pago r
-            WHERE r.pago_directo_id = p.pago_directo_id
-          )
-        ORDER BY d.pendiente_desde, p.pago_directo_id
+          AND ${FILTRO_PENDIENTES}
+        ORDER BY "pendienteDesde", p.pago_directo_id
         LIMIT 50
       ) caso ON true
       WHERE permiso.autorizado IS TRUE

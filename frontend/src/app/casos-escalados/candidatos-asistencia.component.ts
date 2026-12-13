@@ -7,16 +7,29 @@ interface CandidatoAsistencia {
   respuestaId: string;
   asistenciaId: string;
   reservaId: string;
+  reservaEstado: string;
+  servicio: string;
+  clienteNombre: string;
+  trabajadorNombre: string;
+  inicioProgramado: string | null;
   rechazadaEn: string;
   fechaVencimientoBolivia: string;
+  diasVencidos: number;
 }
 
 @Component({
   selector: 'app-candidatos-asistencia',
   template: `
     <h1>Candidatos a escalamiento</h1>
-    <p>Rechazos de asistencia cuyo plazo de revisión venció.
-       Verifica si existe una resolución previa antes de escalar un caso.</p>
+    <p>Este reporte identifica rechazos de asistencia cuyo plazo de revisión administrativa venció.
+       Sirve para ubicar los casos que podrían necesitar seguimiento global.</p>
+
+    <aside class="aclaracion" aria-label="Qué hace este reporte">
+      <strong>Solo consulta:</strong> abrir o actualizar esta pantalla no cambia la reserva,
+      no sanciona a nadie y no aprueba ni rechaza pagos. Aquí todavía no se registra una decisión.
+      La tabla muestra los datos asociados que existen en la reserva; el sistema registra el rechazo
+      y su fecha, pero no guarda un motivo escrito para ese rechazo.
+    </aside>
 
     <p *ngIf="cargando" role="status">Consultando candidatos…</p>
     <p *ngIf="error" role="alert">{{ error }}</p>
@@ -25,28 +38,27 @@ interface CandidatoAsistencia {
       <p *ngIf="lista.length === 0">No hay rechazos de asistencia con el plazo vencido.</p>
       <p *ngIf="lista.length === 50">Se muestran los 50 rechazos vencidos más antiguos.</p>
 
-      <div *ngIf="lista.length > 0" class="tabla">
-        <table>
-          <caption>Rechazos de asistencia con plazo vencido</caption>
-          <thead>
-            <tr>
-              <th scope="col">Reserva</th>
-              <th scope="col">Declaración</th>
-              <th scope="col">Respuesta</th>
-              <th scope="col">Fecha de rechazo</th>
-              <th scope="col">Día de vencimiento</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let caso of lista">
-              <td>#{{ caso.reservaId }}</td>
-              <td>#{{ caso.asistenciaId }}</td>
-              <td>#{{ caso.respuestaId }}</td>
-              <td>{{ caso.rechazadaEn | date:'dd/MM/yyyy HH:mm':'-0400' }}</td>
-              <td>{{ caso.fechaVencimientoBolivia }}</td>
-            </tr>
-          </tbody>
-        </table>
+      <div *ngIf="lista.length > 0" class="casos">
+        <article *ngFor="let caso of lista" class="caso">
+          <header>
+            <div>
+              <p class="etiqueta">CASO DE ASISTENCIA · #{{ caso.respuestaId }}</p>
+              <h2>Reserva #{{ caso.reservaId }} · {{ caso.servicio }}</h2>
+            </div>
+            <span class="vencimiento">{{ caso.diasVencidos }} días vencido{{ caso.diasVencidos === 1 ? '' : 's' }}</span>
+          </header>
+          <dl>
+            <div><dt>Cliente</dt><dd>{{ caso.clienteNombre }}</dd></div>
+            <div><dt>Trabajador</dt><dd>{{ caso.trabajadorNombre }}</dd></div>
+            <div><dt>Estado de reserva</dt><dd>{{ caso.reservaEstado }}</dd></div>
+            <div><dt>Inicio programado</dt><dd>{{ caso.inicioProgramado ? (caso.inicioProgramado | date:'dd/MM/yyyy HH:mm':'-0400') : 'No registrado' }}</dd></div>
+            <div><dt>Declaración de asistencia</dt><dd>#{{ caso.asistenciaId }}</dd></div>
+            <div><dt>Respuesta rechazada</dt><dd>#{{ caso.respuestaId }}</dd></div>
+            <div><dt>Rechazo registrado</dt><dd>{{ caso.rechazadaEn | date:'dd/MM/yyyy HH:mm':'-0400' }}</dd></div>
+            <div><dt>Plazo vencido</dt><dd>{{ caso.fechaVencimientoBolivia }}</dd></div>
+          </dl>
+          <p class="limite">El vencimiento indica que pasó el plazo de revisión; por sí solo no determina quién tiene razón.</p>
+        </article>
       </div>
     </ng-container>
 
@@ -55,10 +67,19 @@ interface CandidatoAsistencia {
     </button>
   `,
   styles: [`
-    .tabla { overflow-x: auto; margin: 1rem 0; }
-    table { width: 100%; border-collapse: collapse; }
-    caption, th, td { padding: 0.6rem; text-align: left; }
-    th, td { border-bottom: 1px solid #ddd; white-space: nowrap; }
+    .aclaracion { margin: 1rem 0; padding: 1rem; border: 1px solid #dfc98d; border-radius: 0.75rem; background: #fff9e9; line-height: 1.55; }
+    .casos { display: grid; gap: 1rem; margin: 1rem 0; }
+    .caso { border: 1px solid #c8d9e5; border-radius: 0.9rem; padding: 1.1rem; background: #fff; }
+    .caso header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .caso h2 { margin: 0.2rem 0 0; font-size: 1.2rem; }
+    .etiqueta { margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; font-weight: 700; color: #67427e; }
+    .vencimiento { flex: 0 0 auto; padding: 0.45rem 0.65rem; border-radius: 999px; background: #fff0e9; color: #9b3e1f; font-weight: 700; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.9rem; margin: 1rem 0; }
+    dl div { min-width: 0; }
+    dt { font-size: 0.8rem; color: #52697a; }
+    dd { margin: 0.2rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
+    .limite { margin: 0; color: #52697a; }
+    @media (max-width: 600px) { .caso header { display: block; } .vencimiento { display: inline-block; margin-top: 0.7rem; } }
   `],
 })
 export class CandidatosAsistenciaComponent implements OnInit, OnDestroy {

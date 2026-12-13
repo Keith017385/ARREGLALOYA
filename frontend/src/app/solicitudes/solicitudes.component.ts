@@ -170,7 +170,9 @@ export class SolicitudesComponent implements OnInit {
     );
   }
 
-  consultarOfertas(solicitudId: string): void {
+  private consultaActual = 0;
+  consultarOfertas(solicitudId: string, aceptada = ''): void {
+    const consulta = ++this.consultaActual;
     this.solicitudElegida = solicitudId;
     this.cotizacionReserva = '';
     this.reservaInicial = null;
@@ -181,12 +183,15 @@ export class SolicitudesComponent implements OnInit {
     this.cargandoOfertas = true;
     this.http.get<Oferta[]>('/api/solicitudes/' + solicitudId + '/ofertas').subscribe(
       datos => {
-        if (this.solicitudElegida !== solicitudId) return;
+        if (consulta !== this.consultaActual || this.solicitudElegida !== solicitudId) return;
         this.ofertas = datos;
+        if (aceptada && datos.some(o => o.cotizacionId === aceptada && o.decision === 'aceptada')) {
+          this.consultarReserva(aceptada);
+        }
         this.cargandoOfertas = false;
       },
       error => {
-        if (this.solicitudElegida !== solicitudId) return;
+        if (consulta !== this.consultaActual || this.solicitudElegida !== solicitudId) return;
         this.errorOfertas = error.error && error.error.message || 'No se pudieron cargar las ofertas.';
         this.cargandoOfertas = false;
       },
@@ -194,6 +199,8 @@ export class SolicitudesComponent implements OnInit {
   }
 
   decidirOferta(solicitudId: string, cotizacionId: string, decision: 'aceptada' | 'rechazada'): void {
+    if (this.decidiendo || this.solicitudElegida !== solicitudId ||
+        !this.ofertas.some(o => o.cotizacionId === cotizacionId && o.disponible)) return;
     this.decidiendo = true;
     this.errorOfertas = '';
     const ruta = '/api/solicitudes/' + solicitudId + '/cotizaciones/' + cotizacionId + '/decision';
@@ -201,10 +208,13 @@ export class SolicitudesComponent implements OnInit {
       () => {
         this.decidiendo = false;
         this.cargar();
-        this.consultarOfertas(solicitudId);
+        this.consultarOfertas(solicitudId, decision === 'aceptada' ? cotizacionId : '');
       },
       error => {
         this.decidiendo = false;
+        if (error.status === 409) {
+          this.ofertas = this.ofertas.map(o => o.cotizacionId === cotizacionId ? {...o, disponible:false} : o);
+        }
         this.errorOfertas = error.error && error.error.message || 'No se pudo registrar la decisión.';
       },
     );

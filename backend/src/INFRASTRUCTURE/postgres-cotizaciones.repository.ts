@@ -13,7 +13,7 @@ export class PostgresCotizacionesRepository implements CotizacionesRepository {
         round((c.mano_obra + c.materiales + c.transporte) *
           CASE WHEN s.urgente THEN 1 + rf.tasa_urgencia ELSE 1 END, 2)::text AS precio,
         c.vence_en AS "venceEn", d.decision,
-        COALESCE(s.estado IN ('publicada', 'seleccionada') AND o.estado IN ('presentada', 'seleccionada')
+        COALESCE(u.estado = 'activo' AND s.estado IN ('publicada', 'seleccionada') AND o.estado IN ('presentada', 'seleccionada')
           AND c.vence_en > clock_timestamp() AND d.decision IS NULL
           AND NOT EXISTS (
             SELECT 1 FROM arreglalo.decision_cotizacion d2
@@ -24,6 +24,7 @@ export class PostgresCotizacionesRepository implements CotizacionesRepository {
           ), false) AS disponible
       FROM arreglalo.solicitud s
       LEFT JOIN arreglalo.oferta o USING (solicitud_id)
+      LEFT JOIN arreglalo.usuario u ON u.usuario_id = o.trabajador_id
       LEFT JOIN arreglalo.perfil_usuario p ON p.usuario_id = o.trabajador_id
       LEFT JOIN arreglalo.visita v USING (oferta_id)
       LEFT JOIN LATERAL (
@@ -68,7 +69,7 @@ export class PostgresCotizacionesRepository implements CotizacionesRepository {
             JOIN arreglalo.oferta ao USING (oferta_id)
             WHERE ao.solicitud_id = o.solicitud_id AND d.decision = 'aceptada'
           )
-        FOR UPDATE OF o
+        FOR UPDATE OF o, u
       `, [cotizacionId, solicitudId]);
       if (!oferta || !['publicada', 'seleccionada'].includes(solicitud.estado)) {
         await conexion.query('ROLLBACK');

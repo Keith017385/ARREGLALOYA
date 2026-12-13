@@ -10,6 +10,7 @@ import type { Request, Response, NextFunction } from 'express';
 import connectPgSimple from 'connect-pg-simple';
 import { UsuariosRepository } from './CORE/usuarios/usuarios.repository';
 import { DbService } from './INFRASTRUCTURE/db.service';
+import { NOMBRE_COOKIE_SESION } from './API/usuarios.controller';
 
 declare module 'express-session' {
   interface SessionData {
@@ -32,7 +33,7 @@ async function iniciar(): Promise<void> {
   const db = app.get(DbService);
 
   const opcionesSesion: SessionOptions = {
-      name: 'arreglalo.sid',
+      name: NOMBRE_COOKIE_SESION,
       secret: secreto,
       resave: false,
       saveUninitialized: false,
@@ -54,13 +55,25 @@ async function iniciar(): Promise<void> {
       createTableIfMissing: false,
     });
   } else {
-    // El almacén en memoria permite ejecutar el demo local cuando el rol de
+    // El almacén en memoria permite ejecutar el entorno local cuando el rol de
     // PostgreSQL no tiene permisos para crear tablas dentro de arreglalo.
     console.warn('Sesiones locales en memoria; configura el almacén PostgreSQL en producción.');
   }
 
+  app.getHttpAdapter().getInstance().disable('x-powered-by');
+  // Encabezados de seguridad para todas las respuestas de la API.
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+    next();
+  });
+
   app.use(session(opcionesSesion));
 
+  // Autenticación: solo una cuenta activa recibe req.user. Una cuenta
+  // suspendida voluntariamente solo puede consultar su perfil.
   const usuarios = app.get(UsuariosRepository);
   app.use(async (req: Request & { user?: { usuarioId: string } }, _res: Response, next: NextFunction) => {
     try {

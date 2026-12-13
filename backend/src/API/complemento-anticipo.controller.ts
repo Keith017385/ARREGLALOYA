@@ -12,18 +12,12 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ComplementoAnticipoService } from '../SERVICE/complemento-anticipo.service';
+import { esIdValido } from './autenticacion/sesion';
 
 interface SolicitudConUsuario {
   user?: { usuarioId?: unknown };
 }
 
-function esIdValido(valor: unknown): valor is string {
-  return (
-    typeof valor === 'string' &&
-    /^[1-9]\d{0,18}$/.test(valor) &&
-    BigInt(valor) <= 9223372036854775807n
-  );
-}
 
 function leerCliente(solicitud: SolicitudConUsuario): string {
   const usuarioId = solicitud.user?.usuarioId;

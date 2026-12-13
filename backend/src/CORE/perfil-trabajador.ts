@@ -27,7 +27,7 @@ export interface CategoriaTrabajador {
 
 export interface RevisionPerfilPendiente {
   revisionId: string; trabajadorId: string; nombre: string | null; telefono: string | null;
-  correoContacto: string | null; direccion: string | null; zona: string | null; zonaId?: string; presentadoEn?: Date;
+  correoContacto: string | null; direccion: string | null; zona: string | null; zonaId?: string | null; presentadoEn?: Date;
 }
 
 // Contrato que permite probar el caso de uso sin conectarse a PostgreSQL.

@@ -4,6 +4,7 @@ import { Subscription } from 'rxjs';
 import { EstadoPagoFinal, PagoFinalApiService } from './pago-final-api.service';
 
 @Component({
+  styles: ['aside { padding: 1rem; border-left: 4px solid #a45b00; background: #fff5df; color: #563300; overflow-wrap: anywhere; }'],
   selector: 'app-pago-final-reserva',
   template: `
     <p *ngIf="cargando" role="status">Consultando el pago…</p>
@@ -14,6 +15,11 @@ import { EstadoPagoFinal, PagoFinalApiService } from './pago-final-api.service';
     </button>
 
     <ng-container *ngIf="estado as datos">
+      <aside *ngIf="datos.rechazo as rechazo" role="status">
+        <strong>Pago #{{ rechazo.pagoId }} de {{ rechazo.importeCentavos / 100 | currency:'BOB':'Bs ' }} no acreditado</strong>
+        <p>Motivo: {{ rechazo.motivo }}</p>
+        Este importe no se descontó del saldo pendiente.
+      </aside>
       <app-pago-final
         *ngIf="datos.estadoReserva === 'finalizada'"
         [reservaId]="datos.reservaId"

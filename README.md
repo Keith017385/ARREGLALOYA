@@ -15,7 +15,14 @@ La migración `17_verificacion_perfil_y_soporte_cliente.sql` añade la aprobaci�
 
 ## Preparar PostgreSQL
 
-El repositorio incluye migraciones incrementales hasta la 14 y la migración 16 para el historial de anticipos. El esquema base y el instalador de base nueva no están incluidos. **No es posible hacer una instalación desde cero usando solo este repositorio**: solicita los dos archivos base al responsable de la base, verifica su versión y valida primero en PostgreSQL de desarrollo. Si tu base también tiene pendiente la migración 15 de cancelaciones, aplícala antes de la 16.
+Para comprobar la migración 16, ejecuta [verificar_anticipo.sql](database/verificar_anticipo.sql)
+con la conexión del backend. Las cuatro comprobaciones deben devolver `true`.
+Si alguna falla, comprueba la base de destino, la migración y los permisos con su responsable.
+La consulta solo lee metadatos. Para declarar un anticipo, configura también
+`ANTICIPO_BANCO`, `ANTICIPO_TITULAR` y `ANTICIPO_CUENTA` en el entorno privado del backend.
+En pruebas utiliza datos ficticios. Reinicia NestJS después de cambiar el entorno.
+
+El repositorio incluye migraciones incrementales. El esquema base y el instalador de base nueva no están incluidos. **No es posible hacer una instalación desde cero usando solo este repositorio**: solicita los dos archivos base al responsable de la base, verifica su versión y valida primero en PostgreSQL de desarrollo.
 
 En una base de desarrollo vacía, instala primero `01_esquema.sql` y `02_reglas_y_operaciones.sql` del proyecto de base de datos Arréglalo Ya. Luego ejecuta las migraciones del repositorio en el siguiente orden:
 
@@ -32,6 +39,10 @@ En una base de desarrollo vacía, instala primero `01_esquema.sql` y `02_reglas_
 - `14_proceso_pago_anticipo.sql`
 - `16_historial_anticipo_y_datos_del_comprobante.sql`
 - `17_verificacion_perfil_y_soporte_cliente.sql`
+- `19_cancelacion_anticipo_revision.sql` para E13. Requiere 14 y 16. La numeración reserva 18 para moderación. Revisar [instalación, permisos y prueba](docs/cancelacion-anticipo.md).
+- `20_solicitudes_devolucion.sql`
+
+La migración 20 agrega «Mis devoluciones», la respuesta del trabajador y el historial. El plazo de respuesta es de tres días hábiles; al vencer, se registra «sin respuesta», pero Administración debe fundamentar la decisión con la evidencia disponible. Una devolución aprobada no se marca como ejecutada sin comprobante. La migración 18 queda reservada para moderación de opiniones y la 19 implementa E13.
 
 En desarrollo local, las sesiones se guardan en memoria y se reinician al detener el backend. En producción, aplica `12_sesion_http.sql` antes de iniciar el servicio y otorga al usuario del backend permisos sobre esa tabla; configura un `SESSION_SECRET` aleatorio de al menos 32 caracteres. En una base compartida, el propietario debe aplicar solo las migraciones pendientes y otorgar los permisos de acceso correspondientes. Las zonas se cargan por entorno y deben existir para publicar solicitudes. Las cuentas nuevas reciben el rol cliente; la administración de la base debe asignar los demás roles.
 

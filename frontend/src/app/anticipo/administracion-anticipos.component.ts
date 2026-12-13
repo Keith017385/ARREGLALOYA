@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 
 interface AnticipoPendiente {
+  cancelacion?: { motivo: string; actorId: string; fecha: string };
   tipo: 'anticipo' | 'complemento_anticipo';
   id: string;
   reservaId: string;
@@ -46,6 +47,11 @@ interface EventoHistorialAnticipo {
           <h2>{{ anticipo.cliente }}</h2><p>{{ anticipo.servicio }}</p></div>
         <strong class="amount">Bs {{ anticipo.importe }}</strong>
       </div>
+      <aside *ngIf="anticipo.cancelacion as caso" class="feedback warning">
+        <strong>Cancelación solicitada por #{{ caso.actorId }} el {{ caso.fecha | date:'dd/MM/yyyy HH:mm':'-0400' }}</strong>
+        <p>{{ caso.motivo }}</p>
+        <p>Ambas decisiones cancelan la reserva. Si el abono es incierto, deja el caso en revisión sin enviar el formulario.</p>
+      </aside>
       <dl>
         <div><dt>Número interno</dt><dd>ANT-{{ anticipo.id }}</dd></div>
         <div><dt>Referencia bancaria</dt><dd>{{ anticipo.referencia || 'Pendiente: leer del comprobante' }}</dd></div>
@@ -64,11 +70,11 @@ interface EventoHistorialAnticipo {
         <label>Nota de revisión (opcional)
           <textarea [(ngModel)]="motivos[anticipo.id]" [name]="'motivo-' + anticipo.id" maxlength="1000" rows="2"></textarea>
         </label>
-        <p class="helper">El número ANT es interno y se genera automáticamente. Lee la referencia y la fecha del comprobante; al acreditar, esta revisión quedará en el historial. Si rechazas, indica qué debe corregir el cliente.</p>
+        <p class="helper" *ngIf="!anticipo.cancelacion">El número ANT es interno y se genera automáticamente. Lee la referencia y la fecha del comprobante; al acreditar, esta revisión quedará en el historial. Si rechazas, indica qué debe corregir el cliente.</p>
         <div class="review-actions">
-          <button class="btn" type="submit" [disabled]="ocupado === anticipo.id">Acreditar pago</button>
+          <button class="btn" type="submit" [disabled]="ocupado === anticipo.id">{{ anticipo.cancelacion ? 'Cancelar con abono verificado' : 'Acreditar pago' }}</button>
           <button class="btn btn-outline reject" type="button" [disabled]="ocupado === anticipo.id"
-            (click)="resolver(anticipo, 'rechazada')">Rechazar declaración</button>
+            (click)="resolver(anticipo, 'rechazada')">{{ anticipo.cancelacion ? 'Cancelar sin abono' : 'Rechazar declaración' }}</button>
         </div>
       </form>
     </article>
@@ -202,11 +208,11 @@ export class AdministracionAnticiposComponent implements OnInit {
     this.error = '';
     this.mensaje = '';
     this.http.post('/api/administracion/anticipos/' + encodeURIComponent(anticipo.id) + '/resolucion', {
-      decision, motivo, referencia: referencia || null, fechaTransferencia,
+      decision, motivo, referencia: referencia || null, fechaTransferencia, conciliarCancelacion: !!anticipo.cancelacion,
     }).subscribe(
       () => {
         this.ocupado = '';
-        this.mensaje = decision === 'acreditada'
+        this.mensaje = anticipo.cancelacion ? 'Reserva cancelada. Se registró la conciliación bancaria.' : decision === 'acreditada'
           ? (anticipo.tipo === 'complemento_anticipo'
             ? `Complemento acreditado. La reserva #${anticipo.reservaId} conserva su estado.`
             : `Pago acreditado. La reserva #${anticipo.reservaId} quedó confirmada.`)

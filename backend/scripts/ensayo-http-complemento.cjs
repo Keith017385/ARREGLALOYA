@@ -5,7 +5,7 @@ const { createServer } = require('node:net');
 const { randomBytes } = require('node:crypto');
 const path = require('node:path');
 
-// Solo lo invoca el ensayo, sobre una copia efímera con las cuentas ficticias de seed-demo.
+// Solo lo invoca el ensayo, sobre una copia efímera; las cuentas de prueba se indican por variables de entorno.
 module.exports = async function probarHttp(base, id) {
   assert.match(base, /^ensayo_precio_[a-f0-9]{16}$/);
   assert.ok(['127.0.0.1', '::1'].includes(process.env.PGHOST));
@@ -46,9 +46,10 @@ module.exports = async function probarHttp(base, id) {
       });
     });
     for (const rol of ['cliente', 'trabajador', 'admin']) {
-      const clave = process.env['DEMO_' + rol.toUpperCase()];
-      assert.ok(clave, 'Define DEMO_' + rol.toUpperCase() + ' con la clave ficticia local.');
-      await pedir(rol, 'usuarios/sesion', { identificadorAcceso: rol + '.demo@example.invalid', contrasena: clave }, 200);
+      const correo = process.env['PRUEBA_CORREO_' + rol.toUpperCase()];
+      const clave = process.env['PRUEBA_CLAVE_' + rol.toUpperCase()];
+      assert.ok(correo && clave, 'Define PRUEBA_CORREO_' + rol.toUpperCase() + ' y PRUEBA_CLAVE_' + rol.toUpperCase() + ' con una cuenta local de prueba.');
+      await pedir(rol, 'usuarios/sesion', { identificadorAcceso: correo, contrasena: clave }, 200);
       assert.ok(cookies[rol]);
     }
     const cierre = 'reservas/' + id + '/finalizacion';

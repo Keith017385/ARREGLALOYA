@@ -123,9 +123,5 @@ if (task === 'test') {
   runNode(['--test', ...testFiles, ...process.argv.slice(3)]);
 }
 
-if (task === 'seed:demo') {
-  runNode([path.join(projectRoot, 'scripts', 'seed-demo.cjs'), ...process.argv.slice(3)]);
-}
-
 console.error('Comando backend desconocido: ' + (task || '(vacío)'));
 process.exit(1);

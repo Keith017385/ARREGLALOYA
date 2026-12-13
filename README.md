@@ -22,9 +22,29 @@ La consulta solo lee metadatos. Para declarar un anticipo, configura también
 `ANTICIPO_BANCO`, `ANTICIPO_TITULAR` y `ANTICIPO_CUENTA` en el entorno privado del backend.
 En pruebas utiliza datos ficticios. Reinicia NestJS después de cambiar el entorno.
 
-El repositorio incluye migraciones incrementales. El esquema base y el instalador de base nueva no están incluidos. **No es posible hacer una instalación desde cero usando solo este repositorio**: solicita los dos archivos base al responsable de la base, verifica su versión y valida primero en PostgreSQL de desarrollo.
+### Instalación desde cero
 
-En una base de desarrollo vacía, instala primero `01_esquema.sql` y `02_reglas_y_operaciones.sql` del proyecto de base de datos Arréglalo Ya. Luego ejecuta las migraciones del repositorio en el siguiente orden:
+Para montar la base completa sobre un PostgreSQL vacío basta un archivo:
+
+```bash
+createdb ARREGLALOYA
+psql -d ARREGLALOYA -v ON_ERROR_STOP=1 -f database/00_esquema_completo.sql
+```
+
+[`00_esquema_completo.sql`](database/00_esquema_completo.sql) crea el esquema `arreglalo`
+con 68 tablas, 7 vistas, 36 funciones y disparadores, 3 dominios de dinero,
+119 claves foráneas y 90 restricciones CHECK. Incluye todas las migraciones
+hasta la 20 y no contiene datos: ninguna cuenta, contraseña ni registro de prueba.
+
+Después, otorga al usuario de la aplicación permisos de lectura y escritura sobre
+las tablas y secuencias del esquema, sin permiso `CREATE`, y comprueba la conexión
+con [`01_verificar_conexion.sql`](database/01_verificar_conexion.sql).
+
+### Historial de migraciones
+
+Los archivos numerados son el historial incremental del proyecto y **ya están
+incluidos** en el esquema completo. Solo hacen falta para actualizar una base
+anterior, en este orden:
 
 - `03_discrepancia_pago_directo.sql`
 - `05_resolucion_discrepancia_pago.sql`
@@ -64,7 +84,7 @@ npm start
 
 API local: `http://127.0.0.1:3000/api/`.
 
-**Nunca subir `.env` ni contraseñas al repositorio.** El acceso a una base compartida puede requerir conexión privada/VPN. Los archivos `database/*.sql` son comprobaciones y migraciones incrementales, **no un esquema completo desde cero**; revise las dependencias antes de aplicarlos a una base real.
+**Nunca subir `.env` ni contraseñas al repositorio.** El acceso a una base compartida puede requerir conexión privada/VPN. Para una base nueva use `database/00_esquema_completo.sql`; los archivos numerados son migraciones incrementales que ya están incluidas en él, así que revise las dependencias antes de aplicarlos a una base existente.
 
 ## Ejecutar el frontend
 

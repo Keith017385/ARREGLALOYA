@@ -18,9 +18,13 @@ async function ensayo() {
   await control.connect();
   try {
     await control.query(`CREATE DATABASE "${nombre}" TEMPLATE "${base}"`);
-    const a = new Pool({ database: nombre, max: 1 });
-    const b = new Pool({ database: nombre, max: 1 });
+    const a = new Pool({ database: nombre, max: 2 });
+    const b = new Pool({ database: nombre, max: 2 });
     try {
+      if (process.argv.includes('--cancelacion')) {
+        await require('./ensayo-cancelacion.cjs')(a, b, cliente, trabajador, process.argv[5]);
+        return;
+      }
       const servicio = pool => new ModificacionPrecioService(new PostgresModificacionPrecioRepository(pool));
       const comprador = servicio(a);
       const proveedor = servicio(b);

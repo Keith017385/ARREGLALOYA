@@ -12,16 +12,12 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { DeclaracionAsistenciaService } from '../../SERVICE/declaracion-asistencia/declaracion-asistencia.service';
+import { esIdValido } from '../autenticacion/sesion';
 
 interface SolicitudAutenticada {
   user?: { usuarioId?: unknown };
 }
 
-function esIdValido(valor: unknown): valor is string {
-  return typeof valor === 'string'
-    && /^[1-9][0-9]{0,18}$/.test(valor)
-    && BigInt(valor) <= 9223372036854775807n;
-}
 
 function obtenerActor(solicitud: SolicitudAutenticada): string {
   const actorId = solicitud.user?.usuarioId;

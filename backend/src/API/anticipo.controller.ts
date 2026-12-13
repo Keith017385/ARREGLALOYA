@@ -18,15 +18,11 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { AnticipoService } from '../SERVICE/anticipo.service';
+import { esIdValido } from './autenticacion/sesion';
 
 interface SolicitudAutenticada { user?: { usuarioId?: unknown }; }
 interface ArchivoSubido { originalname: string; mimetype: string; buffer: Buffer; }
 
-const MAX_BIGINT_POSTGRES = 9223372036854775807n;
-function esIdValido(valor: unknown): valor is string {
-  return typeof valor === 'string' && /^[1-9][0-9]{0,18}$/.test(valor)
-    && BigInt(valor) <= MAX_BIGINT_POSTGRES;
-}
 function obtenerActor(solicitud: SolicitudAutenticada): string {
   const id = solicitud.user?.usuarioId;
   if (!esIdValido(id)) throw new UnauthorizedException('Inicia sesión para continuar.');

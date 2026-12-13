@@ -16,11 +16,6 @@ import {
 } from '@nestjs/common';
 
 interface SolicitudAutenticada { user?: { usuarioId?: unknown }; }
-const MAX_BIGINT_POSTGRES = 9223372036854775807n;
-function esIdValido(valor: unknown): valor is string {
-  return typeof valor === 'string' && /^[1-9][0-9]{0,18}$/.test(valor)
-    && BigInt(valor) <= MAX_BIGINT_POSTGRES;
-}
 function obtenerActor(solicitud: SolicitudAutenticada): string {
   const actorId = solicitud.user?.usuarioId;
   if (!esIdValido(actorId)) throw new UnauthorizedException('Inicia sesión para acceder a las funciones administrativas.');
@@ -45,6 +40,7 @@ interface CuerpoResolucionPerfil { decision?: unknown; motivo?: unknown; }
 
 import { DocumentacionTrabajadorService } from '../../SERVICE/documentacion-trabajador/documentacion-trabajador.service';
 import type { DatosPerfil } from '../../CORE/perfil-trabajador';
+import { esIdValido } from '../autenticacion/sesion';
 
 function validarEdicionPerfil(body: unknown): DatosPerfil {
   if (!body || typeof body !== 'object') throw new BadRequestException('Datos del perfil no válidos.');

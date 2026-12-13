@@ -1,3 +1,4 @@
+import { verificarPrecioParaCierre } from './verificar-precio-cierre';
 import type { Pool, PoolClient } from 'pg';
 import type { ReservaParaFinalizacion } from '../../CORE/finalizacion-servicio/confirmacion-finalizacion';
 import type {
@@ -86,6 +87,7 @@ async function registrarFinalizacion(
   reservaId: string,
   codigoId: string,
 ): Promise<FinalizacionRegistrada> {
+  await verificarPrecioParaCierre(cliente, reservaId);
   const { rows } = await cliente.query<FinalizacionRegistrada>(
     `
     INSERT INTO arreglalo.finalizacion (codigo_id)

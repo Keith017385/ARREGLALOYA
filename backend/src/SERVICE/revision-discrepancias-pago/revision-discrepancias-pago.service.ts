@@ -10,6 +10,14 @@ export class RevisionDiscrepanciasPagoService {
     return this.repositorio.resolver(pagoId, actorId, datos);
   }
 
+  async contarPendientes(actorId: string) {
+    const total = await this.repositorio.contarPendientes(actorId);
+    if (total === null) {
+      throw new Error('Se requiere un administrador activo.');
+    }
+    return { total };
+  }
+
   async listarPendientes(actorId: string) {
     const casos = await this.repositorio.listarPendientes(actorId);
 

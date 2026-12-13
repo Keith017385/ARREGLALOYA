@@ -8,21 +8,24 @@ import { AprobacionDesembolsosApiService, SolicitudDesembolso } from './aprobaci
   selector: 'app-aprobacion-desembolsos',
   template: `
     <section aria-labelledby="desembolso-titulo">
-      <h1 id="desembolso-titulo">Solicitudes de desembolso</h1>
-      <p>Revisa el importe solicitado y el fondo disponible antes de aprobar o rechazar cada solicitud.</p>
+      <h1 id="desembolso-titulo">Salidas de fondos por autorizar</h1>
+      <p>Revisa desembolsos y reembolsos, el importe solicitado y el fondo disponible antes de aprobar o rechazar.</p>
+      <p class="note"><strong>Documentación:</strong> el esquema PostgreSQL actual no contiene una tabla que vincule archivos con solicitudes financieras de desembolso. Por eso esta pantalla presenta los datos financieros, pero no puede mostrar adjuntos del trabajador.</p>
       <button type="button" class="btn btn-outline" [disabled]="guardando || cargando" (click)="cargar()">Actualizar bandeja</button>
       <p *ngIf="cargando" role="status">Consultando solicitudes de desembolso…</p>
       <p *ngIf="error" role="alert">{{ error }}</p>
       <p *ngIf="mensaje" role="status">{{ mensaje }}</p>
-      <p *ngIf="solicitudes && solicitudes.length === 0">No hay solicitudes de desembolso pendientes.</p>
+      <p *ngIf="solicitudes && solicitudes.length === 0">No hay salidas de fondos pendientes.</p>
 
       <div class="request-list" *ngIf="solicitudes as lista">
         <article class="request-card" *ngFor="let solicitud of lista">
           <div>
-            <h2>Solicitud #{{ solicitud.solicitudFinancieraId }} · Reserva #{{ solicitud.reservaId }}</h2>
-            <p *ngIf="solicitud.documentosDisponibles === null" class="warning">No se pudo verificar el respaldo. Consulta con soporte.</p>
-            <p *ngIf="solicitud.documentosDisponibles === false">Sin respaldo adjunto.</p>
-            <a *ngIf="solicitud.documentosDisponibles" [href]="'/api/administracion/desembolsos/' + solicitud.solicitudFinancieraId + '/documento'" target="_blank" rel="noopener">Descargar respaldo</a>
+            <h2>{{ solicitud.tipo === 'reembolso' ? 'Reembolso' : 'Desembolso' }} #{{ solicitud.solicitudFinancieraId }} · Reserva #{{ solicitud.reservaId }}</h2>
+            <ng-container *ngIf="solicitud.tipo === 'desembolso'">
+              <p *ngIf="solicitud.documentosDisponibles === null" class="warning">No se pudo verificar el respaldo. Consulta con soporte.</p>
+              <p *ngIf="solicitud.documentosDisponibles === false">Sin respaldo adjunto.</p>
+              <a *ngIf="solicitud.documentosDisponibles" [href]="'/api/administracion/desembolsos/' + solicitud.solicitudFinancieraId + '/documento'" target="_blank" rel="noopener">Descargar respaldo</a>
+            </ng-container>
             <p><strong>Trabajador:</strong> {{ solicitud.trabajadorNombre }} ({{ solicitud.trabajadorId }})</p>
             <p><strong>Cliente:</strong> {{ solicitud.clienteNombre }}</p>
             <p><strong>Solicitado:</strong> {{ solicitud.importeSolicitadoCentavos / 100 | currency:'BOB':'Bs ' }}</p>
@@ -35,7 +38,7 @@ import { AprobacionDesembolsosApiService, SolicitudDesembolso } from './aprobaci
       </div>
 
       <form *ngIf="seleccionada as solicitud" class="decision-form" (ngSubmit)="confirmar()">
-        <h2>Decisión para solicitud #{{ solicitud.solicitudFinancieraId }}</h2>
+        <h2>Decisión para {{ solicitud.tipo === 'reembolso' ? 'reembolso' : 'desembolso' }} #{{ solicitud.solicitudFinancieraId }}</h2>
         <p>Solicitado: {{ solicitud.importeSolicitadoCentavos / 100 | currency:'BOB':'Bs ' }} · Disponible: {{ solicitud.disponibleCentavos / 100 | currency:'BOB':'Bs ' }}</p>
         <label for="desembolso-decision">Decisión</label>
         <select id="desembolso-decision" name="decision" [(ngModel)]="decision" [disabled]="guardando">
@@ -56,7 +59,7 @@ import { AprobacionDesembolsosApiService, SolicitudDesembolso } from './aprobaci
           <button class="btn btn-outline" type="button" (click)="cancelar()" [disabled]="guardando">Cancelar</button>
         </div>
       </form>
-      <p class="note">Aprobar crea una autorización y un compromiso transaccional del fondo. No realiza la transferencia. El movimiento y su confirmación pertenecen al proceso financiero posterior.</p>
+      <p class="note">Aprobar crea una autorización y un compromiso transaccional del fondo. No realiza la transferencia. El movimiento, su confirmación y su comprobante pertenecen al proceso financiero posterior.</p>
     </section>
   `,
   styles: [`

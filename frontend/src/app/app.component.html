@@ -63,6 +63,7 @@
         <button [class.active]="vista === 'servicios' || vista === 'trabajadores'" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null" (click)="navegar('servicios'); filtrar('')">Servicios</button>
         <button [class.active]="vista === 'solicitud'" [attr.aria-current]="vista === 'solicitud' ? 'page' : null" (click)="solicitar()">Mis solicitudes</button>
         <button [class.active]="vista === 'mis-anticipos'" [attr.aria-current]="vista === 'mis-anticipos' ? 'page' : null" (click)="navegar('mis-anticipos')">Mis reservas y pagos</button>
+        <button [class.active]="vista === 'mis-devoluciones'" [attr.aria-current]="vista === 'mis-devoluciones' ? 'page' : null" (click)="navegar('mis-devoluciones')">Mis devoluciones</button>
         <button [class.active]="vista === 'trabajadores-conocidos'" [attr.aria-current]="vista === 'trabajadores-conocidos' ? 'page' : null" (click)="navegar('trabajadores-conocidos'); cargarTrabajadoresConocidos()">Mis trabajadores</button>
         <button [class.active]="vista === 'centro-ayuda'" [attr.aria-current]="vista === 'centro-ayuda' ? 'page' : null" (click)="navegar('centro-ayuda')">Ayuda y quejas</button>
       </ng-container>
@@ -105,6 +106,7 @@
         <button (click)="navegar('servicios'); filtrar('')" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null">Servicios</button>
         <button (click)="solicitar()" [attr.aria-current]="vista === 'solicitud' ? 'page' : null">Mis solicitudes</button>
         <button (click)="navegar('mis-anticipos')" [attr.aria-current]="vista === 'mis-anticipos' ? 'page' : null">Mis reservas y pagos</button>
+        <button (click)="navegar('mis-devoluciones')" [attr.aria-current]="vista === 'mis-devoluciones' ? 'page' : null">Mis devoluciones</button>
         <button (click)="navegar('trabajadores-conocidos'); cargarTrabajadoresConocidos()" [attr.aria-current]="vista === 'trabajadores-conocidos' ? 'page' : null">Mis trabajadores</button>
         <button (click)="navegar('centro-ayuda')" [attr.aria-current]="vista === 'centro-ayuda' ? 'page' : null">Ayuda y quejas</button>
       </ng-container>
@@ -369,6 +371,9 @@
   <section class="page-shell" *ngIf="vista === 'mis-anticipos' && cuenta && acceso('mis-anticipos')">
     <app-mis-anticipos></app-mis-anticipos>
   </section>
+  <section class="page-shell" *ngIf="vista === 'mis-devoluciones' && cuenta && acceso('mis-devoluciones')">
+    <app-devoluciones modo="cliente"></app-devoluciones>
+  </section>
   <section class="page-shell" *ngIf="vista === 'centro-ayuda'">
     <app-centro-ayuda *ngIf="acceso('centro-ayuda'); else accesoCentroAyuda"></app-centro-ayuda>
     <ng-template #accesoCentroAyuda>
@@ -419,6 +424,8 @@
         <app-gestion-reclamos *ngSwitchCase="'gestion-reclamos'"></app-gestion-reclamos>
         <app-revision-discrepancias-pago *ngSwitchCase="'revision-pagos'"></app-revision-discrepancias-pago>
         <app-administracion-anticipos *ngSwitchCase="'verificar-anticipos'"></app-administracion-anticipos>
+        <app-devoluciones *ngSwitchCase="'gestion-devoluciones'" modo="administracion"></app-devoluciones>
+        <app-devoluciones *ngSwitchCase="'gestion-devoluciones-super'" modo="superadministracion"></app-devoluciones>
         <app-incidentes-sanciones *ngSwitchCase="'incidentes'"></app-incidentes-sanciones>
         <app-aprobacion-desembolsos *ngSwitchCase="'aprobacion-desembolsos'"></app-aprobacion-desembolsos>
         <app-revision-apelaciones *ngSwitchCase="'apelaciones-administracion'"></app-revision-apelaciones>
@@ -442,6 +449,9 @@
         <span>{{ seccion.detalle }}</span>
       </button>
     </div>
+  </section>
+  <section class="page-shell" *ngIf="vista === 'responder-devoluciones' && acceso('responder-devoluciones')">
+    <app-devoluciones modo="trabajador"></app-devoluciones>
   </section>
   <section class="page-shell" *ngIf="vista === 'perfil-trabajador' && cuenta && acceso(vista)">
     <app-perfil-trabajador [usuarioId]="cuenta.usuarioId"></app-perfil-trabajador>
@@ -470,7 +480,7 @@
     <app-desembolso-trabajador></app-desembolso-trabajador>
   </section>
   <section class="page-shell" *ngIf="vista === 'apelaciones-trabajador' && cuenta && acceso(vista)"><app-mis-apelaciones></app-mis-apelaciones></section>
-  <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','mis-servicios','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','documentacion-trabajador','quejas-clientes','centro-ayuda','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos'].includes(vista)) && !acceso(vista)">
+  <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','mis-servicios','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','documentacion-trabajador','quejas-clientes','centro-ayuda','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos','mis-devoluciones','responder-devoluciones','gestion-devoluciones','gestion-devoluciones-super'].includes(vista)) && !acceso(vista)">
     <h1>{{ cuenta ? 'Acceso restringido' : 'Inicia sesión para continuar' }}</h1>
     <p *ngIf="cuenta">Tu cuenta no tiene acceso a esta sección.</p>
     <button class="btn" *ngIf="!cuenta" (click)="abrirSesion()">Iniciar sesión</button>

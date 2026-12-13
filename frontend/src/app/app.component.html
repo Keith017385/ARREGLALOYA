@@ -53,14 +53,14 @@
     </a>
     <nav aria-label="Navegación principal" *ngIf="!cuenta">
       <button [class.active]="vista === 'inicio'" [attr.aria-current]="vista === 'inicio' ? 'page' : null" (click)="navegar('inicio')">Inicio</button>
-      <button [class.active]="vista === 'servicios' || vista === 'trabajadores'" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null" (click)="q=''; navegar('servicios'); cargar()">Servicios</button>
+      <button [class.active]="vista === 'servicios' || vista === 'trabajadores'" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null" (click)="navegar('servicios'); filtrar('')">Servicios</button>
       <button (click)="navegar('como')" [class.active]="vista === 'como'" [attr.aria-current]="vista === 'como' ? 'page' : null">¿Cómo funciona?</button>
       <button (click)="navegar('nosotros')" [class.active]="vista === 'nosotros'" [attr.aria-current]="vista === 'nosotros' ? 'page' : null">Nosotros</button>
     </nav>
     <nav class="role-nav" aria-label="Secciones de tu espacio" *ngIf="cuenta">
       <ng-container *ngIf="tieneRol('cliente') && cuenta.estado === 'activo'">
         <button [class.active]="vista === 'inicio'" [attr.aria-current]="vista === 'inicio' ? 'page' : null" (click)="navegar('inicio')">Inicio</button>
-        <button [class.active]="vista === 'servicios' || vista === 'trabajadores'" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null" (click)="q=''; navegar('servicios'); cargar()">Servicios</button>
+        <button [class.active]="vista === 'servicios' || vista === 'trabajadores'" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null" (click)="navegar('servicios'); filtrar('')">Servicios</button>
         <button [class.active]="vista === 'solicitud'" [attr.aria-current]="vista === 'solicitud' ? 'page' : null" (click)="solicitar()">Mis solicitudes</button>
         <button [class.active]="vista === 'mis-anticipos'" [attr.aria-current]="vista === 'mis-anticipos' ? 'page' : null" (click)="navegar('mis-anticipos')">Mis reservas y pagos</button>
         <button [class.active]="vista === 'trabajadores-conocidos'" [attr.aria-current]="vista === 'trabajadores-conocidos' ? 'page' : null" (click)="navegar('trabajadores-conocidos'); cargarTrabajadoresConocidos()">Mis trabajadores</button>
@@ -102,7 +102,7 @@
     <ng-container *ngIf="cuenta">
       <ng-container *ngIf="tieneRol('cliente') && cuenta.estado === 'activo'">
         <button (click)="navegar('inicio')" [attr.aria-current]="vista === 'inicio' ? 'page' : null">Inicio</button>
-        <button (click)="q=''; navegar('servicios'); cargar()" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null">Servicios</button>
+        <button (click)="navegar('servicios'); filtrar('')" [attr.aria-current]="vista === 'servicios' || vista === 'trabajadores' ? 'page' : null">Servicios</button>
         <button (click)="solicitar()" [attr.aria-current]="vista === 'solicitud' ? 'page' : null">Mis solicitudes</button>
         <button (click)="navegar('mis-anticipos')" [attr.aria-current]="vista === 'mis-anticipos' ? 'page' : null">Mis reservas y pagos</button>
         <button (click)="navegar('trabajadores-conocidos'); cargarTrabajadoresConocidos()" [attr.aria-current]="vista === 'trabajadores-conocidos' ? 'page' : null">Mis trabajadores</button>
@@ -134,11 +134,14 @@
           <label for="buscar-inicio">¿Qué servicio necesitas?</label>
           <div class="home-search-row">
             <input id="buscar-inicio" name="busquedaInicio" type="search" [(ngModel)]="q" maxlength="80"
-              placeholder="Ej. Electricidad">
-            <button type="submit" class="btn">Buscar</button>
+              placeholder="Ej. Electricista" list="servicios-sugeridos" autocomplete="off">
+            <datalist id="servicios-sugeridos">
+              <option *ngFor="let opcion of catalogoCompleto" [value]="opcion.nombre"></option>
+            </datalist>
+            <button type="submit" class="btn"><svg aria-hidden="true"><use href="#buscar"/></svg>Buscar</button>
           </div>
         </form>
-        <p class="home-assurance">Profesionales con documentos revisados <span aria-hidden="true">·</span> Cotización antes de reservar</p>
+        <p class="home-assurance"><svg aria-hidden="true"><use href="#escudo"/></svg>Consulta perfiles verificados antes de elegir.</p>
       </div>
       <figure class="home-entry-art">
         <div class="tool-stage fastener-stage">
@@ -153,7 +156,7 @@
     <section class="home-services home-directory" aria-labelledby="servicios-inicio">
       <div class="section-heading">
         <h2 id="servicios-inicio">Categorías</h2>
-        <button class="text-link" type="button" (click)="q=''; navegar('servicios'); cargar()">Ver todos los servicios</button>
+        <button class="text-link" type="button" (click)="navegar('servicios'); filtrar('')">Ver todos los servicios</button>
       </div>
       <p *ngIf="cargando" role="status">Cargando servicios…</p>
       <p *ngIf="error" role="alert">{{ error }} <button class="text-link" type="button" (click)="cargar()">Reintentar</button></p>
@@ -161,7 +164,7 @@
       <ul class="home-category-list" *ngIf="!cargando && !error && categorias.length">
         <li *ngFor="let categoria of categorias">
           <button type="button" (click)="elegir(categoria)">
-            <svg aria-hidden="true"><use [attr.href]="'#' + icono(categoria.nombre)"/></svg>
+            <span class="service-symbol"><svg aria-hidden="true"><use [attr.href]="'#' + icono(categoria.nombre)"/></svg></span>
             <strong>{{ categoria.nombre }}</strong>
             <svg class="home-category-chevron" aria-hidden="true"><use href="#flecha"/></svg>
           </button>
@@ -212,7 +215,7 @@
               <use href="#buscar"/>
             </svg>
             <input aria-label="Buscar servicio" type="search" name="busquedaCatalogo" [(ngModel)]="q" maxlength="80" placeholder="Buscar un servicio…">
-            <button type="submit" class="btn">Buscar</button>
+            <button type="submit" class="btn"><svg aria-hidden="true"><use href="#buscar"/></svg>Buscar</button>
           </form>
           <button class="btn btn-outline filter-btn" type="button" aria-controls="filtros-catalogo" [attr.aria-expanded]="filtros" (click)="filtros = !filtros">
             <svg>
@@ -223,6 +226,10 @@
           <p>Filtra por categoría</p>
           <button type="button" (click)="filtrar('')" class="chip" [attr.aria-pressed]="!categoriaActiva">Todas</button>
           <button type="button" *ngFor="let opcion of catalogoCompleto" (click)="filtrar(opcion.nombre)" class="chip" [attr.aria-pressed]="categoriaActiva === opcion.nombre">{{ opcion.nombre }}</button>
+        </div>
+        <div class="applied-query" *ngIf="consultaAplicada && !cargando">
+          <span>Resultados para <strong>«{{ consultaAplicada }}»</strong></span>
+          <button type="button" (click)="filtrar('')">Limpiar <span aria-hidden="true">×</span></button>
         </div>
         <p class="catalogue-feedback" role="status" *ngIf="cargando">Buscando servicios…</p>
         <div class="empty-state" *ngIf="error" role="alert">
@@ -288,6 +295,7 @@
         <article class="worker-empty" *ngIf="!trabajadoresCargando && !errorTrabajadores && !trabajadores.length">
           <h2>No hay trabajadores verificados disponibles</h2>
           <p>Por ahora no encontramos perfiles con este servicio y documentos aprobados. Intenta más tarde o elige otro servicio.</p>
+          <button class="btn btn-outline" type="button" (click)="navegar('servicios'); filtrar('')">Explorar otras categorías</button>
         </article>
       </div>
       <aside class="help-card">
@@ -328,7 +336,7 @@
     <article class="worker-empty" *ngIf="!trabajadoresConocidosCargando && !errorTrabajadoresConocidos && !trabajadoresConocidos.length">
       <h2>Aún no tienes trabajadores en tu historial</h2>
       <p>Cuando completes una reserva, el trabajador aparecerá aquí para que puedas encontrarlo de nuevo.</p>
-      <button class="btn" type="button" (click)="q=''; navegar('servicios'); cargar()">Explorar servicios</button>
+      <button class="btn" type="button" (click)="navegar('servicios'); filtrar('')">Explorar servicios</button>
     </article>
   </section>
   <section class="page-shell editorial-page" *ngIf="vista === 'solicitud'">

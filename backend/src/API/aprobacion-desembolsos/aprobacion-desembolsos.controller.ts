@@ -15,11 +15,6 @@ import {
 } from '@nestjs/common';
 
 interface SolicitudAutenticada { user?: { usuarioId?: unknown }; }
-const MAX_BIGINT_POSTGRES = 9223372036854775807n;
-function esIdValido(valor: unknown): valor is string {
-  return typeof valor === 'string' && /^[1-9][0-9]{0,18}$/.test(valor)
-    && BigInt(valor) <= MAX_BIGINT_POSTGRES;
-}
 function obtenerActor(solicitud: SolicitudAutenticada): string {
   const actorId = solicitud.user?.usuarioId;
   if (!esIdValido(actorId)) throw new UnauthorizedException('Inicia sesión para acceder a las funciones administrativas.');
@@ -42,6 +37,7 @@ function traducirError(error: unknown): never {
 interface CuerpoDecisionDesembolso { decision?: unknown; importeAutorizadoCentavos?: unknown; motivo?: unknown; }
 
 import { AprobacionDesembolsosService } from '../../SERVICE/aprobacion-desembolsos/aprobacion-desembolsos.service';
+import { esIdValido } from '../autenticacion/sesion';
 
 @Controller('administracion')
 export class AprobacionDesembolsosController {

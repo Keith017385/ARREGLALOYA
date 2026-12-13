@@ -1,3 +1,4 @@
+import { verificarPrecioParaCierre } from './verificar-precio-cierre';
 import type { Pool } from 'pg';
 
 export interface CodigoFinalizacionGuardado {
@@ -53,6 +54,7 @@ export class PostgresEmisionCodigoRepository {
         throw new Error('La reserva debe estar en ejecucion para generar un codigo.');
       }
 
+      await verificarPrecioParaCierre(cliente, reservaId);
       const { rows: [guardado] } =
         await cliente.query<CodigoFinalizacionGuardado>(
           `

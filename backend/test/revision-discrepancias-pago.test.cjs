@@ -136,3 +136,24 @@ test('el controlador exige sesion y devuelve 409 ante una resolucion duplicada',
     (e) => e.getStatus() === 409,
   );
 });
+
+test('Resumen de discrepancias conserva el total por encima de 50 y distingue cero de acceso denegado', async () => {
+  const { RevisionDiscrepanciasPagoService } =
+    require('../dist/SERVICE/revision-discrepancias-pago/revision-discrepancias-pago.service');
+  let total = 73;
+  const repo = new PostgresRevisionDiscrepanciasPagoRepository({
+    async query(sql, args) {
+      assert.deepEqual(args, ['21']);
+      assert.doesNotMatch(sql, /LIMIT 50|jsonb_agg/i);
+      return { rows: [{ total }] };
+    },
+  });
+  const api = new RevisionDiscrepanciasPagoController(new RevisionDiscrepanciasPagoService(repo));
+  const sesion = { user: { usuarioId: '21' } };
+  await assert.rejects(api.contar({}), e => e.getStatus() === 401);
+  assert.deepEqual(await api.contar(sesion), { total: 73 });
+  total = 0;
+  assert.deepEqual(await api.contar(sesion), { total: 0 });
+  total = null;
+  await assert.rejects(api.contar(sesion), e => e.getStatus() === 403);
+});

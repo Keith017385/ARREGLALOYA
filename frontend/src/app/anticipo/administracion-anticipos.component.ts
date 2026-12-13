@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 
 interface AnticipoPendiente {
+  tipo: 'anticipo' | 'complemento_anticipo';
   id: string;
   reservaId: string;
   cliente: string;
@@ -14,6 +15,7 @@ interface AnticipoPendiente {
 }
 
 interface EventoHistorialAnticipo {
+  tipo: 'anticipo' | 'complemento_anticipo';
   id: string;
   declaracionId: string;
   reservaId: string;
@@ -40,7 +42,7 @@ interface EventoHistorialAnticipo {
     <section class="empty" *ngIf="!cargando && anticipos?.length === 0">No hay anticipos pendientes de verificación.</section>
     <article class="advance-review" *ngFor="let anticipo of anticipos">
       <div class="review-top">
-        <div><span class="eyebrow">RESERVA #{{ anticipo.reservaId }} · DECLARACIÓN #{{ anticipo.id }}</span>
+        <div><span class="eyebrow">{{ anticipo.tipo === 'complemento_anticipo' ? 'COMPLEMENTO' : 'ANTICIPO' }} · RESERVA #{{ anticipo.reservaId }} · DECLARACIÓN #{{ anticipo.id }}</span>
           <h2>{{ anticipo.cliente }}</h2><p>{{ anticipo.servicio }}</p></div>
         <strong class="amount">Bs {{ anticipo.importe }}</strong>
       </div>
@@ -79,7 +81,7 @@ interface EventoHistorialAnticipo {
       <p *ngIf="historial.length === 0" class="helper">Todavía no hay movimientos registrados.</p>
       <p *ngIf="historial.length && historialFiltrado().length === 0" class="helper">No hay resultados para esa búsqueda.</p>
       <article class="history-row" *ngFor="let evento of historialFiltrado()">
-        <strong>{{ etiquetaAccion(evento.accion) }} · ANT-{{ evento.declaracionId }}</strong>
+        <strong>{{ evento.tipo === 'complemento_anticipo' ? 'Complemento' : 'Anticipo' }} · {{ etiquetaAccion(evento.accion) }} · ANT-{{ evento.declaracionId }}</strong>
         <span>Reserva #{{ evento.reservaId }} · {{ evento.cliente }}</span>
         <span>{{ evento.registradaEn | date:'dd/MM/yyyy HH:mm':'-0400' }} · Registrado por {{ evento.actor }}</span>
         <span *ngIf="evento.referencia">Referencia bancaria: {{ evento.referencia }}</span>
@@ -205,7 +207,9 @@ export class AdministracionAnticiposComponent implements OnInit {
       () => {
         this.ocupado = '';
         this.mensaje = decision === 'acreditada'
-          ? `Pago acreditado. La reserva #${anticipo.reservaId} quedó confirmada.`
+          ? (anticipo.tipo === 'complemento_anticipo'
+            ? `Complemento acreditado. La reserva #${anticipo.reservaId} conserva su estado.`
+            : `Pago acreditado. La reserva #${anticipo.reservaId} quedó confirmada.`)
           : `Declaración rechazada. El motivo aparecerá en el seguimiento de la reserva #${anticipo.reservaId}.`;
         this.cargar();
         this.cargarHistorial();

@@ -14,6 +14,13 @@ export interface PropuestaPrecioGuardada {
   decisionRegistrada: null;
 }
 
+export interface EstadoCambioPrecio {
+  rol: 'cliente' | 'trabajador';
+  enEjecucion: boolean;
+  precioVigente: number;
+  pendiente: { id: string; motivo: string; variacion: number; precioPropuesto: number } | null;
+}
+
 export interface AjustePrecio {
   anticipoObjetivo: number;
   comisionObjetivo: number;
@@ -35,6 +42,15 @@ export interface ComplementoAnticipoPendiente {
   anticipoObjetivo: string;
   anticipoRecibido: string;
   complementoPendiente: string;
+  instrucciones: {
+    configurado: boolean;
+    banco: string | null;
+    beneficiario: string | null;
+    cuenta: string | null;
+    modoDemo: boolean;
+  };
+  estadoComprobante: 'pendiente' | 'acreditada' | 'rechazada' | null;
+  motivoRechazo: string | null;
 }
 
 export interface SolicitudComplementoAnticipo {
@@ -47,14 +63,19 @@ export interface SolicitudComplementoAnticipo {
 export class ModificacionPrecioApiService {
   constructor(private readonly http: HttpClient) {}
 
+  consultar(reservaId: string): Observable<EstadoCambioPrecio> {
+    return this.http.get<EstadoCambioPrecio>(`${this.rutaReserva(reservaId)}/modificaciones-precio`);
+  }
+
   proponer(
     reservaId: string,
     variacionCentavos: number,
     motivo: string,
+    precioBase: number,
   ): Observable<PropuestaPrecioGuardada> {
     return this.http.post<PropuestaPrecioGuardada>(
       `${this.rutaReserva(reservaId)}/modificaciones-precio`,
-      { variacion: variacionCentavos, motivo },
+      { variacion: variacionCentavos, motivo, precioBase },
     );
   }
 
@@ -62,11 +83,12 @@ export class ModificacionPrecioApiService {
     reservaId: string,
     propuestaId: string,
     decision: DecisionPrecio,
+    precioBase: number,
   ): Observable<ResultadoDecisionPrecio> {
     const propuesta = encodeURIComponent(propuestaId);
     return this.http.post<ResultadoDecisionPrecio>(
       `${this.rutaReserva(reservaId)}/modificaciones-precio/${propuesta}/decision`,
-      { decision },
+      { decision, precioBase },
     );
   }
 
@@ -84,6 +106,15 @@ export class ModificacionPrecioApiService {
     return this.http.post<SolicitudComplementoAnticipo>(
       `${this.rutaReserva(reservaId)}/complemento-anticipo/solicitudes`,
       {},
+    );
+  }
+
+  adjuntarComprobante(reservaId: string, solicitudId: string, archivo: File) {
+    const cuerpo = new FormData();
+    cuerpo.append('comprobante', archivo);
+    return this.http.post(
+      `${this.rutaReserva(reservaId)}/complemento-anticipo/solicitudes/${encodeURIComponent(solicitudId)}/declaraciones`,
+      cuerpo,
     );
   }
 

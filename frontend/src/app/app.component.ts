@@ -341,12 +341,14 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   volverDeOperacion(): void {
-    const eraTrabajador = this.tipoOperacion === 'cancelacion-trabajador';
-    const eraCancelacion = eraTrabajador || this.tipoOperacion === 'cancelacion';
+    const eraModificacion = this.tipoOperacion === 'modificacion';
+    const eraCancelacionTrabajador = this.tipoOperacion === 'cancelacion-trabajador';
+    const eraTrabajador = eraCancelacionTrabajador || (eraModificacion && this.tieneRol('trabajador') && !this.tieneRol('cliente'));
+    const eraCancelacion = eraCancelacionTrabajador || this.tipoOperacion === 'cancelacion';
     this.tipoOperacion = '';
-    if (eraCancelacion) {
+    if (eraCancelacion || eraModificacion) {
       const url = new URL(window.location.href);
-      url.searchParams.delete(eraTrabajador ? 'cancelarServicio' : 'cancelarReserva');
+      url.searchParams.delete(eraModificacion ? 'modificarReserva' : (eraCancelacionTrabajador ? 'cancelarServicio' : 'cancelarReserva'));
       window.history.replaceState(null, '', url.toString());
     }
     if (eraTrabajador) this.navegar('solicitudes-trabajador');
@@ -512,7 +514,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       ]).pipe(map(conteos => conteos[0] === null || conteos[1] === null ? null : Number(conteos[0]) + Number(conteos[1]))),
       this.obtenerCantidadPendiente('/api/administracion/quejas-clientes', undefined, q => q.estado !== 'cerrada'),
       this.obtenerCantidadPendiente('/api/administracion/reclamos', { estado: 'todos' }, r => r.estado !== 'resuelto'),
-      this.obtenerCantidadPendiente('/api/administracion/discrepancias-pago'),
+      this.http.get<{ total: number }>('/api/administracion/discrepancias-pago/pendientes').pipe(
+        map(resumen => resumen.total), catchError(() => of(null)),
+      ),
       this.obtenerCantidadPendiente('/api/administracion/anticipos-pendientes'),
       this.http.get<{ total: number }>('/api/administracion/incidentes/pendientes').pipe(map(r => r.total), catchError(() => of(null))),
       this.obtenerCantidadPendiente('/api/administracion/apelaciones-sanciones'),

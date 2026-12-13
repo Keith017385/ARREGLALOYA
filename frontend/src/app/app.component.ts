@@ -161,7 +161,15 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     return !!this.cuenta && this.cuenta.roles.includes(rol);
   }
 
+  claveVisible = false;
+
+  private limpiarClave(): void {
+    this.claveVisible = false;
+    this.credenciales.contrasena = '';
+  }
+
   enviarCuenta(): void {
+    if (this.guardandoCuenta) return;
     const registro = this.modal === 'registro';
     this.errorCuenta = '';
     this.mensajeCuenta = '';
@@ -177,7 +185,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.http.post('/api/usuarios/' + (registro ? 'registro' : 'sesion'), datos).subscribe(
       () => {
         this.guardandoCuenta = false;
-        this.credenciales.contrasena = '';
+        this.limpiarClave();
         if (registro) {
           this.modal = 'sesion';
           this.mensajeCuenta = 'Cuenta creada. Ahora inicia sesión con tu correo y contraseña.';
@@ -197,6 +205,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   abrirSesion(): void {
+    this.limpiarClave();
     this.modal = 'sesion';
     this.errorCuenta = '';
     this.mensajeCuenta = '';
@@ -204,6 +213,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   abrirRegistro(): void {
+    this.limpiarClave();
     this.modal = 'registro';
     this.errorCuenta = '';
     this.mensajeCuenta = '';
@@ -223,6 +233,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   cerrarModal(): void {
+    this.limpiarClave();
     this.modal = '';
     this.errorCuenta = '';
     this.mensajeCuenta = '';

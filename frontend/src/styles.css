@@ -2464,3 +2464,23 @@ footer.site-footer > small { grid-column: 3; grid-row: 2; justify-self: end; whi
   .service-catalog .catalog-search .btn svg, .home-search-row .btn svg { display: none; }
   .home-entry .home-assurance { line-height: 1.5; text-align: left; }
 }
+
+.worker-empty .explore-alternatives { margin-top: 1rem; }
+.service-catalog .category-card .category-sub { font-size: .875rem; line-height: 1.4; }
+.account-form .input-feedback { font-weight: 500; line-height: 1.4; font-size: .875rem; }
+.account-form input[aria-invalid="true"] { border-color: var(--error-ink); }
+.password-field { display: grid; gap: 6px; }
+.password-input { position: relative; }
+.password-input input { width: 100%; padding-right: 6rem; min-height: 46px; }
+.password-input button {
+  color: var(--primary);
+  background: transparent;
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  padding: 0 14px;
+  font-size: .88rem;
+  font-weight: 750;
+  border: none;
+  border-radius: 8px;
+}
+.password-input button:hover { background: var(--secondary-container); }

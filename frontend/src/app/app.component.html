@@ -136,7 +136,7 @@
           <label for="buscar-inicio">¿Qué servicio necesitas?</label>
           <div class="home-search-row">
             <input id="buscar-inicio" name="busquedaInicio" type="search" [(ngModel)]="q" maxlength="80"
-              placeholder="Ej. Electricista" list="servicios-sugeridos" autocomplete="off">
+              placeholder="Plomería" list="servicios-sugeridos" autocomplete="off">
             <datalist id="servicios-sugeridos">
               <option *ngFor="let opcion of catalogoCompleto" [value]="opcion.nombre"></option>
             </datalist>
@@ -283,8 +283,8 @@
           <div class="worker-info">
             <h3>{{ persona.nombre }}</h3>
             <p *ngIf="persona.puntuacion; else sinOpiniones">
-              <span class="rating">★ {{ persona.puntuacion }}</span>
-              <span class="muted">({{ persona.opiniones }} reseñas)</span>
+              <span class="rating"><span aria-hidden="true">★</span> {{ persona.puntuacion }} de 5</span>
+              <span class="muted">({{ persona.opiniones }} {{ persona.opiniones === 1 ? 'reseña' : 'reseñas' }})</span>
             </p>
             <ng-template #sinOpiniones><p class="muted">Aún no tiene reseñas.</p></ng-template>
             <p>{{ seleccion }} <span class="muted">· {{ persona.zona }}</span></p>
@@ -328,7 +328,7 @@
         <p>{{ persona.zona }}</p>
         <p *ngIf="persona.categoriaNombre">Servicio anterior: {{ persona.categoriaNombre }}</p>
         <p>{{ persona.reservasCompartidas }} {{ persona.reservasCompartidas === 1 ? 'reserva juntos' : 'reservas juntos' }}<span *ngIf="persona.ultimoServicio"> · Último servicio: {{ persona.ultimoServicio | date:'dd/MM/yyyy':'-0400' }}</span></p>
-        <p *ngIf="persona.puntuacion"><span class="rating">★ {{ persona.puntuacion }}</span>&nbsp;<span class="muted">({{ persona.opiniones }} {{ persona.opiniones === 1 ? 'reseña' : 'reseñas' }})</span></p>
+        <p *ngIf="persona.puntuacion"><span class="rating"><span aria-hidden="true">★</span> {{ persona.puntuacion }} de 5</span>&nbsp;<span class="muted">({{ persona.opiniones }} {{ persona.opiniones === 1 ? 'reseña' : 'reseñas' }})</span></p>
         <p class="known-worker-unavailable" *ngIf="!persona.disponible">No está disponible para nuevas solicitudes en este momento.</p>
       </div>
       <div class="worker-actions">
@@ -536,7 +536,7 @@
       <div class="avatar">{{ iniciales(trabajador.nombre) }}</div>
       <h2 id="modalTitulo">{{ trabajador.nombre }}</h2>
       <p>{{ seleccion }} · {{ trabajador.zona }}</p>
-      <p class="rating" *ngIf="trabajador.puntuacion">★ {{ trabajador.puntuacion }} · {{ trabajador.opiniones }} reseñas</p>
+      <p class="rating" *ngIf="trabajador.puntuacion"><span aria-hidden="true">★</span> {{ trabajador.puntuacion }} de 5 · {{ trabajador.opiniones }} {{ trabajador.opiniones === 1 ? 'reseña válida' : 'reseñas válidas' }}</p>
       <p class="muted" *ngIf="!trabajador.puntuacion">Aún no tiene reseñas publicadas.</p>
       <p class="muted">Perfil de trabajador registrado con documentación aprobada.</p>
       <button class="btn" type="button" (click)="solicitar(trabajador)">Solicitar cotización</button>

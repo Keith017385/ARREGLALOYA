@@ -39,6 +39,7 @@ En una base de desarrollo vacía, instala primero `01_esquema.sql` y `02_reglas_
 - `14_proceso_pago_anticipo.sql`
 - `16_historial_anticipo_y_datos_del_comprobante.sql`
 - `17_verificacion_perfil_y_soporte_cliente.sql`
+- `19_cancelacion_anticipo_revision.sql` para E13. Requiere 14 y 16. La numeración reserva 18 para moderación. Revisar [instalación, permisos y prueba](docs/cancelacion-anticipo.md).
 
 En desarrollo local, las sesiones se guardan en memoria y se reinician al detener el backend. En producción, aplica `12_sesion_http.sql` antes de iniciar el servicio y otorga al usuario del backend permisos sobre esa tabla; configura un `SESSION_SECRET` aleatorio de al menos 32 caracteres. En una base compartida, el propietario debe aplicar solo las migraciones pendientes y otorgar los permisos de acceso correspondientes. Las zonas se cargan por entorno y deben existir para publicar solicitudes. Las cuentas nuevas reciben el rol cliente; la administración de la base debe asignar los demás roles.
 

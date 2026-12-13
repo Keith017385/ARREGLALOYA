@@ -65,6 +65,7 @@ export interface EventoHistorialAnticipo {
 }
 
 export abstract class AnticipoRepository {
+  abstract casoCancelacion(reservaId: string, actorId: string, motivo?: string): Promise<unknown>;
   abstract consultar(reservaId: string, actorId: string): Promise<ProcesoAnticipo | null>;
   abstract listarPropias(actorId: string): Promise<ProcesoAnticipo[]>;
   abstract declararComplemento(reservaId: string, solicitudId: string, actorId: string, datos: DatosPagoAnticipo):
@@ -79,6 +80,7 @@ export abstract class AnticipoRepository {
     motivo: string,
     referencia: string | null,
     fechaTransferencia: Date | null,
+    cancelar?: boolean,
   ): Promise<{ declaracionId: string; reservaId: string; estado: string }>;
   abstract historial(actorId: string): Promise<EventoHistorialAnticipo[]>;
 }

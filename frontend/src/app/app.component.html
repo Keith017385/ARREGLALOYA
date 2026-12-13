@@ -355,8 +355,8 @@
     <app-calificacion-opinion *ngIf="tipoOperacion === 'calificacion'" [reservaId]="reservaIdOperacion"></app-calificacion-opinion>
     <app-reclamo-formal *ngIf="tipoOperacion === 'reclamo'" [reservaId]="reservaIdOperacion"></app-reclamo-formal>
     <app-declaracion-asistencia *ngIf="tipoOperacion === 'asistencia'" [reservaId]="reservaIdOperacion"></app-declaracion-asistencia>
-    <app-cancelacion-trabajador *ngIf="tipoOperacion === 'cancelacion-trabajador'" [reservaId]="reservaIdOperacion"></app-cancelacion-trabajador>
-    <app-cancelacion-cliente *ngIf="tipoOperacion === 'cancelacion'" [reservaId]="reservaIdOperacion"></app-cancelacion-cliente>
+    <app-cancelacion-revision *ngIf="cuenta && (tipoOperacion === 'cancelacion-trabajador' || tipoOperacion === 'cancelacion')"
+      [trabajador]="tipoOperacion === 'cancelacion-trabajador'" [reservaId]="reservaIdOperacion"></app-cancelacion-revision>
   </section>
   <section class="page-shell" *ngIf="vista === 'mis-anticipos' && cuenta && acceso('mis-anticipos')">
     <app-mis-anticipos></app-mis-anticipos>

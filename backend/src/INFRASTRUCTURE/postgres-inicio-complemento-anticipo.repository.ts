@@ -53,6 +53,14 @@ export class PostgresInicioComplementoAnticipoRepository implements InicioComple
           AND vc.cliente_id = $2::bigint
           AND vc.estado IN ('reservada', 'en_ejecucion')
           AND f.complemento_anticipo > 0
+          AND NOT EXISTS (
+            SELECT 1 FROM arreglalo.modificacion_precio m
+            WHERE m.reserva_id = vc.reserva_id
+              AND NOT EXISTS (
+                SELECT 1 FROM arreglalo.decision_modificacion d
+                WHERE d.modificacion_id = m.modificacion_id
+              )
+          )
         `,
         [reservaId, clienteId],
       );

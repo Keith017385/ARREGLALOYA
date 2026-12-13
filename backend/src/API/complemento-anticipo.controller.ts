@@ -4,6 +4,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Header,
   NotFoundException,
   Param,
   Post,
@@ -43,6 +44,7 @@ export class ComplementoAnticipoController {
   constructor(private readonly servicio: ComplementoAnticipoService) {}
 
   @Get()
+  @Header('Cache-Control', 'no-store')
   async consultar(
     @Req() solicitud: SolicitudConUsuario,
     @Param('reservaId') reservaId: string,

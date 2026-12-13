@@ -24,6 +24,7 @@ export interface OperacionesPagoFinal {
     pagoRegistrado: PagoDirectoRegistrado | null;
     enRevision: boolean;
     yaSolicitoRevision: boolean;
+    rechazo?: { pagoId: string; importeCentavos: number; motivo: string };
   }>;
   consultarPlazo(): Promise<{ finalizadaEn: Date | null; ahora: Date }>;
   registrarDiscrepancia(datos: {

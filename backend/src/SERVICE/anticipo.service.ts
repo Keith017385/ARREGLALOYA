@@ -13,25 +13,33 @@ export class AnticipoService {
   async consultar(reservaId: string, actorId: string) {
     const proceso = await this.repo.consultar(reservaId, actorId);
     if (!proceso) throw new Error('No se encontró el anticipo de esta reserva.');
-    return { ...proceso, instrucciones: this.leerInstrucciones() };
+    return { ...proceso, instrucciones: AnticipoService.leerInstrucciones() };
   }
 
   async listarPropias(actorId: string) {
     const procesos = await this.repo.listarPropias(actorId);
-    const instrucciones = this.leerInstrucciones();
+    const instrucciones = AnticipoService.leerInstrucciones();
     return procesos.map((proceso) => ({ ...proceso, instrucciones }));
   }
 
   async declarar(reservaId: string, actorId: string, entrada: {
     comprobante?: DatosPagoAnticipo['comprobante'];
   }) {
-    if (!this.leerInstrucciones().configurado) {
+    if (!AnticipoService.leerInstrucciones().configurado) {
       throw new Error('El administrador todavía no configuró los datos para recibir anticipos.');
     }
 
     return this.repo.declarar(reservaId, actorId, {
       comprobante: entrada.comprobante,
     });
+  }
+
+  declararComplemento(reservaId: string, solicitudId: string, actorId: string,
+    comprobante: NonNullable<DatosPagoAnticipo['comprobante']>) {
+    if (!AnticipoService.leerInstrucciones().configurado) {
+      throw new Error('El administrador todavía no configuró los datos para recibir anticipos.');
+    }
+    return this.repo.declararComplemento(reservaId, solicitudId, actorId, { comprobante });
   }
 
   listarPendientes(actorId: string): Promise<AnticipoPendiente[]> {
@@ -76,7 +84,7 @@ export class AnticipoService {
 
   historial(actorId: string) { return this.repo.historial(actorId); }
 
-  private leerInstrucciones(): InstruccionesAnticipo {
+  static leerInstrucciones(): InstruccionesAnticipo {
     const banco = process.env.ANTICIPO_BANCO?.trim() || null;
     const beneficiario = process.env.ANTICIPO_TITULAR?.trim() || null;
     const cuenta = process.env.ANTICIPO_CUENTA?.trim() || null;

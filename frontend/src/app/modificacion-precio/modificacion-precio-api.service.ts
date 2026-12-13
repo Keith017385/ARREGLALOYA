@@ -42,6 +42,15 @@ export interface ComplementoAnticipoPendiente {
   anticipoObjetivo: string;
   anticipoRecibido: string;
   complementoPendiente: string;
+  instrucciones: {
+    configurado: boolean;
+    banco: string | null;
+    beneficiario: string | null;
+    cuenta: string | null;
+    modoDemo: boolean;
+  };
+  estadoComprobante: 'pendiente' | 'acreditada' | 'rechazada' | null;
+  motivoRechazo: string | null;
 }
 
 export interface SolicitudComplementoAnticipo {
@@ -97,6 +106,15 @@ export class ModificacionPrecioApiService {
     return this.http.post<SolicitudComplementoAnticipo>(
       `${this.rutaReserva(reservaId)}/complemento-anticipo/solicitudes`,
       {},
+    );
+  }
+
+  adjuntarComprobante(reservaId: string, solicitudId: string, archivo: File) {
+    const cuerpo = new FormData();
+    cuerpo.append('comprobante', archivo);
+    return this.http.post(
+      `${this.rutaReserva(reservaId)}/complemento-anticipo/solicitudes/${encodeURIComponent(solicitudId)}/declaraciones`,
+      cuerpo,
     );
   }
 

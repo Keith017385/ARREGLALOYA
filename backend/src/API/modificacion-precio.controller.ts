@@ -81,6 +81,7 @@ async function ejecutarOperacion<T>(
       case 'No se encontro la propuesta en esta reserva.':
         throw new NotFoundException('No se encontró la propuesta en esta reserva.');
 
+      case 'Hay un complemento en revisión. Espera la decisión administrativa.':
       case 'Ya hay una propuesta pendiente de respuesta.':
       case 'El precio vigente cambió. Vuelve a consultar.':
         throw new ConflictException(error.message);

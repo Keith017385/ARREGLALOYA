@@ -145,6 +145,13 @@ async function insertarPropuesta(
   cliente: PoolClient,
   propuesta: PropuestaPrecioNueva,
 ): Promise<PropuestaPrecioGuardada> {
+  const revision = await cliente.query(
+    `SELECT 1 FROM arreglalo.solicitud_financiera sf
+     JOIN arreglalo.movimiento_financiero m USING (solicitud_financiera_id)
+     WHERE sf.reserva_id = $1 AND sf.tipo = 'complemento_anticipo'
+       AND m.estado IN ('iniciado','incierto') LIMIT 1`, [propuesta.reservaId],
+  );
+  if (revision.rowCount) throw new Error('Hay un complemento en revisión. Espera la decisión administrativa.');
   const { rows } = await cliente.query<{ id: string; propuestaEn: Date }>(
     `
     INSERT INTO arreglalo.modificacion_precio (

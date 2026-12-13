@@ -6,8 +6,7 @@
     "clean": "node scripts/with-compatible-node.cjs clean",
     "build": "node scripts/with-compatible-node.cjs build",
     "start": "node scripts/with-compatible-node.cjs start",
-    "test": "node scripts/with-compatible-node.cjs test",
-    "seed:demo": "node scripts/with-compatible-node.cjs seed:demo"
+    "test": "node scripts/with-compatible-node.cjs test"
   },
   "dependencies": {
     "@nestjs/common": "11.2.12",

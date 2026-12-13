@@ -30,3 +30,12 @@ test('una falla de conexión devuelve 503 sin revelar el error interno', async (
   const s = new CategoriasService({pool:{query:async()=>{throw Error('secreto');}}});
   await assert.rejects(s.listar(''), e => e.getStatus()===503 && !e.message.includes('secreto'));
 });
+
+test('la búsqueda normaliza oficios, acentos combinados y espacios sin inventar categorías', async () => {
+  const { CategoriasService } = require('../dist/SERVICE/categorias.service');
+  const servicio = new CategoriasService({ listar: async texto => texto });
+  assert.equal(await servicio.listar(' PlOmErO '), 'plomería');
+  assert.equal(await servicio.listar('electricista'), 'electricidad');
+  assert.equal(await servicio.listar('reparacio\u0301n    de  equipos'), 'reparación de equipos');
+  assert.equal(await servicio.listar('  '), '');
+});

@@ -11,6 +11,7 @@ import { AppModule } from './app.module';
 import session, { type SessionOptions } from 'express-session';
 import type { Request, Response, NextFunction } from 'express';
 import connectPgSimple from 'connect-pg-simple';
+import { BajaService } from './SERVICE/baja.service';
 import { UsuariosRepository } from './CORE/usuarios/usuarios.repository';
 import { DbService } from './INFRASTRUCTURE/db.service';
 import { NOMBRE_COOKIE_SESION } from './API/usuarios.controller';
@@ -133,6 +134,9 @@ async function iniciar(): Promise<void> {
     try {
       if (req.session.usuarioId) {
         const usuario = await usuarios.buscarUsuario(req.session.usuarioId);
+        if (usuario?.estado === 'eliminado') {
+          delete req.session.usuarioId;
+        }
         if (usuario && ['activo', 'suspendido_voluntario'].includes(usuario.estado)) {
           const soloPerfil = req.method === 'GET' && req.path === '/api/usuarios/perfil';
           if (usuario.estado === 'activo' || soloPerfil) req.user = { usuarioId: usuario.usuarioId };
@@ -177,6 +181,7 @@ async function iniciar(): Promise<void> {
   // plataforma no lo alcanzaria y el sitio responderia que no arranco.
   const direccion = enProduccion ? '0.0.0.0' : '127.0.0.1';
   await app.listen(puerto, direccion);
+  app.get(BajaService).iniciar();
   console.log(`API en http://${direccion}:${puerto}/api`);
 }
 

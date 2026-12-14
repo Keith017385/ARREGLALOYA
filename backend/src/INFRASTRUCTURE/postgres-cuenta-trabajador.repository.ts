@@ -1,3 +1,4 @@
+import { bloqueoBaja } from './bloqueo-baja';
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { PoolClient } from 'pg';
 import {
@@ -14,7 +15,10 @@ export class PostgresCuentaTrabajadorRepository extends CuentaTrabajadorReposito
 
   async obtener(usuarioId: string): Promise<CuentaTrabajador | null> {
     const sql = `SELECT u.usuario_id::text AS "usuarioId", u.estado,
-        CASE WHEN u.estado = 'suspendido_voluntario' THEN s.inicio END AS "suspendidaDesde"
+        CASE WHEN u.estado = 'suspendido_voluntario' THEN s.inicio END AS "suspendidaDesde",
+        s.inicio + interval '720 hours' AS "revisionEn",
+        CASE WHEN s.inicio IS NOT NULL THEN ${bloqueoBaja}
+          ELSE false END AS "bajaBloqueada"
       FROM arreglalo.usuario u
       JOIN arreglalo.trabajador t ON t.usuario_id = u.usuario_id
       LEFT JOIN LATERAL (

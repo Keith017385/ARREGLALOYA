@@ -39,6 +39,9 @@ import { PropietarioTrabajadorGuard } from './API/propietario-trabajador.guard';
 import { PerfilTrabajadorController } from './API/perfil-trabajador.controller';
 import { DocumentoVerificacionController } from './API/documento-verificacion.controller';
 import { SolicitudDisponibleController } from './API/solicitud-disponible.controller';
+import { BajaController } from './API/baja.controller';
+import { BajaService } from './SERVICE/baja.service';
+import { BajaRepository } from './INFRASTRUCTURE/baja.repository';
 import { CuentaTrabajadorController } from './API/cuenta-trabajador.controller';
 import { CancelacionTrabajadorController } from './API/cancelacion-trabajador/cancelacion-trabajador.controller';
 import { DocumentacionTrabajadorController } from './API/documentacion-trabajador/documentacion-trabajador.controller';
@@ -84,7 +87,7 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
     PerfilTrabajadorController,
     DocumentoVerificacionController,
     SolicitudDisponibleController,
-    CuentaTrabajadorController,
+    BajaController, CuentaTrabajadorController,
     CancelacionTrabajadorController,
     DocumentacionTrabajadorController,
     GestionReclamosController,
@@ -94,6 +97,6 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
     SoporteClienteController,
     DevolucionController,
   ],
-  providers: [MultasService, { provide: RepositorioMultas, useClass: MultasRepository }, ModeracionOpinionesService, ...casosDeUsoProviders, PropietarioTrabajadorGuard],
+  providers: [BajaRepository, BajaService, MultasService, { provide: RepositorioMultas, useClass: MultasRepository }, ModeracionOpinionesService, ...casosDeUsoProviders, PropietarioTrabajadorGuard],
 })
 export class AppModule {}

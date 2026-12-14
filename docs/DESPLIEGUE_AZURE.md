@@ -122,9 +122,18 @@ sale en la URL del sitio, no es un secreto.
 
 ## 6. Desplegar
 
-El workflow `.github/workflows/azure.yml` se dispara solo cuando entra algo en
-`main`, y también a mano desde la pestaña **Actions > Desplegar en Azure > Run
-workflow**.
+El workflow `.github/workflows/azure.yml` se dispara **a mano**, desde la
+pestaña **Actions > Desplegar en Azure > Run workflow**.
+
+Va a mano a propósito: mientras Azure no exista y el secreto no esté cargado,
+un disparo automático solo dejaría un fallo en rojo que no dice nada. Cuando
+el primer despliegue salga bien, se descomentan estas dos líneas del archivo
+y a partir de ahí cada cambio en `main` sube solo:
+
+```yaml
+  # push:
+  #   branches: [main]
+```
 
 Lo que hace, en orden: compila Angular optimizado con Node 14, instala y
 **prueba** la API con Node 22, la compila, quita las dependencias de

@@ -1,10 +1,14 @@
 name: Desplegar en Azure
 
-# A mano desde la pestaña Actions, y cada vez que entra algo en main.
+# Solo a mano, desde la pestana Actions. A proposito: mientras Azure no este
+# creado y el secreto cargado, un disparo automatico al entrar algo en main
+# solo dejaria un fallo en rojo que no dice nada. Cuando el primer despliegue
+# a mano salga bien, se descomentan las dos lineas de abajo y a partir de ahi
+# cada cambio en main sube solo.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
+  # push:
+  #   branches: [main]
 
 env:
   # El nombre del App Service, tal cual aparece en el portal de Azure.

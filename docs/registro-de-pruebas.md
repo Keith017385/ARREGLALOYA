@@ -461,3 +461,24 @@ toca (punto 4 de la tabla). Lo único que cambia es qué error ve alguien que no
 tenía por qué llegar ahí, y ese error no revela nada: dice cuántos caracteres
 admite un campo. Se deja documentado en lugar de añadir una consulta por
 escritura para reordenarlo.
+
+### 9.9 Pasada por la interfaz, con el backend reiniciado
+
+Reiniciado el backend con el código nuevo, se recorrieron las pantallas en el
+navegador, entrando con las tres cuentas.
+
+| Pantalla | Lo que se comprobó |
+| :-- | :-- |
+| Superadministración → Cuenta de transferencia | Carga los tres datos desde la base. El QR muestra la etiqueta «QR activo», la imagen y el botón de quitarlo. En la barra lateral, la sección no lleva contador de pendientes, porque no tiene cola que contar |
+| Pago del anticipo, **con** QR (reserva #14) | Banco, titular, cuenta e importe, y debajo «O paga escaneando el QR» con la imagen y la nota de que es por el mismo importe |
+| Pago del anticipo, **sin** QR | Quitado el QR, la misma pantalla vuelve exactamente a lo de antes: ni hueco, ni encabezado suelto, ni maquetación rota |
+| Mi perfil, cliente | «La foto es opcional. Si no la pones, seguimos mostrando tus iniciales». Tras subirla, la imagen aparece en el círculo y salen **«Cambiar la foto»** y **«Quitar la foto»** |
+| Mi perfil, administración | «Tu rol necesita una foto de perfil: clientes y trabajadores ven quién atiende su caso». Tras subirla, el único botón es **«Guardar foto»**: no se le ofrece quitarla |
+
+La diferencia entre las dos últimas filas es la prueba de que la regla de
+obligatoriedad llega hasta la interfaz y no se queda en la API.
+
+Estado en que quedó la base para la defensa: la cuenta con datos ficticios de
+demostración, sin QR cargado (su estado por defecto), el cliente de prueba con
+foto y las cuentas de administración y superadministración sin ella, para poder
+demostrar en vivo el aviso de rol obligatorio y la subida.

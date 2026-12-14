@@ -2548,15 +2548,25 @@ footer.site-footer > small { grid-column: 3; grid-row: 2; justify-self: end; whi
    capa y sobre un degradado suave ese salto se ve. Cubriendola entera, el unico
    borde que queda es el de la tarjeta. */
 .home-entry { overflow: visible; }
-.home-entry-art {
-  position: absolute;
-  inset: 0;
-  width: auto;
-  height: auto;
-  min-height: 0;
-  overflow: hidden;
-  border-radius: inherit;
-  z-index: 0;
+/* Solo en pantalla ancha. Apilada, la portada va debajo del texto y alli su
+   borde es un costado mas, que no molesta; encima del texto si estorbaria. */
+@media (min-width: 901px) {
+  .home-entry-art {
+    position: absolute;
+    /* Una figura absoluta dentro de una rejilla toma su CELDA como marco, no el
+       contenedor: sin abarcar las dos columnas, inset: 0 solo cubriria la mitad
+       derecha y volveria a verse el borde del lienzo junto al titulo. */
+    grid-column: 1 / -1;
+    grid-row: 1 / -1;
+    inset: 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: auto;
+    overflow: hidden;
+    border-radius: inherit;
+    z-index: 0;
+  }
 }
 .home-entry-text { position: relative; z-index: 2; }
 .fastener-stage { display: block; width: 100%; height: 100%; overflow: visible; }

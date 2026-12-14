@@ -295,7 +295,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (['avisosCancelacion', 'revisionPagos', 'incidentes', 'revisionesAsistencia', 'candidatosAsistencia']
       .some(clave => parametros.get(clave) === '1')) { return true; }
 
-    const pantallas = ['perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
+    const pantallas = ['solicitud', 'perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
       'moderacion-opiniones', 'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
     return !!pantalla && pantallas.includes(pantalla);
@@ -343,10 +343,14 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     } else if (parametros.get('candidatosAsistencia') === '1') {
       this.navegar('candidatos-asistencia');
     }
-    const pantallas = ['perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
+    const pantallas = ['solicitud', 'perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
       'moderacion-opiniones', 'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
-    if (pantalla && pantallas.includes(pantalla)) { this.navegar(pantalla); }
+    if (pantalla && pantallas.includes(pantalla)) {
+      const id = parametros.get('aviso');
+      if (id && /^[1-9][0-9]{0,18}$/.test(id)) this.focoAviso = 'aviso-' + pantalla + '-' + id;
+      this.navegar(pantalla);
+    }
     this.cargar();
   }
   abrirOperacion(operacion: string): void {
@@ -373,7 +377,17 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (eraTrabajador) this.navegar('solicitudes-trabajador');
   }
 
+  private focoAviso = '';
+
   ngAfterViewChecked(): void {
+    const destino = this.focoAviso && document.getElementById(this.focoAviso);
+    if (destino) {
+      this.focoAviso = '';
+      requestAnimationFrame(() => {
+        destino.focus({ preventScroll: true });
+        destino.scrollIntoView({ block: 'center' });
+      });
+    }
     const video = this.fastenerVideo?.nativeElement;
     const canvas = this.fastenerCanvas?.nativeElement;
     if (this.vista !== 'inicio' || !video || !canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

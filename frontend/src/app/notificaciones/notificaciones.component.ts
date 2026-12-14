@@ -2,7 +2,7 @@ import { Component, ElementRef, EventEmitter, HostListener, Input, NgZone, OnCha
 import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 
-interface Aviso { id: string; mensaje: string; creadaEn: string; leida: boolean; }
+interface Aviso { modulo: string; recursoId: string; id: string; mensaje: string; creadaEn: string; leida: boolean; }
 interface Bandeja { usuarioId: string; pendientes: number; avisos: Aviso[]; }
 
 @Component({
@@ -55,12 +55,26 @@ export class NotificacionesComponent implements OnChanges, OnDestroy {
     });
   }
 
-  leer(id: string) {
+  ir(aviso: Aviso) {
+    const { modulo, recursoId } = aviso;
+    const vistas = ['solicitud', 'solicitudes-trabajador', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
+    if (!/^[1-9][0-9]{0,18}$/.test(recursoId) || ![...vistas, 'precio', 'pago'].includes(modulo)) {
+      this.error = 'Este aviso ya no tiene un destino disponible.';
+      return;
+    }
+    const ruta = modulo === 'precio' ? '?modificarReserva=' : modulo === 'pago' ? '?reserva=' : '?vista=' + modulo + '&aviso=';
+    const abrir = () => window.location.assign(ruta + recursoId);
+    if (aviso.leida) abrir();
+    else this.leer(aviso.id, abrir);
+  }
+
+  leer(id: string, alLeer?: () => void) {
     if (this.leyendo) return;
     this.leyendo = true;
     this.lectura = this.http.post(this.ruta + '/' + id + '/lectura', {}).subscribe(() => {
       this.leyendo = false;
-      this.actualizar();
+      if (alLeer) alLeer();
+      else this.actualizar();
     }, () => {
       this.leyendo = false;
       this.error = 'No se pudo guardar la lectura.';

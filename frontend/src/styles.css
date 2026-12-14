@@ -2484,3 +2484,7 @@ footer.site-footer > small { grid-column: 3; grid-row: 2; justify-self: end; whi
   border-radius: 8px;
 }
 .password-input button:hover { background: var(--secondary-container); }
+
+.brand-topbar .nav-shell app-notificaciones ~ .mobile-menu,
+.brand-topbar .nav-shell app-notificaciones + .account-actions { margin-left:0; }
+[id^="aviso-"]:focus { outline:3px solid #8654b8; outline-offset:3px; scroll-margin-top:85px; }

@@ -53,7 +53,7 @@ export class NotificacionesService implements OnModuleInit, OnModuleDestroy {
 
   async listar(usuario: string) {
     const { rows } = await this.db.pool.query(`
-      SELECT notificacion_id::text AS id, tipo, mensaje, creada_en AS "creadaEn",
+      SELECT notificacion_id::text AS id, tipo, mensaje, modulo, recurso_id::text AS "recursoId", creada_en AS "creadaEn",
              leida_en IS NOT NULL AS leida, count(*) FILTER (WHERE leida_en IS NULL) OVER ()::int AS pendientes
         FROM arreglalo.notificacion WHERE usuario_id=$1
         ORDER BY (leida_en IS NULL) DESC, notificacion_id DESC LIMIT 30`, [usuario]);

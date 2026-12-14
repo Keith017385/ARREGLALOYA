@@ -119,6 +119,10 @@ export class SolicitudesComponent implements OnInit {
   ngOnInit(): void {
     this.servicios = [{ categoriaId: this.categoriaInicial, descripcion: '' }];
     this.zonaId = this.zonaInicial;
+    const avisoValido = !!this.avisoInicial
+      && /^[1-9][0-9]{0,18}$/.test(this.avisoInicial)
+      && new URLSearchParams(window.location.search).get('vista') === 'solicitud';
+    if (avisoValido) this.mostrarActividad = true;
     this.catalogo.buscar('').subscribe(datos => this.categorias = datos, error => this.mostrarError(error));
     this.http.get<Array<{ id: string; nombre: string }>>('/api/solicitudes/zonas')
       .subscribe(
@@ -128,6 +132,7 @@ export class SolicitudesComponent implements OnInit {
         },
         error => this.mostrarError(error)
       );
+    if (avisoValido) this.cargar();
   }
 
   mostrarMisSolicitudes(): void {

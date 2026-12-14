@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "start": "ng serve --host 127.0.0.1 --port 4200 --proxy-config proxy.conf.json",
-    "build": "ng build"
+    "build": "ng build",
+    "test": "tsc -p tsconfig.test.json && node test/portada.test.cjs"
   },
   "dependencies": {
     "@angular/animations": "9.1.13",

@@ -9,23 +9,24 @@ import {
 } from '@angular/core';
 import {
   ACESFilmicToneMapping,
-  CanvasTexture,
   Clock,
   DirectionalLight,
-  EquirectangularReflectionMapping,
   Fog,
   Group,
   HemisphereLight,
   PCFSoftShadowMap,
   PerspectiveCamera,
-  PMREMGenerator,
-  RepeatWrapping,
+  PointLight,
+  Sprite,
+  SpriteMaterial,
+  AdditiveBlending,
   Scene,
   sRGBEncoding,
   Texture,
   WebGLRenderer
 } from 'three';
-import { colocarPiezas, construirPiezas, EscenaDePiezas, moverPiezas } from './piezas';
+import { brilloDelFoco, colocarPiezas, construirPiezas, EscenaDePiezas, moverPiezas, PiezaFlotante } from './piezas';
+import { cocinarEntorno, cocinarHalo, cocinarMadera, cocinarMicroRelieve } from './texturas';
 
 /**
  * Portada: piezas de ferretería flotando, dibujadas en el navegador.
@@ -59,9 +60,13 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
   private microRelieve: Texture | null = null;
   private madera: Texture | null = null;
   private clave: DirectionalLight | null = null;
+  /** Cada foco con su luz y su halo: la luz vive dentro de la ampolla. */
+  private focos: Array<{ pieza: PiezaFlotante; luz: PointLight; halo: Sprite | null }> = [];
+  private haloTextura: Texture | null = null;
+  private readonly exposicionBase = 1.08;
   /** Centro y alcance del grupo, en fraccion de la mitad visible. */
   private readonly centroDelGrupo = 0.4;
-  private readonly alcanceDelGrupo = 0.58;
+  private readonly alcanceDelGrupo = 0.52;
   private piezas: EscenaDePiezas | null = null;
   private campo: Group | null = null;
   private reloj = new Clock();
@@ -86,18 +91,18 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     renderizador.setClearColor(0x000000, 0);
     renderizador.outputEncoding = sRGBEncoding;
     renderizador.toneMapping = ACESFilmicToneMapping;
-    renderizador.toneMappingExposure = 1.08;
+    renderizador.toneMappingExposure = this.exposicionBase;
     renderizador.shadowMap.enabled = true;
     renderizador.shadowMap.type = PCFSoftShadowMap;
 
     this.escena = new Scene();
-    this.entorno = this.cocinarEntorno(renderizador);
+    this.entorno = cocinarEntorno(renderizador);
     this.escena.environment = this.entorno;
     // Perspectiva atmosferica: lo que esta mas lejos pierde contraste contra el
     // papel. Es el mismo motivo por el que un cerro lejano se ve mas palido.
     this.escena.fog = new Fog(0xf2ebde, 9.6, 16.5);
-    this.microRelieve = this.cocinarMicroRelieve();
-    this.madera = this.cocinarMadera();
+    this.microRelieve = cocinarMicroRelieve();
+    this.madera = cocinarMadera();
 
     this.camara = new PerspectiveCamera(32, 1, 0.1, 100);
     this.camara.position.set(0, 0, 8);
@@ -120,9 +125,33 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     const contra = new DirectionalLight(0xffe8c6, 0.75);
     contra.position.set(1.4, 2.2, -4.5);
     this.escena.add(clave, relleno, contra, clave.target);
-    this.clave = clave;
 
-    this.piezas = construirPiezas(14, 20261214, this.microRelieve, this.madera);
+    this.piezas = construirPiezas(18, 20261214, this.microRelieve, this.madera);
+
+    // Un foco no solo se enciende: alumbra. Cada uno lleva dentro una luz de
+    // caida corta y, encima, un halo que se suma a lo que hay debajo. El halo
+    // hace el trabajo: en este modelo de materiales un metal casi no responde
+    // a la luz directa, solo a lo que refleja, asi que sin el los focos
+    // prenderian sin que se notara en el resto del cuadro.
+    this.haloTextura = cocinarHalo();
+    for (const pieza of this.piezas.piezas) {
+      if (!pieza.foco) { continue; }
+      const luz = new PointLight(0xffd2a0, 0, 7.5, 2);
+      this.escena.add(luz);
+      let halo: Sprite | null = null;
+      if (this.haloTextura) {
+        halo = new Sprite(new SpriteMaterial({
+          map: this.haloTextura,
+          blending: AdditiveBlending,
+          depthWrite: false,
+          transparent: true,
+          opacity: 0
+        }));
+        halo.renderOrder = 2;
+        this.escena.add(halo);
+      }
+      this.focos.push({ pieza, luz, halo });
+    }
     this.campo = this.piezas.grupo;
     this.campo.rotation.x = -0.08;
     this.escena.add(this.campo);
@@ -147,6 +176,11 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     if (this.vigilante && this.vigilante.disconnect) { this.vigilante.disconnect(); }
     window.removeEventListener('resize', this.alRedimensionar);
     if (this.piezas) { this.piezas.liberar(); this.piezas = null; }
+    for (const foco of this.focos) {
+      if (foco.halo) { (foco.halo.material as SpriteMaterial).dispose(); }
+    }
+    this.focos = [];
+    if (this.haloTextura) { this.haloTextura.dispose(); this.haloTextura = null; }
     if (this.entorno) { this.entorno.dispose(); this.entorno = null; }
     if (this.microRelieve) { this.microRelieve.dispose(); this.microRelieve = null; }
     if (this.madera) { this.madera.dispose(); this.madera = null; }
@@ -165,6 +199,26 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     const tiempo = this.reloj.getElapsedTime();
     moverPiezas(this.piezas.piezas, tiempo);
     if (this.campo) { this.campo.rotation.y = Math.sin(tiempo * 0.05) * 0.12; }
+
+    // Los dos focos van a destiempo: encendidos a la vez no contarian nada.
+    let masBrillo = 0;
+    for (const foco of this.focos) {
+      const brillo = brilloDelFoco(tiempo + (foco.pieza.desfaseFoco || 0));
+      // La luz viaja con la ampolla, que se mece: si se quedara quieta, el
+      // halo se despegaria del foco y se notaria enseguida.
+      foco.pieza.objeto.getWorldPosition(foco.luz.position);
+      foco.luz.intensity = brillo * 1.5;
+      if (foco.halo) {
+        foco.halo.position.copy(foco.luz.position);
+        const tamano = 1.15 + brillo * 0.85;
+        foco.halo.scale.set(tamano, tamano, 1);
+        (foco.halo.material as SpriteMaterial).opacity = Math.min(brillo * 0.32, 0.72);
+      }
+      if (brillo > masBrillo) { masBrillo = brillo; }
+    }
+    // Y el fogonazo sube la exposicion de todo el cuadro, que es lo que hace
+    // que parezca que la luz sale de ahi y no de un reflejo.
+    renderizador.toneMappingExposure = this.exposicionBase + masBrillo * 0.085;
 
     renderizador.render(escena, camara);
     this.fotograma = requestAnimationFrame(() => this.dibujar());
@@ -213,155 +267,6 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     } else {
       window.addEventListener('resize', this.alRedimensionar);
     }
-  }
-
-  /**
- * El cielo que refleja el metal, y lo que de verdad lo convierte en metal.
- *
- * Mitad superior clara y mitad inferior oscura: ese salto es el que dibuja el
- * borde brillante y el flanco en sombra de cada pieza. Un cielo todo claro
- * las dejaria planas sobre el papel.
- */
-  private cocinarEntorno(renderizador: WebGLRenderer): Texture | null {
-    const lienzo = document.createElement('canvas');
-    lienzo.width = 1024;
-    lienzo.height = 512;
-    const pincel = lienzo.getContext('2d');
-    if (!pincel) { return null; }
-
-    // Un metal no tiene color propio: devuelve lo que tiene delante. Si el
-    // mundo que refleja es liso, cada cara plana sale de un color plano y la
-    // pieza parece de plastico. Por eso el estudio lleva paneles, huecos
-    // oscuros entre ellos y un horizonte duro: estructura a la que agarrarse.
-    const cielo = pincel.createLinearGradient(0, 0, 0, 512);
-    cielo.addColorStop(0, '#ffffff');
-    cielo.addColorStop(0.13, '#f4f1ea');
-    cielo.addColorStop(0.21, '#716a5e');
-    cielo.addColorStop(0.3, '#fcf9f2');
-    cielo.addColorStop(0.42, '#8d8579');
-    cielo.addColorStop(0.49, '#4a443d');
-    cielo.addColorStop(0.5, '#221d19');
-    cielo.addColorStop(0.63, '#3c342d');
-    cielo.addColorStop(0.73, '#6f6457');
-    cielo.addColorStop(0.85, '#2f2923');
-    cielo.addColorStop(1, '#554b42');
-    pincel.fillStyle = cielo;
-    pincel.fillRect(0, 0, 1024, 512);
-
-    const difuminado = pincel as any;
-    const antes = difuminado.filter;
-    try { difuminado.filter = 'blur(4px)'; } catch (sinFiltro) { /* sin desenfoque sigue valiendo */ }
-
-    // Paneles de luz, con sus huecos. El filo entre uno y otro es lo que deja
-    // la raya de brillo que uno reconoce como metal pulido.
-    pincel.fillStyle = '#ffffff';
-    pincel.fillRect(60, 10, 230, 86);
-    pincel.fillRect(430, 4, 200, 74);
-    pincel.fillStyle = '#fff2dc';
-    pincel.fillRect(760, 18, 180, 66);
-    pincel.fillStyle = '#ffffff';
-    pincel.fillRect(0, 150, 1024, 16);
-    pincel.fillRect(0, 196, 1024, 7);
-
-    // Banderas: lo oscuro de arriba es tan necesario como la luz. Sin ello
-    // el reflejo no tiene contraste y la pieza se queda lavada.
-    pincel.fillStyle = '#4e4840';
-    pincel.fillRect(300, 0, 58, 128);
-    pincel.fillRect(650, 6, 44, 110);
-    pincel.fillStyle = '#39342d';
-    pincel.fillRect(960, 0, 40, 120);
-
-    // Rebote del suelo, en franjas: un ciclorama real no devuelve luz plana.
-    pincel.fillStyle = '#8c8072';
-    pincel.fillRect(0, 366, 1024, 20);
-    pincel.fillStyle = '#6a5f53';
-    pincel.fillRect(0, 404, 1024, 11);
-    try { difuminado.filter = antes || 'none'; } catch (sinFiltro) { /* nada que restaurar */ }
-
-    const textura = new CanvasTexture(lienzo);
-    textura.encoding = sRGBEncoding;
-    textura.mapping = EquirectangularReflectionMapping;
-    const generador = new PMREMGenerator(renderizador);
-    const destino = generador.fromEquirectangular(textura);
-    textura.dispose();
-    generador.dispose();
-    return destino.texture;
-  }
-
-  /**
-   * Pulido desigual.
-   *
-   * Un metal con la misma rugosidad en toda su superficie se lee como plastico,
-   * porque en el mundo real no existe. Estas manchas suaves hacen que el reflejo
-   * se afile en unas zonas y se abra en otras, que es lo que da el aspecto de
-   * pieza usada en vez de maqueta.
-   */
-  private cocinarMicroRelieve(): Texture | null {
-    const lienzo = document.createElement('canvas');
-    lienzo.width = 256;
-    lienzo.height = 256;
-    const pincel = lienzo.getContext('2d');
-    if (!pincel) { return null; }
-    pincel.fillStyle = '#808080';
-    pincel.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 460; i++) {
-      const x = Math.random() * 256;
-      const y = Math.random() * 256;
-      const radio = 5 + Math.random() * 32;
-      const tono = Math.random() > 0.5 ? '255,255,255' : '0,0,0';
-      const mancha = pincel.createRadialGradient(x, y, 0, x, y, radio);
-      mancha.addColorStop(0, 'rgba(' + tono + ',0.15)');
-      mancha.addColorStop(1, 'rgba(' + tono + ',0)');
-      pincel.fillStyle = mancha;
-      pincel.fillRect(x - radio, y - radio, radio * 2, radio * 2);
-    }
-    const textura = new CanvasTexture(lienzo);
-    textura.wrapS = RepeatWrapping;
-    textura.wrapT = RepeatWrapping;
-    textura.repeat.set(3, 3);
-    return textura;
-  }
-
-  /**
-   * Veta de la madera.
-   *
-   * Un marron plano se lee como plastico pintado. La madera se reconoce por
-   * las lineas, y por que no son regulares: unas se juntan, otras se abren,
-   * y de vez en cuando aparece una mas oscura. En un cuerpo de revolucion la
-   * coordenada vertical de la textura corre a lo largo de la pieza, asi que
-   * las lineas van verticales para que la veta siga el mango.
-   */
-  private cocinarMadera(): Texture | null {
-    const lienzo = document.createElement('canvas');
-    lienzo.width = 256;
-    lienzo.height = 256;
-    const pincel = lienzo.getContext('2d');
-    if (!pincel) { return null; }
-    pincel.fillStyle = '#b2834f';
-    pincel.fillRect(0, 0, 256, 256);
-    for (let x = 0; x < 256; x += 1) {
-      const onda = Math.sin(x * 0.19) * 0.5 + Math.sin(x * 0.047 + 1.3) * 0.5;
-      const tono = 0.5 + onda * 0.28 + (Math.random() - 0.5) * 0.14;
-      // Fresno, que es la madera de los mangos: miel claro, no nogal.
-      const claro = Math.round(150 + tono * 62);
-      const medio = Math.round(112 + tono * 48);
-      const oscuro = Math.round(68 + tono * 36);
-      pincel.fillStyle = 'rgb(' + claro + ',' + medio + ',' + oscuro + ')';
-      pincel.fillRect(x, 0, 1, 256);
-    }
-    // Vetas marcadas, las que de verdad delatan que es madera.
-    for (let i = 0; i < 16; i++) {
-      const x = Math.random() * 256;
-      const ancho = 0.8 + Math.random() * 2.4;
-      pincel.fillStyle = 'rgba(92,58,24,' + (0.1 + Math.random() * 0.15).toFixed(2) + ')';
-      pincel.fillRect(x, 0, ancho, 256);
-    }
-    const textura = new CanvasTexture(lienzo);
-    textura.encoding = sRGBEncoding;
-    textura.wrapS = RepeatWrapping;
-    textura.wrapT = RepeatWrapping;
-    textura.repeat.set(2, 1);
-    return textura;
   }
 
   private prefiereQuietud(): boolean {

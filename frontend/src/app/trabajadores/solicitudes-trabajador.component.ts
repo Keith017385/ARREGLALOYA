@@ -12,7 +12,9 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
   @Input() usuarioId = '';
 
   solicitudes: SolicitudDisponible[] = [];
+  solicitudesCargadas = false;
   ofertas: OfertaTrabajador[] = [];
+  ofertasCargadas = false;
   usuarioIdValido = false;
   cargandoOfertas = false;
   falloCargaOfertas = false;
@@ -21,6 +23,7 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
   manoObra = '';
   materiales = '0';
   transporte = '0';
+  detalleTrabajo = '';
   enviando = false;
   aviso = '';
   errorOferta = '';
@@ -35,7 +38,9 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
     this.usuarioIdValido = /^[1-9][0-9]{0,18}$/.test(this.usuarioId);
     if (!this.usuarioIdValido) {
       this.solicitudes = [];
+      this.solicitudesCargadas = false;
       this.ofertas = [];
+      this.ofertasCargadas = false;
       this.cargando = false;
       this.cargandoOfertas = false;
       this.falloCargaOfertas = false;
@@ -53,10 +58,13 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
     if (!this.usuarioIdValido) return;
     this.cargando = true;
     this.error = '';
+    this.solicitudesCargadas = false;
+    this.solicitudes = [];
 
     this.solicitudesService.listar(this.usuarioId).subscribe({
       next: (datos) => {
         this.solicitudes = datos;
+        this.solicitudesCargadas = true;
         this.cargando = false;
       },
       error: (err) => {
@@ -77,6 +85,7 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
     this.manoObra = '';
     this.materiales = '0';
     this.transporte = '0';
+    this.detalleTrabajo = '';
   }
 
   programar(oferta: string): void {
@@ -94,7 +103,7 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
     const manoObra = this.manoObra.replace(',', '.');
     const materiales = this.materiales.replace(',', '.');
     const transporte = this.transporte.replace(',', '.');
-    this.enviar('ofertas/' + oferta + '/cotizacion', { manoObra, materiales, transporte, venceEn }, 'Cotización enviada.');
+    this.enviar('ofertas/' + oferta + '/cotizacion', { detalleTrabajo: this.detalleTrabajo, manoObra, materiales, transporte, venceEn }, 'Cotización enviada.');
   }
 
   private fechaValida(): string | null {
@@ -109,9 +118,12 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
     this.cargandoOfertas = true;
     this.falloCargaOfertas = false;
     this.errorOferta = '';
+    this.ofertasCargadas = false;
+    this.ofertas = [];
     this.solicitudesService.ofertas(this.usuarioId).subscribe(
       ofertas => {
         this.ofertas = Array.isArray(ofertas) ? ofertas : [];
+        this.ofertasCargadas = true;
         this.cargandoOfertas = false;
       },
       error => {
@@ -154,6 +166,9 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
 
   etiquetaEstadoReserva(estado: string | null): string {
     return ({ pendiente_anticipo: 'Anticipo pendiente', reservada: 'Reservado', en_ejecucion: 'En curso' } as any)[estado || ''] || 'Estado pendiente';
+  }
+  evidenciaUrl(solicitudId: string, evidenciaId: string): string {
+    return '/api/trabajadores/' + encodeURIComponent(this.usuarioId) + '/solicitudes/' + encodeURIComponent(solicitudId) + '/evidencias/' + encodeURIComponent(evidenciaId);
   }
   trackBySolicitud(index: number, solicitud: SolicitudDisponible): string {
     return solicitud.solicitudId;

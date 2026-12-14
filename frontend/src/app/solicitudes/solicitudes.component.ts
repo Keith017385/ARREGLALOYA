@@ -16,6 +16,7 @@ interface Solicitud {
   estado: string;
   creadaEn: string;
   servicios: Servicio[];
+  reservaOrigenId?: string | null;
 }
 
 interface Oferta {
@@ -27,6 +28,8 @@ interface Oferta {
   venceEn: string | null;
   decision: string | null;
   disponible: boolean;
+  detalleTrabajo?: string | null;
+  visitaProgramada?: string | null;
 }
 
 interface ReservaInicial {
@@ -59,6 +62,7 @@ interface EventoSolicitud {
   styles: [`
     .solicitud-estado { display: inline-block; padding: .3rem .6rem; border-left: 3px solid #0b6e7f;
       background: #eef6f7; color: #14304a; font-weight: 600; }
+    .worker-rating-empty { color: var(--muted); }
     .solicitud-lista button, .solicitud-lista a.btn { min-height: 44px; margin: .2rem .35rem .2rem 0; }
     .solicitud-lista :focus-visible { outline: 3px solid #173d59; outline-offset: 3px; }
     .solicitud-lista, .solicitud-lista article { overflow-wrap: anywhere; }
@@ -69,6 +73,7 @@ export class SolicitudesComponent implements OnInit {
   @Input() trabajadorInicialId = '';
   @Input() trabajadorInicialNombre = '';
   @Input() zonaInicial = '';
+  @Input() reservaRevisionInicial = '';
   @Output() solicitudCreada = new EventEmitter<void>();
   categorias: Categoria[] = [];
   zonas: Array<{ id: string; nombre: string }> = [];
@@ -106,6 +111,8 @@ export class SolicitudesComponent implements OnInit {
   enviando = false;
   error = '';
   confirmacion = '';
+  evidenciasRevision: File[] = [];
+  mostrarActividad = false;
 
   constructor(private readonly http: HttpClient, private readonly catalogo: CatalogoService) {}
 
@@ -121,7 +128,15 @@ export class SolicitudesComponent implements OnInit {
         },
         error => this.mostrarError(error)
       );
+  }
+
+  mostrarMisSolicitudes(): void {
+    this.mostrarActividad = true;
     this.cargar();
+  }
+
+  ocultarMisSolicitudes(): void {
+    this.mostrarActividad = false;
   }
 
   agregarServicio(): void {
@@ -137,19 +152,25 @@ export class SolicitudesComponent implements OnInit {
     const trabajadorId = this.trabajadorInicialId;
     const trabajadorNombre = this.trabajadorInicialNombre;
     const zonaPreseleccionada = this.zonaInicial;
-    this.http.post<{ id: string }>('/api/solicitudes', { descripcion, ubicacion, zonaId, urgente, servicios }).subscribe(
+    const publicar = this.reservaRevisionInicial
+      ? this.publicarRevision(descripcion)
+      : this.http.post<{ id: string }>('/api/solicitudes', { descripcion, ubicacion, zonaId, urgente, servicios });
+    publicar.subscribe(
       ({ id }) => {
         this.enviando = false;
         this.solicitudCreada.emit();
         this.descripcion = '';
         this.ubicacion = '';
+        this.evidenciasRevision = [];
         this.zonaId = zonaPreseleccionada;
         this.urgente = false;
         this.servicios = [{ categoriaId: this.categoriaInicial, descripcion: '' }];
-        this.confirmacion = 'Solicitud #' + id + ' publicada.';
+        this.confirmacion = this.reservaRevisionInicial
+          ? 'Solicitud de revisión #' + id + ' enviada al trabajador del servicio original. La reserva original sigue finalizada.'
+          : 'Solicitud #' + id + ' publicada.';
         this.cargar();
 
-        if (!trabajadorId) return;
+        if (!trabajadorId || this.reservaRevisionInicial) return;
         this.guardandoSeleccion = true;
         this.http.post('/api/solicitudes/' + id + '/seleccion', { trabajadorId }).subscribe(
           () => {
@@ -168,6 +189,25 @@ export class SolicitudesComponent implements OnInit {
         this.mostrarError(error);
       }
     );
+  }
+
+  agregarEvidencias(evento: Event): void {
+    const input = evento.target as HTMLInputElement;
+    const archivos = Array.from(input.files || []);
+    if (archivos.length > 3 || archivos.some(file => !['image/jpeg', 'image/png'].includes(file.type) || file.size > 5 * 1024 * 1024)) {
+      this.error = 'Adjunta hasta 3 imágenes JPG o PNG, de máximo 5 MB cada una.';
+      input.value = '';
+      return;
+    }
+    this.error = '';
+    this.evidenciasRevision = archivos;
+  }
+
+  private publicarRevision(descripcion: string) {
+    const datos = new FormData();
+    datos.append('descripcion', descripcion);
+    this.evidenciasRevision.forEach(archivo => datos.append('evidencias', archivo, archivo.name));
+    return this.http.post<{ id: string }>('/api/solicitudes/revision/' + this.reservaRevisionInicial, datos);
   }
 
   private consultaActual = 0;
@@ -231,6 +271,12 @@ export class SolicitudesComponent implements OnInit {
       resumen => {
         if (this.cotizacionReserva !== cotizacionId) return;
         this.reservaInicial = resumen;
+        const oferta = this.ofertas.find(item => item.cotizacionId === cotizacionId);
+        if (oferta?.visitaProgramada && this.solicitudes.find(s => s.id === this.solicitudElegida)?.reservaOrigenId) {
+          const fecha = new Date(oferta.visitaProgramada);
+          const local = new Date(fecha.getTime() - fecha.getTimezoneOffset() * 60000);
+          this.inicioReserva = local.toISOString().slice(0, 16);
+        }
         this.cargandoReserva = false;
       },
       (error: HttpErrorResponse) => {
@@ -341,21 +387,17 @@ export class SolicitudesComponent implements OnInit {
   }
 
   cargar(): void {
-    if (this.cargandoSolicitudes) return;
+    if (!this.mostrarActividad || this.cargandoSolicitudes) return;
     this.cargandoSolicitudes = true;
     this.errorSolicitudes = '';
     this.http.get<Solicitud[]>('/api/solicitudes').subscribe(
       datos => { this.solicitudes = datos; this.cargandoSolicitudes = false; },
-      () => {
+      (error: HttpErrorResponse) => {
         this.cargandoSolicitudes = false;
-        this.errorSolicitudes = 'No pudimos actualizar tus solicitudes. Puedes volver a consultar.';
+        this.errorSolicitudes = this.mensajeDeError(error, 'consultar tus solicitudes',
+          'No pudimos actualizar tus solicitudes. Puedes volver a consultar.');
       },
     );
-  }
-
-  irASeccion(evento: Event, destino: HTMLElement): void {
-    evento.preventDefault();
-    destino.focus();
   }
 
   etiquetaSolicitud(estado: string): string {
@@ -366,6 +408,26 @@ export class SolicitudesComponent implements OnInit {
   }
 
   private mostrarError(error: HttpErrorResponse): void {
-    this.error = (error.error && error.error.message) || 'No se pudo completar la operación.';
+    this.error = this.mensajeDeError(error, 'guardar la solicitud',
+      (error.error && error.error.message) || 'No se pudo completar la operación.');
+  }
+
+  /**
+   * Traduce un fallo HTTP a una frase que diga qué hacer a continuación.
+   * `accion` nombra lo que se intentaba, para el caso del 5xx, y `respaldo`
+   * es el texto cuando el propio servidor explica el motivo.
+   */
+  private mensajeDeError(error: HttpErrorResponse, accion: string, respaldo: string): string {
+    if (error.status === 0) {
+      return 'No hay conexión con el backend. Comprueba que siga iniciado e inténtalo de nuevo.';
+    }
+    if (error.status === 404) {
+      return 'El backend no tiene la ruta actualizada. Reconstrúyelo y vuelve a iniciarlo.';
+    }
+    if (error.status >= 500) {
+      return 'El servidor no pudo ' + accion + '. Comprueba que la migración 22 esté aplicada'
+        + ' en la base que usa el backend y vuelve a iniciarlo.';
+    }
+    return respaldo;
   }
 }

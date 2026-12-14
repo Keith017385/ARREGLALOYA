@@ -74,16 +74,8 @@ interface ProcesoAnticipo {
             <span *ngIf="proceso.trabajadorTelefono">{{ proceso.trabajadorTelefono }}</span>
             <span *ngIf="!proceso.trabajadorTelefono" class="contact-missing">El trabajador todavía no registró un teléfono.</span>
           </div>
-          <a *ngIf="numeroWhatsApp()" class="whatsapp-link"
-             [href]="'https://wa.me/' + numeroWhatsApp()" target="_blank" rel="noopener noreferrer"
-             [attr.aria-label]="'Contactar por WhatsApp a ' + (proceso.trabajadorNombre || 'tu trabajador')">
-            <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-              <circle cx="16" cy="16" r="15" fill="#fff"/>
-              <path fill="#25D366" d="M16 3.7c-6.8 0-12.3 5.2-12.3 11.6 0 2.3.7 4.4 1.9 6.2l-1.3 5.4 5.8-1.5c1.8.9 3.8 1.4 5.9 1.4 6.8 0 12.3-5.2 12.3-11.6S22.8 3.7 16 3.7z"/>
-              <path fill="#fff" d="M21.1 18.1c-.3-.1-1.6-.8-1.9-.9-.3-.1-.5-.1-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.1-.4-2.1-1.2-.8-.7-1.3-1.5-1.5-1.8-.2-.3 0-.4.1-.6l.4-.4c.1-.1.2-.3.3-.4.1-.2 0-.3 0-.5-.1-.1-.7-1.6-.9-2.1-.2-.5-.5-.4-.7-.4h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.1 3c.1.2 2 3 4.8 4.2.7.3 1.2.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.6-.7 1.8-1.3.2-.6.2-1.1.2-1.3-.1-.1-.3-.2-.6-.4z"/>
-            </svg>
-            <span>Contactar por WhatsApp</span>
-          </a>
+          <app-boton-whatsapp [telefono]="proceso.trabajadorTelefono"
+            [descripcion]="'Contactar por WhatsApp a ' + (proceso.trabajadorNombre || 'tu trabajador')"></app-boton-whatsapp>
         </section>
 
         <ol *ngIf="proceso.estadoReserva !== 'cancelada'" class="steps" aria-label="Etapas de la reserva">
@@ -162,9 +154,6 @@ interface ProcesoAnticipo {
     .worker-contact { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0; padding: 1rem; border: 1px solid #cbdbe3; border-radius: 12px; background: #fff; }
     .worker-contact > div { display: grid; gap: .25rem; color: #28465d; }
     .contact-missing { color: #8a5a14; }
-    .whatsapp-link { display: inline-flex; align-items: center; gap: .55rem; padding: .7rem 1rem; border-radius: 10px; color: #fff; background: #168b57; font-weight: 700; text-decoration: none; white-space: nowrap; }
-    .whatsapp-link:hover, .whatsapp-link:focus { background: #107346; }
-    .whatsapp-link svg { width: 1.25rem; height: 1.25rem; }
     .payment-status.pending, .feedback.warning { color: #684913; background: #fff8e8; border: 1px solid #f0dfb4; }
     .payment-status.success, .feedback.success { color: #245942; background: #f1faf5; border: 1px solid #c8e2d3; }
     .feedback.error { color: #9e334f; background: #fff0f3; border: 1px solid #edcbd4; }
@@ -315,16 +304,6 @@ export class ProcesoAnticipoComponent implements OnChanges, OnDestroy {
 
   puedeContactarTrabajador(): boolean {
     return !!this.proceso && ['reservada', 'en_ejecucion'].includes(this.proceso.estadoReserva);
-  }
-
-  numeroWhatsApp(): string {
-    const digitos = (this.proceso?.trabajadorTelefono || '').replace(/\D/g, '');
-    if (!digitos) return '';
-    if (digitos.startsWith('00')) return digitos.slice(2);
-    if (digitos.startsWith('591')) return digitos;
-    if (digitos.startsWith('0') && (digitos.length === 8 || digitos.length === 9)) return '591' + digitos.slice(1);
-    if (digitos.length === 7 || digitos.length === 8) return '591' + digitos;
-    return digitos;
   }
 
   textoEstadoAnticipo(): string {

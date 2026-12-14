@@ -12,6 +12,7 @@ interface TrabajadorCatalogo {
   zona: string;
   opiniones: number;
   puntuacion: string | null;
+  trabajosCompletados: number;
 }
 interface TrabajadorConocido extends TrabajadorCatalogo {
   reservasCompartidas: number;
@@ -28,6 +29,8 @@ interface PerfilCuenta {
   telefono: string | null;
   correoContacto: string | null;
   direccion: string | null;
+  zonaId: string | null;
+  zonaNombre: string | null;
 }
 
 interface ZonaRegistro { id: string; nombre: string; }
@@ -52,7 +55,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   cargando = false; error = ''; filtros = false; categoriaActiva = '';
   seleccion = 'Plomería'; modal = ''; menuAbierto = false;
   private categoriaIdActiva = '';
-  trabajador: TrabajadorCatalogo = { id: '', nombre: '', zonaId: '', zona: '', opiniones: 0, puntuacion: null };
+  trabajador: TrabajadorCatalogo = { id: '', nombre: '', zonaId: '', zona: '', opiniones: 0, puntuacion: null, trabajosCompletados: 0 };
   trabajadorElegido: TrabajadorCatalogo | null = null;
   trabajadores: TrabajadorCatalogo[] = [];
   trabajadoresCargando = false;
@@ -65,6 +68,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   // Vistas de casos de uso: cada API valida permisos en el servidor.
   tipoOperacion = '';
   reservaIdOperacion = '';
+  reservaRevisionInicial = '';
   reservaIdConsulta = '';
   calificacionIdParaOpinion = '';
   rolFinalizacion: 'cliente' | 'trabajador' = 'cliente';
@@ -72,7 +76,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   cuenta: PerfilCuenta | null = null;
   private destinoInicialEspecifico = false;
-  datosPerfil = { nombre: '', telefono: '', correoContacto: '', direccion: '' };
+  datosPerfil = { nombre: '', telefono: '', correoContacto: '', direccion: '', zonaId: '' };
   credenciales: CredencialesCuenta = {
     nombre: '', identificadorAcceso: '', contrasena: '', rol: 'cliente', zonaId: '', telefono: '', correoContacto: '', direccion: '',
   };
@@ -143,10 +147,25 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   abrirPerfil(): void {
     if (!this.cuenta) return;
-    const { nombre, telefono, correoContacto, direccion } = this.cuenta;
-    this.datosPerfil = { nombre, telefono: telefono || '', correoContacto: correoContacto || '', direccion: direccion || '' };
+    const { nombre, telefono, correoContacto, direccion, zonaId } = this.cuenta;
+    this.datosPerfil = { nombre, telefono: telefono || '', correoContacto: correoContacto || '', direccion: direccion || '', zonaId: zonaId || '' };
     this.errorCuenta = '';
     this.modal = 'editar-perfil';
+    if (this.tieneRol('cliente') && !this.tieneRol('trabajador') && !this.zonasRegistro.length && !this.cargandoZonasRegistro) {
+      this.cargandoZonasRegistro = true;
+      this.errorZonasRegistro = '';
+      this.http.get<ZonaRegistro[]>('/api/usuarios/zonas').subscribe(
+        zonas => {
+          this.zonasRegistro = zonas || [];
+          this.cargandoZonasRegistro = false;
+          if (!this.zonasRegistro.length) this.errorZonasRegistro = 'No hay zonas disponibles.';
+        },
+        () => {
+          this.cargandoZonasRegistro = false;
+          this.errorZonasRegistro = 'No pudimos cargar las zonas. Intenta de nuevo.';
+        }
+      );
+    }
   }
 
   guardarPerfil(): void {
@@ -284,7 +303,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   private tieneDestinoInicial(parametros: URLSearchParams): boolean {
     const clavesReserva = ['reserva', 'calificarReserva', 'reclamoReserva', 'asistenciaReserva',
-      'cancelarReserva', 'cancelarServicio', 'modificarReserva', 'finalizarReserva'];
+      'cancelarReserva', 'cancelarServicio', 'modificarReserva', 'finalizarReserva', 'revisionReserva'];
     if (clavesReserva.some(clave => {
       const id = parametros.get(clave);
       return !!id && /^[1-9][0-9]{0,18}$/.test(id);
@@ -304,6 +323,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   ngOnInit(): void {
     const parametros = new URLSearchParams(window.location.search);
     this.destinoInicialEspecifico = this.tieneDestinoInicial(parametros);
+    const reservaRevision = parametros.get('revisionReserva');
+    this.reservaRevisionInicial = reservaRevision && /^[1-9][0-9]{0,18}$/.test(reservaRevision) ? reservaRevision : '';
+    if (this.reservaRevisionInicial) this.navegar('solicitud');
     this.cargarCuenta(true);
     const casosReserva: Array<[string, string]> = [
       ['reserva', 'pago'],
@@ -362,12 +384,21 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   volverDeOperacion(): void {
     const eraModificacion = this.tipoOperacion === 'modificacion';
     const eraCancelacionTrabajador = this.tipoOperacion === 'cancelacion-trabajador';
-    const eraTrabajador = eraCancelacionTrabajador || (eraModificacion && this.tieneRol('trabajador') && !this.tieneRol('cliente'));
+    const eraFinalizacionTrabajador = this.tipoOperacion === 'finalizacion' && this.rolFinalizacion === 'trabajador';
+    const eraTrabajador = eraCancelacionTrabajador || eraFinalizacionTrabajador || (eraModificacion && this.tieneRol('trabajador') && !this.tieneRol('cliente'));
     const eraCancelacion = eraCancelacionTrabajador || this.tipoOperacion === 'cancelacion';
     this.tipoOperacion = '';
-    if (eraCancelacion || eraModificacion) {
+    if (eraCancelacion || eraModificacion || eraFinalizacionTrabajador) {
       const url = new URL(window.location.href);
-      url.searchParams.delete(eraModificacion ? 'modificarReserva' : (eraCancelacionTrabajador ? 'cancelarServicio' : 'cancelarReserva'));
+      const claveOperacion = eraModificacion
+        ? 'modificarReserva'
+        : eraCancelacionTrabajador
+          ? 'cancelarServicio'
+          : eraCancelacion
+            ? 'cancelarReserva'
+            : 'finalizarReserva';
+      url.searchParams.delete(claveOperacion);
+      if (eraFinalizacionTrabajador) url.searchParams.delete('rol');
       window.history.replaceState(null, '', url.toString());
     }
     if (eraTrabajador) this.navegar('solicitudes-trabajador');
@@ -496,6 +527,12 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
     if (this.areaAdministrativa) { this.cargarResumenAdministrativo(this.areaAdministrativa); }
     if (vista === 'inicio' && (this.q || this.consultaAplicada)) { this.filtrar(''); }
+  }
+
+  regresarAPagos(): void {
+    this.tipoOperacion = '';
+    this.navegar('mis-anticipos');
+    window.history.replaceState({}, '', window.location.pathname + '?vista=mis-anticipos');
   }
 
   private obtenerCantidadPendiente(ruta: string, params?: { [param: string]: string }, filtrar?: (fila: any) => boolean): Observable<number | null> {

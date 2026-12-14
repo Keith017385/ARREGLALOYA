@@ -12,7 +12,7 @@ export class PostgresCotizacionesRepository implements CotizacionesRepository {
         o.estado AS "estadoOferta", c.cotizacion_id::text AS "cotizacionId",
         round((c.mano_obra + c.materiales + c.transporte) *
           CASE WHEN s.urgente THEN 1 + rf.tasa_urgencia ELSE 1 END, 2)::text AS precio,
-        c.vence_en AS "venceEn", d.decision,
+        c.vence_en AS "venceEn", c.detalle_trabajo AS "detalleTrabajo", v.programada_en AS "visitaProgramada", d.decision,
         COALESCE(u.estado = 'activo' AND s.estado IN ('publicada', 'seleccionada') AND o.estado IN ('presentada', 'seleccionada')
           AND c.vence_en > clock_timestamp() AND d.decision IS NULL
           AND NOT EXISTS (

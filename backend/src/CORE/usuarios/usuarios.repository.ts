@@ -1,6 +1,7 @@
 import {
     Usuario, 
     PerfilUsuario,
+    CambiosPerfil,
     CuentaAcceso,
     RolUsuario,
     NuevaCuenta
@@ -15,7 +16,7 @@ export abstract class UsuariosRepository
 
     abstract zonasRegistro(): Promise<{ id: string; nombre: string }[]>;
     abstract roles(usuarioId: string): Promise<RolUsuario[]>;
-    abstract editarPerfil(usuarioId: string, cambios: Omit<PerfilUsuario, 'usuarioId'>): Promise<boolean>;
+    abstract editarPerfil(usuarioId: string, cambios: CambiosPerfil): Promise<boolean>;
 
     abstract buscarUsuario(usuarioId: string): Promise<Usuario | null>;
 

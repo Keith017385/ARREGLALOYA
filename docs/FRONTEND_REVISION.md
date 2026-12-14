@@ -23,6 +23,6 @@ La rama parte de la [revisión de presentación](https://github.com/Keith017385/
 
 La compilación AOT de Angular y las pruebas del frontend se ejecutan antes de publicar. El recorrido de navegador usa una API local controlada que permite comprobar el envío incierto, la consulta posterior y los estados sin atribuirlos a una base real.
 
-La revisión consultiva de Claude/frontend-design se usó para priorizar jerarquía móvil, estados y foco. Se conserva la pila actual. Separar el módulo de solicitudes y medir rendimiento con datos y usuarios concurrentes son pasos posteriores, no resultados de esta rama.
+La revisión consultiva de interfaz se usó para priorizar jerarquía móvil, estados y foco. Se conserva la pila actual. Separar el módulo de solicitudes y medir rendimiento con datos y usuarios concurrentes son pasos posteriores, no resultados de esta rama.
 
 Antes de fusionar para la defensa, repetir el recorrido con Angular, NestJS y PostgreSQL sobre la misma versión y guardar el resultado en la matriz de trazabilidad. La revisión de UI no sustituye una validación integral.

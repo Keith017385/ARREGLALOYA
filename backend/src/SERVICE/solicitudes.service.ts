@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CambiosSolicitud, NuevaSolicitud, SolicitudesRepository } from '../CORE/solicitudes';
+import { EvidenciaRevision } from '../CORE/evidencia-revision';
 
 function texto(valor: unknown, maximo: number): string {
   if (typeof valor !== 'string' || !valor.trim() || valor.trim().length > maximo) {
@@ -74,6 +75,24 @@ export class SolicitudesService {
     } catch (error) {
       if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23503') {
         throw new BadRequestException('La zona o la categoría ya no está disponible.');
+      }
+      throw error;
+    }
+  }
+
+  async publicarRevision(usuarioId: string, reservaId: string, entrada?: { descripcion?: unknown }, evidencias: EvidenciaRevision[] = []) {
+    await this.autorizar(usuarioId);
+    try {
+      const id = await this.repositorio.publicarRevision(
+        usuarioId,
+        identificador(reservaId),
+        texto(entrada?.descripcion, 2000),
+        evidencias,
+      );
+      return { id };
+    } catch (error) {
+      if (typeof error === 'object' && error !== null && 'code' in error && error.code === '23503') {
+        throw new BadRequestException('La reserva o el servicio original ya no están disponibles.');
       }
       throw error;
     }

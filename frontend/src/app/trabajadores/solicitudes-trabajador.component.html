@@ -6,9 +6,9 @@
 
 <ng-container *ngIf="usuarioIdValido">
 <section class="worker-section-summary" aria-label="Resumen visual de solicitudes y trabajos">
-  <div class="worker-section-indicator"><span>Solicitudes disponibles</span><strong>{{ solicitudes.length }}</strong></div>
-  <div class="worker-section-indicator"><span>Mis trabajos activos</span><strong>{{ trabajosReservados.length }}</strong></div>
-  <div class="worker-section-indicator"><span>Ofertas e historial</span><strong>{{ ofertasEnSeguimiento.length }}</strong></div>
+  <div class="worker-section-indicator"><span>Solicitudes disponibles</span><strong>{{ solicitudesCargadas ? solicitudes.length : '—' }}</strong></div>
+  <div class="worker-section-indicator"><span>Mis trabajos activos</span><strong>{{ ofertasCargadas ? trabajosReservados.length : '—' }}</strong></div>
+  <div class="worker-section-indicator"><span>Ofertas e historial</span><strong>{{ ofertasCargadas ? ofertasEnSeguimiento.length : '—' }}</strong></div>
 </section>
 
 <div class="worker-dashboard-grid">
@@ -70,9 +70,26 @@
 
       <h2>Solicitud #{{ solicitud.solicitudId }}</h2>
 
+      <p class="estado" *ngIf="solicitud.reservaOrigenId">Revisión vinculada a la reserva finalizada #{{ solicitud.reservaOrigenId }}</p>
+
       <p class="descripcion">
         {{ solicitud.descripcion }}
       </p>
+
+      <section *ngIf="solicitud.reservaOrigenId" class="revision-contexto" aria-label="Información del servicio anterior">
+        <h3>Servicio anterior · reserva #{{ solicitud.reservaOrigenId }}</h3>
+        <p><strong>Solicitud original:</strong> #{{ solicitud.solicitudAnteriorId }}</p>
+        <p><strong>Trabajo:</strong> {{ solicitud.descripcionAnterior }}</p>
+        <p><strong>Ubicación:</strong> {{ solicitud.ubicacionAnterior || solicitud.zona }}</p>
+        <p *ngIf="solicitud.fechaAnterior"><strong>Fecha programada:</strong> {{ solicitud.fechaAnterior | date:'dd/MM/yyyy HH:mm' }}</p>
+        <p *ngIf="solicitud.totalAnterior !== null && solicitud.totalAnterior !== undefined"><strong>Total anterior:</strong> {{ solicitud.totalAnterior | currency:'BOB':'Bs. ':'1.2-2' }}</p>
+        <div *ngFor="let anterior of solicitud.serviciosAnteriores"><strong>{{ anterior.categoria }}:</strong> {{ anterior.descripcion }}</div>
+        <p><strong>Cliente:</strong> {{ solicitud.clienteNombre }} <span *ngIf="solicitud.clienteTelefono">· {{ solicitud.clienteTelefono }}</span></p>
+        <app-boton-whatsapp [telefono]="solicitud.clienteTelefono" etiqueta="Contactar al cliente por WhatsApp"></app-boton-whatsapp>
+        <div *ngIf="solicitud.evidencias?.length"><strong>Fotos del problema:</strong>
+          <a *ngFor="let evidencia of solicitud.evidencias" class="btn btn-outline" [href]="evidenciaUrl(solicitud.solicitudId, evidencia.id)" target="_blank" rel="noopener noreferrer">Ver {{ evidencia.nombre }}</a>
+        </div>
+      </section>
 
       <div class="datos">
         <p>
@@ -97,16 +114,14 @@
       </div>
 
       <div class="servicios">
-        <h3>Servicios solicitados</h3>
+        <h3>Detalle</h3>
 
         <div class="servicio-item"
           *ngFor="let servicio of solicitud.servicios">
 
           <strong>{{ servicio.categoria }}</strong>
-
-          <p *ngIf="servicio.descripcion">
-            {{ servicio.descripcion }}
-          </p>
+          <p class="detalle-comentario-label">Comentario del cliente</p>
+          <p class="detalle-comentario">{{ servicio.descripcion || 'Sin comentario adicional.' }}</p>
 
         </div>
       </div>
@@ -124,7 +139,7 @@
       <span class="worker-eyebrow">SEGUIMIENTO</span>
       <h2 id="mis-ofertas-title" class="panel-title">Ofertas e historial</h2>
     </div>
-    <span class="offer-count">{{ ofertasEnSeguimiento.length }}</span>
+    <span class="offer-count">{{ ofertasCargadas ? ofertasEnSeguimiento.length : '—' }}</span>
   </div>
   <p *ngIf="aviso" role="status">{{ aviso }}</p>
   <p *ngIf="cargandoOfertas" class="mensaje" role="status">Cargando ofertas…</p>
@@ -139,25 +154,32 @@
     <h3>Oferta #{{ oferta.id }} · {{ oferta.estado }}</h3>
     <p>Solicitud #{{ oferta.solicitudId }} · {{ oferta.descripcion }}</p>
     <p *ngIf="oferta.visitaProgramada">Visita {{ oferta.estadoVisita }} · {{ oferta.visitaProgramada | date:'short' }}</p>
-    <p *ngIf="oferta.cotizacionId">Cotización #{{ oferta.cotizacionId }} · {{ oferta.decision || 'pendiente de decisión' }}</p>
+    <div *ngIf="oferta.cotizacionId" class="mensaje vacio" role="status" aria-live="polite">
+      <strong>Cotización #{{ oferta.cotizacionId }} · {{ oferta.decision || 'pendiente de decisión' }}</strong>
+      <p *ngIf="!oferta.decision">La cotización ya está registrada. El cliente debe revisarla; no tienes que volver a enviarla.</p>
+      <p *ngIf="oferta.decision">La decisión del cliente ya fue registrada.</p>
+    </div>
+    <button *ngIf="oferta.revisionReservaId && oferta.estado === 'seleccionada' && oferta.estadoReserva === 'en_ejecucion' && oferta.estadoVisita === 'programada'"
+            class="btn btn-outline" type="button" (click)="realizar(oferta.id)" [disabled]="enviando">Registrar visita de revisión realizada</button>
     <div class="reservation-actions" *ngIf="oferta.reservaId">
       <a class="btn btn-outline" [href]="'?finalizarReserva=' + oferta.reservaId + '&rol=trabajador'">Iniciar o finalizar servicio</a>
       <a class="btn btn-outline" [href]="'?cancelarServicio=' + oferta.reservaId">Cancelar servicio reservado</a>
     </div>
     <ng-container *ngIf="oferta.estado === 'presentada'">
       <button *ngIf="!oferta.visitaId || oferta.estadoVisita === 'cancelada'" class="btn btn-outline" type="button" (click)="abrirOferta(oferta.id)">Programar visita</button>
-      <button *ngIf="oferta.estadoVisita === 'programada'" class="btn btn-outline" type="button"
+      <button *ngIf="oferta.estadoVisita === 'programada' && !oferta.revisionReservaId" class="btn btn-outline" type="button"
               (click)="realizar(oferta.id)" [disabled]="enviando">Registrar visita realizada</button>
-      <button *ngIf="oferta.estadoVisita === 'realizada'" class="btn btn-outline" type="button"
-              (click)="abrirOferta(oferta.id)">Preparar cotización</button>
-      <form *ngIf="ofertaEditada === oferta.id" #formOferta="ngForm"
-            (ngSubmit)="oferta.estadoVisita === 'realizada' ? cotizar(oferta.id) : programar(oferta.id)">
-        <ng-container *ngIf="oferta.estadoVisita === 'realizada'">
+      <button *ngIf="!oferta.cotizacionId && (oferta.estadoVisita === 'realizada' || (oferta.revisionReservaId && oferta.estadoVisita === 'programada'))" class="btn btn-outline" type="button"
+              (click)="abrirOferta(oferta.id)">{{ oferta.revisionReservaId ? 'Cotizar revisión antes de la visita' : 'Preparar cotización' }}</button>
+      <form *ngIf="ofertaEditada === oferta.id && !oferta.cotizacionId" #formOferta="ngForm"
+            (ngSubmit)="(oferta.estadoVisita === 'realizada' || (oferta.revisionReservaId && oferta.estadoVisita === 'programada')) ? cotizar(oferta.id) : programar(oferta.id)">
+        <ng-container *ngIf="oferta.estadoVisita === 'realizada' || (oferta.revisionReservaId && oferta.estadoVisita === 'programada')">
+          <label>Tipo de revisión y trabajo propuesto<textarea name="detalleTrabajo" [(ngModel)]="detalleTrabajo" maxlength="1000" required></textarea></label>
           <label>Mano de obra (BOB)<input name="manoObra" [(ngModel)]="manoObra" inputmode="decimal" required></label>
           <label>Materiales (BOB)<input name="materiales" [(ngModel)]="materiales" inputmode="decimal" required></label>
           <label>Transporte (BOB)<input name="transporte" [(ngModel)]="transporte" inputmode="decimal" required></label>
         </ng-container>
-        <label>{{ oferta.estadoVisita === 'realizada' ? 'Vigente hasta' : 'Horario acordado' }}
+        <label>{{ oferta.estadoVisita === 'realizada' || oferta.revisionReservaId ? 'Cotización vigente hasta' : 'Horario acordado' }}
           <input type="datetime-local" name="fecha" [(ngModel)]="fecha" required>
         </label>
         <button class="btn" type="submit" [disabled]="formOferta.invalid || enviando">Guardar</button>
@@ -173,7 +195,7 @@
       <span class="worker-eyebrow">SERVICIOS CONTRATADOS</span>
       <h2 id="mis-trabajos-title" class="panel-title">Mis trabajos</h2>
     </div>
-    <span class="offer-count">{{ trabajosReservados.length }}</span>
+    <span class="offer-count">{{ ofertasCargadas ? trabajosReservados.length : '—' }}</span>
   </div>
   <p *ngIf="cargandoOfertas" class="mensaje" role="status">Cargando tus trabajos…</p>
   <p *ngIf="falloCargaOfertas" class="mensaje error" role="alert">No pudimos consultar tus trabajos. Vuelve a intentarlo.</p>
@@ -191,6 +213,22 @@
       <span class="worker-job-state">{{ etiquetaEstadoReserva(trabajo.estadoReserva) }}</span>
     </div>
     <p>{{ trabajo.descripcion }}</p>
+    <p *ngIf="trabajo.revisionReservaId">Revisión de la reserva original #{{ trabajo.revisionReservaId }}.</p>
+    <p *ngIf="trabajo.ubicacionServicio"><strong>Ubicación:</strong> {{ trabajo.ubicacionServicio }}</p>
+    <section *ngIf="trabajo.revisionReservaId" class="revision-contexto" aria-label="Información del servicio original">
+      <h4>Trabajo original · solicitud #{{ trabajo.solicitudAnteriorId }}</h4>
+      <p><strong>Descripción:</strong> {{ trabajo.descripcionAnterior }}</p>
+      <p><strong>Ubicación original:</strong> {{ trabajo.ubicacionAnterior || trabajo.ubicacionServicio }}</p>
+      <p *ngIf="trabajo.fechaAnterior"><strong>Fecha programada:</strong> {{ trabajo.fechaAnterior | date:'dd/MM/yyyy HH:mm' }}</p>
+      <p *ngIf="trabajo.totalAnterior !== null && trabajo.totalAnterior !== undefined"><strong>Total original:</strong> {{ trabajo.totalAnterior | currency:'BOB':'Bs. ':'1.2-2' }}</p>
+      <div *ngFor="let anterior of trabajo.serviciosAnteriores"><strong>{{ anterior.categoria }}:</strong> {{ anterior.descripcion }}</div>
+    </section>
+    <div *ngIf="trabajo.clienteNombre || trabajo.clienteTelefono" class="worker-customer-contact">
+      <p><strong>Cliente:</strong> {{ trabajo.clienteNombre || 'Cliente' }} <span *ngIf="trabajo.clienteTelefono">· {{ trabajo.clienteTelefono }}</span></p>
+      <app-boton-whatsapp [telefono]="trabajo.clienteTelefono" etiqueta="Contactar por WhatsApp"></app-boton-whatsapp>
+    </div>
+    <button *ngIf="trabajo.revisionReservaId && trabajo.estadoReserva === 'en_ejecucion' && trabajo.estadoVisita === 'programada'"
+            class="btn btn-outline" type="button" (click)="realizar(trabajo.id)" [disabled]="enviando">Registrar visita de revisión realizada</button>
     <div class="reservation-actions worker-job-actions">
       <a class="btn btn-outline" [href]="'?finalizarReserva=' + trabajo.reservaId + '&rol=trabajador'">Ver y actualizar servicio</a>
       <a *ngIf="trabajo.estadoReserva === 'en_ejecucion'" class="btn btn-outline"

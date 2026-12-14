@@ -1,3 +1,4 @@
+import { MultasComponent } from './multas.component';
 import { NotificacionesComponent } from './notificaciones/notificaciones.component';
 import { ModeracionOpinionesComponent } from './moderacion-opiniones.component';
 import { HttpClientModule } from '@angular/common/http';
@@ -43,7 +44,7 @@ import { SoporteClienteModule } from './soporte/soporte-cliente.module';
 import { DevolucionesComponent } from './devoluciones/devoluciones.component';
 
 @NgModule({
-  declarations: [NotificacionesComponent, ModeracionOpinionesComponent, AppComponent, CancelacionRevisionComponent, DevolucionesComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, ServiciosTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
+  declarations: [MultasComponent, NotificacionesComponent, ModeracionOpinionesComponent, AppComponent, CancelacionRevisionComponent, DevolucionesComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, ServiciosTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
   imports: [
     BrowserModule,
     FormsModule,

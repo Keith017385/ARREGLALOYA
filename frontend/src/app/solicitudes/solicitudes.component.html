@@ -70,7 +70,7 @@
   <p>Publica una para empezar a recibir cotizaciones.</p>
   <a href="#nueva-solicitud" class="btn btn-outline" (click)="irASeccion($event, nueva)">Crear una solicitud</a>
 </div>
-<article class="solicitud-item" *ngFor="let solicitud of solicitudes">
+<article class="solicitud-item" *ngFor="let solicitud of solicitudes" tabindex="-1" [id]="'aviso-solicitud-' + solicitud.id">
   <header class="solicitud-item-heading">
     <h3>Solicitud #{{ solicitud.id }}</h3>
     <span class="solicitud-estado">{{ etiquetaSolicitud(solicitud.estado) }}</span>

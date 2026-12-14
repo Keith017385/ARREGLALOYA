@@ -41,7 +41,7 @@ interface EventoHistorialAnticipo {
     <p *ngIf="error" class="feedback error" role="alert">{{ error }}</p>
     <p *ngIf="mensaje" class="feedback success" role="status">{{ mensaje }}</p>
     <section class="empty" *ngIf="!cargando && anticipos?.length === 0">No hay anticipos pendientes de verificación.</section>
-    <article class="advance-review" *ngFor="let anticipo of anticipos">
+    <article class="advance-review" *ngFor="let anticipo of anticipos" tabindex="-1" [id]="'aviso-verificar-anticipos-' + anticipo.id">
       <div class="review-top">
         <div><span class="eyebrow">{{ anticipo.tipo === 'complemento_anticipo' ? 'COMPLEMENTO' : 'ANTICIPO' }} · RESERVA #{{ anticipo.reservaId }} · DECLARACIÓN #{{ anticipo.id }}</span>
           <h2>{{ anticipo.cliente }}</h2><p>{{ anticipo.servicio }}</p></div>
@@ -86,7 +86,8 @@ interface EventoHistorialAnticipo {
       </label>
       <p *ngIf="historial.length === 0" class="helper">Todavía no hay movimientos registrados.</p>
       <p *ngIf="historial.length && historialFiltrado().length === 0" class="helper">No hay resultados para esa búsqueda.</p>
-      <article class="history-row" *ngFor="let evento of historialFiltrado()">
+      <article class="history-row" *ngFor="let evento of historialFiltrado()" tabindex="-1"
+        [attr.id]="evento.accion === 'acreditada' || evento.accion === 'rechazada' ? 'aviso-verificar-anticipos-' + evento.declaracionId : null">
         <strong>{{ evento.tipo === 'complemento_anticipo' ? 'Complemento' : 'Anticipo' }} · {{ etiquetaAccion(evento.accion) }} · ANT-{{ evento.declaracionId }}</strong>
         <span>Reserva #{{ evento.reservaId }} · {{ evento.cliente }}</span>
         <span>{{ evento.registradaEn | date:'dd/MM/yyyy HH:mm':'-0400' }} · Registrado por {{ evento.actor }}</span>

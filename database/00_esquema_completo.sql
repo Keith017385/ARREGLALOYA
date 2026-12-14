@@ -5163,6 +5163,19 @@ WHERE modulo IS NULL;
 CREATE INDEX IF NOT EXISTS notificacion_bandeja ON arreglalo.notificacion(usuario_id, notificacion_id DESC);
 CREATE INDEX IF NOT EXISTS notificacion_pendiente ON arreglalo.notificacion(usuario_id) WHERE leida_en IS NULL;
 
+-- El usuario de la aplicación lee la bandeja y marca los avisos como leídos, y
+-- el disparador escribe en esta tabla con SUS permisos, no con los del dueño:
+-- notificar_operacion no es SECURITY DEFINER. Sin este permiso, cualquier alta
+-- que genere un aviso (una oferta, una consulta de ayuda, un comprobante)
+-- aborta entera con SQLSTATE 42501.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ay_titular') THEN
+    GRANT SELECT, INSERT, UPDATE ON arreglalo.notificacion TO ay_titular;
+  END IF;
+END $$;
+
+
 -- El aviso y la operación de negocio se confirman o revierten juntos.
 CREATE OR REPLACE FUNCTION arreglalo.notificar_operacion() RETURNS trigger
 LANGUAGE plpgsql SET search_path = arreglalo, pg_temp AS $$

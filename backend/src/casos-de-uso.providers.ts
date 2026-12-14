@@ -98,6 +98,9 @@ import { PostgresApelacionSancionRepository } from './INFRASTRUCTURE/apelacion-s
 import { SoporteClienteService } from './SERVICE/soporte-cliente.service';
 import { PostgresSoporteClienteRepository } from './INFRASTRUCTURE/postgres-soporte-cliente.repository';
 import { SoporteClienteRepository } from './CORE/soporte-cliente.repository';
+import { NotificacionesRepository } from './CORE/notificaciones';
+import { NotificacionesService } from './SERVICE/notificaciones.service';
+import { PostgresNotificacionesRepository } from './INFRASTRUCTURE/postgres-notificaciones.repository';
 import { DevolucionService } from './SERVICE/devolucion/devolucion.service';
 import { PostgresDevolucionRepository } from './INFRASTRUCTURE/devolucion/postgres-devolucion.repository';
 
@@ -248,4 +251,8 @@ export const casosDeUsoProviders: Provider[] = [
     new PostgresApelacionSancionRepository(pool),
   ),
 ),
+  // Bandeja de avisos. El repositorio también sostiene la escucha LISTEN, por
+  // eso se registra con useClass: así recibe los ganchos de ciclo de vida.
+  NotificacionesService,
+  { provide: NotificacionesRepository, useClass: PostgresNotificacionesRepository },
 ];

@@ -2539,3 +2539,12 @@ footer.site-footer > small { grid-column: 3; grid-row: 2; justify-self: end; whi
 }
 .profile-photo-image { border: 1px solid var(--line, rgba(0, 0, 0, .12)); background: #fff; }
 .profile-photo-placeholder { display: grid; place-items: center; font-size: 1.75rem; }
+
+/* La portada la dibuja ahora app-portada-3d, no un video recortado.
+   Con movimiento reducido el componente pinta un solo fotograma quieto,
+   que es mas coherente que cambiar de imagen. */
+.portada-escena { display: block; width: 100%; height: 100%; }
+.fastener-stage::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .home-entry-art .fallback-wrench { display: none; }
+}

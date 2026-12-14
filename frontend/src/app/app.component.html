@@ -392,6 +392,7 @@
   </section>
   <section class="page-shell" *ngIf="vista === 'mi-cuenta' && cuenta">
     <header class="brand-masthead"><h1>Mi perfil</h1></header>
+    <app-foto-perfil [usuarioId]="cuenta.usuarioId" [nombre]="cuenta.nombre"></app-foto-perfil>
     <p>{{ cuenta.nombre }}</p>
     <p *ngIf="cuenta.correoContacto">{{ cuenta.correoContacto }}</p>
     <p *ngIf="cuenta.telefono">{{ cuenta.telefono }}</p>

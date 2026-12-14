@@ -5,6 +5,7 @@ import { NgModule } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
 import { CancelacionRevisionComponent } from './anticipo/cancelacion-revision.component';
+import { Portada3dModule } from './portada-3d/portada-3d.module';
 import { AppComponent } from './app.component';
 import { PagoFinalModule } from './pago-final/pago-final.module';
 import { CalificacionOpinionModule } from './calificacion-opinion/calificacion-opinion.module';
@@ -49,6 +50,7 @@ import { DevolucionesComponent } from './devoluciones/devoluciones.component';
     CompartidoModule,
     CuentaTransferenciaModule,
     FotoPerfilModule,
+    Portada3dModule,
     CancelacionTrabajadorModule,
     DocumentacionTrabajadorModule,
     GestionReclamosModule,

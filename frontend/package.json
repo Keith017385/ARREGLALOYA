@@ -15,6 +15,7 @@
     "@angular/platform-browser": "9.1.13",
     "@angular/platform-browser-dynamic": "9.1.13",
     "rxjs": "6.5.5",
+    "three": "^0.128.0",
     "tslib": "1.13.0",
     "zone.js": "0.10.3"
   },
@@ -23,6 +24,7 @@
     "@angular/cli": "9.1.15",
     "@angular/compiler-cli": "9.1.13",
     "@types/node": "12.20.55",
+    "@types/three": "^0.128.0",
     "typescript": "3.8.3",
     "websocket-driver": "^0.8.3"
   }

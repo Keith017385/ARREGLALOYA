@@ -10,11 +10,6 @@ on:
   # push:
   #   branches: [main]
 
-env:
-  # El nombre del App Service, tal cual aparece en el portal de Azure.
-  # No es un secreto: sale en la URL del sitio.
-  APP_SERVICE: arreglaloya
-
 jobs:
   desplegar:
     runs-on: ubuntu-latest
@@ -79,11 +74,14 @@ jobs:
           cp backend/package.json paquete/package.json
           cp -r frontend/dist/web paquete/web
 
-      # El perfil de publicacion es un secreto del repositorio. No va aqui ni
-      # en ningun archivo: se pega una sola vez en Settings > Secrets.
+      # El nombre del App Service sale de una variable del repositorio, no de
+      # aqui: asi se cambia en Settings > Variables, sin tocar este archivo ni
+      # abrir otra rama. Si no esta puesta, se usa arreglaloya. No es un
+      # secreto, sale en la URL del sitio; el perfil de publicacion si lo es y
+      # por eso va en Secrets.
       - name: Publicar en Azure
         uses: azure/webapps-deploy@v3
         with:
-          app-name: ${{ env.APP_SERVICE }}
+          app-name: ${{ vars.AZURE_WEBAPP_NAME || 'arreglaloya' }}
           publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
           package: paquete

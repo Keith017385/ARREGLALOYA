@@ -1,0 +1,85 @@
+name: Desplegar en Azure
+
+# A mano desde la pestaña Actions, y cada vez que entra algo en main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+env:
+  # El nombre del App Service, tal cual aparece en el portal de Azure.
+  # No es un secreto: sale en la URL del sitio.
+  APP_SERVICE: arreglaloya
+
+jobs:
+  desplegar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Angular 9 solo compila con Node 14 y la API necesita 22, asi que hay
+      # dos setup-node. Van en este orden a proposito: el segundo deja activo
+      # el 22, que es con el que arranca la API.
+      - name: Node 14, para Angular
+        uses: actions/setup-node@v4
+        with:
+          node-version: '14'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar dependencias del frontend
+        run: npm ci
+        working-directory: frontend
+
+      # Optimizado: el build normal deja 5 MB solo de vendor, que en local no
+      # se nota y por internet si. Este baja a algo mas de 1 MB y ademas le
+      # pone hash al nombre de cada archivo.
+      - name: Compilar Angular optimizado
+        run: npx ng build --configuration produccion
+        working-directory: frontend
+
+      - name: Node 22, para la API
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias del backend
+        run: npm ci
+        working-directory: backend
+
+      # Si las pruebas fallan no se despliega: mas vale el sitio viejo en pie
+      # que uno nuevo roto.
+      - name: Probar la API
+        run: npm test
+        working-directory: backend
+
+      - name: Compilar la API
+        run: npm run build
+        working-directory: backend
+
+      - name: Dejar solo las dependencias de produccion
+        run: npm prune --omit=dev
+        working-directory: backend
+
+      # El paquete lleva el Angular ya compilado dentro, en web/. Tiene que
+      # salir del mismo origen que la API: el frontend llama a rutas /api
+      # relativas y la cookie de sesion es sameSite lax, asi que desde otro
+      # dominio el navegador no la mandaria y la sesion no duraria nada.
+      - name: Armar el paquete
+        run: |
+          mkdir -p paquete
+          cp -r backend/dist paquete/dist
+          cp -r backend/node_modules paquete/node_modules
+          cp backend/package.json paquete/package.json
+          cp -r frontend/dist/web paquete/web
+
+      # El perfil de publicacion es un secreto del repositorio. No va aqui ni
+      # en ningun archivo: se pega una sola vez en Settings > Secrets.
+      - name: Publicar en Azure
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.APP_SERVICE }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: paquete

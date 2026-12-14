@@ -1,6 +1,17 @@
 -- ArreglaloYA · Esquema completo de la base de datos
 --
--- Instalación desde cero: ejecutar SOLO este archivo sobre una base vacía.
+-- Instalación desde cero: ejecutar este archivo sobre una base vacía y
+-- DESPUÉS, en este orden, las cuatro migraciones que NO están dentro:
+--
+--   09_documento_desembolso.sql
+--   10_historial_perfil.sql
+--   12_sesion_http.sql                 <- sin esta, en producción nadie
+--                                         puede iniciar sesión: el almacén
+--                                         de sesiones no crea su tabla solo
+--   25_cuenta_transferencia_y_foto_perfil.sql
+--
+-- Las demás (03 a 24) sí están aplicadas aquí; se comprobó una por una.
+-- 02_datos_opcionales_solo_pruebas.sql NO se ejecuta en producción.
 -- Contiene el esquema arreglalo con todas las migraciones 03 a 24 ya aplicadas:
 -- 70 tablas, 7 vistas, 38 funciones y disparadores, 3 dominios de dinero,
 -- 123 claves foráneas y 93 restricciones CHECK.

@@ -1,5 +1,9 @@
 import { ModeracionOpinionesController } from './API/moderacion-opiniones.controller';
 import { NotificacionesController } from './API/notificaciones.controller';
+import {
+  CuentaTransferenciaController,
+  CuentaTransferenciaPublicaController,
+} from './API/cuenta-transferencia.controller';
 import { ModeracionOpinionesService } from './SERVICE/moderacion-opiniones.service';
 /**
  * Raiz de NestJS: coordina modulos y controllers, no implementa reglas de negocio.
@@ -48,6 +52,8 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
   // DbService se registra una sola vez en DatabaseModule.
   imports: [DatabaseModule, FinalizacionModule, PagoFinalModule],
   controllers: [
+    CuentaTransferenciaController,
+    CuentaTransferenciaPublicaController,
     NotificacionesController,
     ModeracionOpinionesController,
     CategoriasController,

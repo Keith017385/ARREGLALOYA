@@ -98,6 +98,9 @@ import { PostgresApelacionSancionRepository } from './INFRASTRUCTURE/apelacion-s
 import { SoporteClienteService } from './SERVICE/soporte-cliente.service';
 import { PostgresSoporteClienteRepository } from './INFRASTRUCTURE/postgres-soporte-cliente.repository';
 import { SoporteClienteRepository } from './CORE/soporte-cliente.repository';
+import { CuentaTransferenciaRepository } from './CORE/cuenta-transferencia';
+import { CuentaTransferenciaService } from './SERVICE/cuenta-transferencia.service';
+import { PostgresCuentaTransferenciaRepository } from './INFRASTRUCTURE/postgres-cuenta-transferencia.repository';
 import { NotificacionesRepository } from './CORE/notificaciones';
 import { NotificacionesService } from './SERVICE/notificaciones.service';
 import { PostgresNotificacionesRepository } from './INFRASTRUCTURE/postgres-notificaciones.repository';
@@ -231,8 +234,13 @@ export const casosDeUsoProviders: Provider[] = [
     useFactory: (
       consulta: PostgresComplementoAnticipoRepository,
       inicio: PostgresInicioComplementoAnticipoRepository,
-    ) => new ComplementoAnticipoService(consulta, inicio),
-    inject: [PostgresComplementoAnticipoRepository, PostgresInicioComplementoAnticipoRepository],
+      cuenta: CuentaTransferenciaService,
+    ) => new ComplementoAnticipoService(consulta, inicio, cuenta),
+    inject: [
+      PostgresComplementoAnticipoRepository,
+      PostgresInicioComplementoAnticipoRepository,
+      CuentaTransferenciaService,
+    ],
   },
   desdePostgres(PostgresAnticipoRepository, (pool) => new PostgresAnticipoRepository(pool)),
   {
@@ -242,8 +250,9 @@ export const casosDeUsoProviders: Provider[] = [
   },
   {
     provide: AnticipoService,
-    useFactory: (repo: AnticipoRepository) => new AnticipoService(repo),
-    inject: [AnticipoRepository],
+    useFactory: (repo: AnticipoRepository, cuenta: CuentaTransferenciaService) =>
+      new AnticipoService(repo, cuenta),
+    inject: [AnticipoRepository, CuentaTransferenciaService],
   },
   desdePostgres(
   ApelacionSancionService,
@@ -255,4 +264,8 @@ export const casosDeUsoProviders: Provider[] = [
   // eso se registra con useClass: así recibe los ganchos de ciclo de vida.
   NotificacionesService,
   { provide: NotificacionesRepository, useClass: PostgresNotificacionesRepository },
+  // Cuenta que recibe los anticipos. Antes vivía en el .env; ahora la edita
+  // superadministración y el dato tiene un contrato propio en CORE.
+  CuentaTransferenciaService,
+  { provide: CuentaTransferenciaRepository, useClass: PostgresCuentaTransferenciaRepository },
 ];

@@ -11,8 +11,18 @@ export interface SolicitudDisponible {
   descripcion: string;
   presupuestoAproximado: number | null;
   urgente: boolean;
+  reservaOrigenId: string | null;
   zona: string;
   servicios: ServicioSolicitado[];
+  evidencias?: Array<{ id: string; nombre: string }>;
+  solicitudAnteriorId?: string | null;
+  descripcionAnterior?: string | null;
+  ubicacionAnterior?: string | null;
+  fechaAnterior?: string | null;
+  serviciosAnteriores?: Array<{ categoria: string; descripcion: string | null }>;
+  totalAnterior?: number | null;
+  clienteNombre?: string | null;
+  clienteTelefono?: string | null;
 }
 
 export interface OfertaTrabajador {
@@ -27,4 +37,14 @@ export interface OfertaTrabajador {
   reservaId: string | null;
   estadoReserva: string | null;
   decision: string | null;
+  revisionReservaId?: string | null;
+  clienteNombre?: string | null;
+  clienteTelefono?: string | null;
+  ubicacionServicio?: string | null;
+  solicitudAnteriorId?: string | null;
+  descripcionAnterior?: string | null;
+  ubicacionAnterior?: string | null;
+  fechaAnterior?: string | null;
+  serviciosAnteriores?: Array<{ categoria: string; descripcion: string | null }>;
+  totalAnterior?: number | null;
 }

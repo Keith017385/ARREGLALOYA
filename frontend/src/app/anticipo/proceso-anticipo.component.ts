@@ -74,16 +74,8 @@ interface ProcesoAnticipo {
             <span *ngIf="proceso.trabajadorTelefono">{{ proceso.trabajadorTelefono }}</span>
             <span *ngIf="!proceso.trabajadorTelefono" class="contact-missing">El trabajador todavía no registró un teléfono.</span>
           </div>
-          <a *ngIf="numeroWhatsApp()" class="whatsapp-link"
-             [href]="'https://wa.me/' + numeroWhatsApp()" target="_blank" rel="noopener noreferrer"
-             [attr.aria-label]="'Contactar por WhatsApp a ' + (proceso.trabajadorNombre || 'tu trabajador')">
-            <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-              <circle cx="16" cy="16" r="15" fill="#fff"/>
-              <path fill="#25D366" d="M16 3.7c-6.8 0-12.3 5.2-12.3 11.6 0 2.3.7 4.4 1.9 6.2l-1.3 5.4 5.8-1.5c1.8.9 3.8 1.4 5.9 1.4 6.8 0 12.3-5.2 12.3-11.6S22.8 3.7 16 3.7z"/>
-              <path fill="#fff" d="M21.1 18.1c-.3-.1-1.6-.8-1.9-.9-.3-.1-.5-.1-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.1-.4-2.1-1.2-.8-.7-1.3-1.5-1.5-1.8-.2-.3 0-.4.1-.6l.4-.4c.1-.1.2-.3.3-.4.1-.2 0-.3 0-.5-.1-.1-.7-1.6-.9-2.1-.2-.5-.5-.4-.7-.4h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.1 3c.1.2 2 3 4.8 4.2.7.3 1.2.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.6-.7 1.8-1.3.2-.6.2-1.1.2-1.3-.1-.1-.3-.2-.6-.4z"/>
-            </svg>
-            <span>Contactar por WhatsApp</span>
-          </a>
+          <app-boton-whatsapp [telefono]="proceso.trabajadorTelefono"
+            [descripcion]="'Contactar por WhatsApp a ' + (proceso.trabajadorNombre || 'tu trabajador')"></app-boton-whatsapp>
         </section>
 
         <ol *ngIf="proceso.estadoReserva !== 'cancelada'" class="steps" aria-label="Etapas de la reserva">
@@ -114,6 +106,12 @@ interface ProcesoAnticipo {
                 <div><dt>Número de cuenta</dt><dd>{{ proceso.instrucciones.cuenta }}</dd></div>
                 <div><dt>Importe</dt><dd>Bs {{ proceso.importe }}</dd></div>
               </dl>
+              <ng-container *ngIf="proceso.instrucciones.tieneQr">
+                <h5>O paga escaneando el QR</h5>
+                <img class="payment-qr" src="/api/cuenta-transferencia/qr"
+                     alt="Código QR para transferir el anticipo" width="180" height="180">
+                <small>Por el mismo importe. Después adjunta aquí el comprobante.</small>
+              </ng-container>
             </div>
             <form class="payment-form" #formulario="ngForm" (ngSubmit)="enviar()">
               <h4>{{ requiereConsulta ? 'Datos conservados' : 'Declara una transferencia realizada' }}</h4>
@@ -139,51 +137,47 @@ interface ProcesoAnticipo {
     </section>
   `,
   styles: [`
-    .advance-card { margin-top: 1.25rem; padding: 1.25rem; border: 1px solid #c9d9e2; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(25, 58, 79, .08); }
-    .advance-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; border-bottom: 1px solid #d8e3eb; padding-bottom: .65rem; }
-    .eyebrow { color: #65457f; font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
-    h3, h4 { margin: .35rem 0 .75rem; color: #173d59; }
+    .advance-card { margin-top: 1.25rem; padding: 1.25rem; border: 1px solid #dfd2c0; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(25, 58, 79, .08); }
+    .advance-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; border-bottom: 1px solid #e8dccb; padding-bottom: .65rem; }
+    .eyebrow { color: #7a5636; font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
+    h3, h4 { margin: .35rem 0 .75rem; color: #3b2c20; }
     .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; padding: 0; margin: 1.25rem 0; list-style: none; }
-    .steps li { display: flex; gap: .65rem; align-items: flex-start; min-width: 0; padding: .8rem; border: 1px solid #dce6eb; border-radius: 12px; color: #4d6476; background: #f8fafb; }
-    .steps li > span { display: grid; place-items: center; flex: 0 0 1.7rem; height: 1.7rem; border-radius: 50%; background: #e8edf0; font-weight: 700; }
+    .steps li { display: flex; gap: .65rem; align-items: flex-start; min-width: 0; padding: .8rem; border: 1px solid #eae0cf; border-radius: 12px; color: #635040; background: #fcf7ee; }
+    .steps li > span { display: grid; place-items: center; flex: 0 0 1.7rem; height: 1.7rem; border-radius: 50%; background: #f1e8da; font-weight: 700; }
     .steps li.done { color: #245942; border-color: #c9e0d4; background: #f3faf6; }
     .steps li.done > span { color: #fff; background: #33634b; }
-    .steps li.current { color: #533b72; border-color: #cbb9de; background: #f8f4fb; }
-    .steps li.current > span { color: #fff; background: #694c86; }
+    .steps li.current { color: #66462c; border-color: #ddc8ae; background: #faf5ec; }
+    .steps li.current > span { color: #fff; background: #815a3b; }
     .steps strong, .steps small { display: block; }
-    .step-label { display: inline-block; font-size: .72rem; font-weight: 750; margin-top: .24rem; padding: .15rem .35rem; background: #e8edf0; border-radius: 5px; }
+    .step-label { display: inline-block; font-size: .72rem; font-weight: 750; margin-top: .24rem; padding: .15rem .35rem; background: #f1e8da; border-radius: 5px; }
     .steps .done .step-label { background: #dcefe3; }
-    .steps .current .step-label { background: #e9dff1; }
+    .steps .current .step-label { background: #eee2cf; }
     .steps small { margin-top: .3rem; line-height: 1.4; }
     .payment-status, .feedback { margin: .9rem 0; padding: .85rem 1rem; border-radius: 12px; }
-    .payment-status { color: #173d59; background: #f0f6f9; border: 1px solid #c8dbe6; }
+    .payment-status { color: #3b2c20; background: #f7f0e4; border: 1px solid #e0d2bf; }
     .payment-status strong { font-size: 1.075rem; }
     .payment-status p { margin: .35rem 0 0; }
-    .worker-contact { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0; padding: 1rem; border: 1px solid #cbdbe3; border-radius: 12px; background: #fff; }
-    .worker-contact > div { display: grid; gap: .25rem; color: #28465d; }
+    .worker-contact { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0; padding: 1rem; border: 1px solid #e1d4c2; border-radius: 12px; background: #fff; }
+    .worker-contact > div { display: grid; gap: .25rem; color: #463526; }
     .contact-missing { color: #8a5a14; }
-    .whatsapp-link { display: inline-flex; align-items: center; gap: .55rem; padding: .7rem 1rem; border-radius: 10px; color: #fff; background: #168b57; font-weight: 700; text-decoration: none; white-space: nowrap; }
-    .whatsapp-link:hover, .whatsapp-link:focus { background: #107346; }
-    .whatsapp-link svg { width: 1.25rem; height: 1.25rem; }
     .payment-status.pending, .feedback.warning { color: #684913; background: #fff8e8; border: 1px solid #f0dfb4; }
     .payment-status.success, .feedback.success { color: #245942; background: #f1faf5; border: 1px solid #c8e2d3; }
     .feedback.error { color: #9e334f; background: #fff0f3; border: 1px solid #edcbd4; }
-    .transfer-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .9fr); gap: 1.25rem; padding: 1rem; border-radius: 14px; background: #f5f8fa; }
+    .transfer-panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .9fr); gap: 1.25rem; padding: 1rem; border-radius: 14px; background: #faf4ea; }
     .transfer-panel--paused { grid-template-columns: 1fr; border: 1px solid #e9d8b4; background: #fffbf2; }
     dd, input, .advance-card button { max-width: 100%; }
     dl { display: grid; gap: .5rem; }
     dl div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: .5rem; }
-    dt { color: #687b89; }
-    dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; color: #173d59; }
+    dt { color: #7d6a56; }
+    dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; color: #3b2c20; }
     .payment-form, .payment-fields { display: grid; min-width: 0; gap: .65rem; }
     .payment-fields { margin: 0; padding: 0; border: 0; }
     .advance-next { font-weight: 600; }
     .advance-card button, .advance-card input { min-height: 44px; }
-    .advance-card :focus-visible, .payment-status:focus { outline: 3px solid #173d59; outline-offset: 3px; }
+    .advance-card :focus-visible, .payment-status:focus { outline: 3px solid #3b2c20; outline-offset: 3px; }
     .advance-card input { min-width: 0; }
-    label { display: grid; gap: .35rem; color: #28465d; font-weight: 600; }
-    input { box-sizing: border-box; width: 100%; padding: .65rem .75rem; border: 1px solid #c8d7df; border-radius: 9px; font: inherit; background: #fff; }
-    .payment-qr { display: block; width: min(180px, 100%); max-height: 180px; object-fit: contain; margin-top: .75rem; }
+    label { display: grid; gap: .35rem; color: #463526; font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; padding: .65rem .75rem; border: 1px solid #ded0bd; border-radius: 9px; font: inherit; background: #fff; }
     @media (max-width: 760px) { .steps { grid-template-columns: 1fr 1fr; } .transfer-panel { grid-template-columns: 1fr; } }
     @media (max-width: 460px) {
       .advance-card, .payment-status, .feedback, .transfer-panel { padding: .75rem; }
@@ -315,16 +309,6 @@ export class ProcesoAnticipoComponent implements OnChanges, OnDestroy {
 
   puedeContactarTrabajador(): boolean {
     return !!this.proceso && ['reservada', 'en_ejecucion'].includes(this.proceso.estadoReserva);
-  }
-
-  numeroWhatsApp(): string {
-    const digitos = (this.proceso?.trabajadorTelefono || '').replace(/\D/g, '');
-    if (!digitos) return '';
-    if (digitos.startsWith('00')) return digitos.slice(2);
-    if (digitos.startsWith('591')) return digitos;
-    if (digitos.startsWith('0') && (digitos.length === 8 || digitos.length === 9)) return '591' + digitos.slice(1);
-    if (digitos.length === 7 || digitos.length === 8) return '591' + digitos;
-    return digitos;
   }
 
   textoEstadoAnticipo(): string {

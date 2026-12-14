@@ -1,0 +1,69 @@
+<section class="page-shell">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">CUENTA DE TRANSFERENCIA</span>
+      <h1>Datos para recibir anticipos</h1>
+      <p class="muted">Es la cuenta que los clientes ven al transferir el anticipo de una reserva.</p>
+    </div>
+  </div>
+
+  <p role="status" *ngIf="cargando">Cargando la cuenta…</p>
+  <p class="feedback error" role="alert" *ngIf="error">{{ error }}</p>
+  <p class="feedback" role="status" *ngIf="mensaje">{{ mensaje }}</p>
+
+  <div *ngIf="cuenta">
+    <p class="feedback warning" role="status" *ngIf="!configurada">
+      Mientras falte alguno de los tres datos, los clientes no pueden declarar una transferencia.
+    </p>
+
+    <form (ngSubmit)="guardar()" #formulario="ngForm">
+      <fieldset [disabled]="guardando || cargando">
+        <label>Banco
+          <input name="banco" type="text" required minlength="2" maxlength="120"
+                 [(ngModel)]="banco" placeholder="Banco Unión">
+        </label>
+        <label>Titular de la cuenta
+          <input name="titular" type="text" required minlength="2" maxlength="160"
+                 [(ngModel)]="titular" placeholder="Nombre que figura en la cuenta">
+        </label>
+        <label>Número de cuenta
+          <input name="numeroCuenta" type="text" required minlength="4" maxlength="60"
+                 [(ngModel)]="numeroCuenta" placeholder="Número o alias de la cuenta">
+        </label>
+      </fieldset>
+      <button class="btn" type="submit" [disabled]="formulario.invalid || guardando || cargando">
+        {{ guardando ? 'Guardando…' : 'Guardar datos' }}
+      </button>
+      <p class="muted" *ngIf="cuenta.actualizadaEn">
+        Última modificación: {{ cuenta.actualizadaEn | date:'dd/MM/yyyy HH:mm' }}
+      </p>
+    </form>
+
+    <h2>QR de pago</h2>
+    <p class="muted">
+      Es opcional. Sin imagen cargada, la pantalla de pago muestra solo los datos de la cuenta, igual que
+      hasta ahora. Si cargas una, los clientes la verán como otra forma de pagar el mismo anticipo.
+    </p>
+
+    <div *ngIf="cuenta.tieneQr">
+      <p><span class="chip">QR activo</span></p>
+      <img class="payment-qr" [src]="urlQr" alt="QR de pago cargado por superadministración" width="220" height="220">
+      <p>
+        <button class="btn btn-outline" type="button" (click)="quitarQr()" [disabled]="guardando || cargando">
+          Quitar el QR
+        </button>
+      </p>
+    </div>
+
+    <p *ngIf="!cuenta.tieneQr" class="muted">Todavía no hay un QR cargado.</p>
+
+    <label>{{ cuenta.tieneQr ? 'Reemplazar el QR' : 'Cargar un QR' }} (PNG o JPG, máximo 5 MB)
+      <input type="file" accept="image/png,image/jpeg" (change)="elegirQr($event)"
+             [disabled]="guardando || cargando">
+    </label>
+    <p class="muted" *ngIf="archivoQr">Archivo elegido: {{ archivoQr.name }}</p>
+    <button class="btn" type="button" (click)="subirQr()" [disabled]="!archivoQr || guardando || cargando">
+      {{ guardando ? 'Subiendo…' : 'Subir el QR' }}
+    </button>
+  </div>
+</section>

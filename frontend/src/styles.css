@@ -2543,7 +2543,24 @@ footer.site-footer > small { grid-column: 3; grid-row: 2; justify-self: end; whi
 /* La portada la dibuja ahora app-portada-3d, no un video recortado.
    Con movimiento reducido el componente pinta un solo fotograma quieto,
    que es mas coherente que cambiar de imagen. */
-.portada-escena { display: block; width: 100%; height: 100%; }
+/* El lienzo cubre la tarjeta entera. Si solo ocupara la columna derecha, su
+   borde se notaria junto al titulo: el navegador compone el canvas en su propia
+   capa y sobre un degradado suave ese salto se ve. Cubriendola entera, el unico
+   borde que queda es el de la tarjeta. */
+.home-entry { overflow: visible; }
+.home-entry-art {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  z-index: 0;
+}
+.home-entry-text { position: relative; z-index: 2; }
+.fastener-stage { display: block; width: 100%; height: 100%; overflow: visible; }
+.portada-escena { display: block; width: 100%; height: 100%; pointer-events: none; }
 .fastener-stage::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .home-entry-art .fallback-wrench { display: none; }

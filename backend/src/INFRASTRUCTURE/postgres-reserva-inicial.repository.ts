@@ -46,8 +46,18 @@ export class PostgresReservaInicialRepository implements ReservaInicialRepositor
         return resumen;
       }
       if (Number(resumen.anticipo) <= 0) throw new ConflictException('El precio no genera un anticipo válido.');
+      const { rows: [visita] } = await conexion.query<{ reservaOrigenId: string | null; programadaEn: Date }>(`
+        SELECT s.reserva_origen_id::text AS "reservaOrigenId", v.programada_en AS "programadaEn"
+        FROM arreglalo.cotizacion c JOIN arreglalo.visita v USING (visita_id)
+        JOIN arreglalo.oferta o USING (oferta_id) JOIN arreglalo.solicitud s USING (solicitud_id)
+        WHERE c.cotizacion_id = $1
+      `, [cotizacionId]);
+      if (visita?.reservaOrigenId && new Date(visita.programadaEn).getTime() <= Date.now()) {
+        throw new ConflictException('El horario de revisión venció. Solicita al trabajador que acuerde una nueva visita.');
+      }
+      const inicioReserva = visita?.reservaOrigenId ? visita.programadaEn : inicio;
       const { rows: [reserva] } = await conexion.query<{ id: string }>(
-        'SELECT arreglalo.crear_reserva($1, $2, $3)::text AS id', [clienteId, cotizacionId, inicio],
+        'SELECT arreglalo.crear_reserva($1, $2, $3)::text AS id', [clienteId, cotizacionId, inicioReserva],
       );
       await conexion.query(`
         INSERT INTO arreglalo.solicitud_financiera (reserva_id, tipo, importe_solicitado, solicitante_id)

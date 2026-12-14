@@ -9,6 +9,7 @@ import { UsuariosRepository } from
 import {
   Usuario,
   PerfilUsuario,
+  CambiosPerfil,
   CuentaAcceso,
   RolUsuario,
   NuevaCuenta
@@ -37,13 +38,14 @@ export class PostgresUsuariosRepository
     return rows.map(rol => rol.codigo);
   }
 
-  async editarPerfil(usuarioId: string, cambios: Omit<PerfilUsuario, 'usuarioId'>): Promise<boolean> {
+  async editarPerfil(usuarioId: string, cambios: CambiosPerfil): Promise<boolean> {
     const { rowCount } = await this.db.pool.query(`
-      UPDATE arreglalo.perfil_usuario p SET nombre = $2, telefono = $3, correo_contacto = $4, direccion = $5
+      UPDATE arreglalo.perfil_usuario p SET nombre = $2, telefono = $3, correo_contacto = $4, direccion = $5,
+        zona_id = COALESCE($6::bigint, p.zona_id)
       WHERE p.usuario_id = $1 AND EXISTS (
         SELECT 1 FROM arreglalo.usuario u WHERE u.usuario_id = p.usuario_id AND u.estado = 'activo'
       )
-    `, [usuarioId, cambios.nombre, cambios.telefono, cambios.correoContacto, cambios.direccion]);
+    `, [usuarioId, cambios.nombre, cambios.telefono, cambios.correoContacto, cambios.direccion, cambios.zonaId]);
     return rowCount === 1;
   }
 
@@ -96,13 +98,16 @@ export class PostgresUsuariosRepository
     const resultado = await this.db.pool.query<PerfilUsuario>(
       `
       SELECT
-        usuario_id::text AS "usuarioId",
-        nombre,
-        telefono,
-        correo_contacto AS "correoContacto",
-        direccion
-      FROM arreglalo.perfil_usuario
-      WHERE usuario_id = $1::bigint
+        p.usuario_id::text AS "usuarioId",
+        p.nombre,
+        p.telefono,
+        p.correo_contacto AS "correoContacto",
+        p.direccion,
+        p.zona_id::text AS "zonaId",
+        z.nombre AS "zonaNombre"
+      FROM arreglalo.perfil_usuario p
+      LEFT JOIN arreglalo.zona z ON z.zona_id = p.zona_id
+      WHERE p.usuario_id = $1::bigint
       `,
       [usuarioId]
     );

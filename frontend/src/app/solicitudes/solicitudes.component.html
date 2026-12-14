@@ -1,11 +1,12 @@
 <nav class="solicitud-shortcuts" aria-label="Atajos de solicitudes">
-  <a href="#actividad-solicitudes" class="btn btn-outline" (click)="irASeccion($event, actividad)">Ir a mi actividad</a>
-  <a href="#nueva-solicitud" class="btn btn-outline" (click)="irASeccion($event, nueva)">Ir a nueva solicitud</a>
+  <button type="button" class="btn btn-outline" *ngIf="!mostrarActividad" (click)="mostrarMisSolicitudes()">Ver mis solicitudes</button>
+  <button type="button" class="btn btn-outline" *ngIf="mostrarActividad" (click)="ocultarMisSolicitudes()">Publicar una solicitud</button>
 </nav>
-<section class="solicitud-formulario" aria-labelledby="nueva-solicitud">
+<section class="solicitud-formulario" aria-labelledby="nueva-solicitud" *ngIf="!mostrarActividad">
   <header class="solicitud-heading">
-    <h2 id="nueva-solicitud" #nueva tabindex="-1">Publicar solicitud</h2>
-    <p>Describe qué necesitas y dónde se hará el trabajo. Podrás revisar las cotizaciones desde esta pantalla.</p>
+    <h2 id="nueva-solicitud">{{ reservaRevisionInicial ? 'Solicitar una revisión' : 'Publicar solicitud' }}</h2>
+    <p *ngIf="!reservaRevisionInicial">Describe qué necesitas y dónde se hará el trabajo. Podrás revisar las cotizaciones desde esta pantalla.</p>
+    <p *ngIf="reservaRevisionInicial">Cuéntale al trabajador qué problema apareció. Se abrirá un nuevo proceso vinculado a la reserva finalizada; el trabajador propondrá el tipo de revisión, el costo y el horario. El anticipo se paga antes de la visita.</p>
   </header>
 <div class="solicitud-feedback solicitud-feedback--info" *ngIf="trabajadorInicialId">
   Esta solicitud se vinculará con {{ trabajadorInicialNombre }}. Revisa la categoría y la zona antes de publicarla.
@@ -14,19 +15,26 @@
   <label class="solicitud-span">Descripción del trabajo
     <textarea name="descripcion" [(ngModel)]="descripcion" maxlength="2000" required></textarea>
   </label>
-  <label>Ubicación
+  <label *ngIf="!reservaRevisionInicial">Ubicación
     <input name="ubicacion" [(ngModel)]="ubicacion" maxlength="500" required>
   </label>
-  <label>Zona
+  <div *ngIf="reservaRevisionInicial" class="solicitud-span">
+    <p>La ubicación y la zona se tomarán de la reserva original.</p>
+    <label>Fotos del problema (opcional; hasta 3 imágenes JPG o PNG, 5 MB cada una)
+      <input type="file" accept="image/jpeg,image/png" multiple (change)="agregarEvidencias($event)">
+    </label>
+    <ul *ngIf="evidenciasRevision.length"><li *ngFor="let imagen of evidenciasRevision">{{ imagen.name }}</li></ul>
+  </div>
+  <label *ngIf="!reservaRevisionInicial">Zona
     <select name="zona" [(ngModel)]="zonaId" required [disabled]="!!trabajadorInicialId">
       <option value="">Elige una zona</option>
       <option *ngFor="let zona of zonas" [value]="zona.id">{{ zona.nombre }}</option>
     </select>
   </label>
-  <label class="solicitud-urgencia solicitud-span"><input type="checkbox" name="urgente" [(ngModel)]="urgente">
+  <label *ngIf="!reservaRevisionInicial" class="solicitud-urgencia solicitud-span"><input type="checkbox" name="urgente" [(ngModel)]="urgente">
     <span>Marcar como urgente <small>No garantiza atención inmediata.</small></span>
   </label>
-  <fieldset class="solicitud-servicio solicitud-span" *ngFor="let servicio of servicios; index as i">
+  <ng-container *ngIf="!reservaRevisionInicial"><fieldset class="solicitud-servicio solicitud-span" *ngFor="let servicio of servicios; index as i">
     <legend>Servicio {{ i + 1 }}</legend>
     <label>Categoría
       <select [name]="'categoria' + i" [(ngModel)]="servicio.categoriaId" required [disabled]="!!trabajadorInicialId">
@@ -38,11 +46,11 @@
       <textarea [name]="'servicio' + i" [(ngModel)]="servicio.descripcion" maxlength="2000" required></textarea>
     </label>
     <button class="btn btn-outline" type="button" *ngIf="i === 1" (click)="servicios.pop()">Quitar servicio</button>
-  </fieldset>
+  </fieldset></ng-container>
   <div class="solicitud-acciones solicitud-span">
-  <button class="btn btn-outline" type="button" *ngIf="servicios.length < 2 && !trabajadorInicialId" (click)="agregarServicio()">Añadir otro servicio</button>
-  <button class="btn" type="submit" [disabled]="formulario.invalid || enviando || guardandoSeleccion">
-    {{ enviando || guardandoSeleccion ? 'Publicando solicitud…' : 'Publicar solicitud' }}
+  <button class="btn btn-outline" type="button" *ngIf="!reservaRevisionInicial && servicios.length < 2 && !trabajadorInicialId" (click)="agregarServicio()">Añadir otro servicio</button>
+  <button class="btn" type="submit" [disabled]="!descripcion.trim() || (!reservaRevisionInicial && !ubicacion.trim()) || formulario.invalid || enviando || guardandoSeleccion">
+    {{ enviando || guardandoSeleccion ? 'Enviando…' : (reservaRevisionInicial ? 'Enviar solicitud de revisión' : 'Publicar solicitud') }}
   </button>
   </div>
 </form>
@@ -50,10 +58,10 @@
 <p class="solicitud-feedback solicitud-feedback--error" *ngIf="error" role="alert">{{ error }}</p>
 <p class="solicitud-feedback solicitud-feedback--error" *ngIf="errorSeleccion" role="alert">{{ errorSeleccion }}</p>
 </section>
-<section class="solicitud-lista" aria-labelledby="actividad-solicitudes">
+<section class="solicitud-lista" aria-labelledby="actividad-solicitudes" *ngIf="mostrarActividad">
 <header class="solicitud-heading solicitud-lista-heading">
   <div>
-    <h2 id="actividad-solicitudes" #actividad tabindex="-1">Mi actividad</h2>
+    <h2 id="actividad-solicitudes">Mi actividad</h2>
     <p>Consulta el estado de tus solicitudes, sus cotizaciones y los próximos pasos.</p>
   </div>
   <span class="solicitud-total" *ngIf="!cargandoSolicitudes && !errorSolicitudes && solicitudes.length">
@@ -68,7 +76,7 @@
 <div class="solicitud-feedback solicitud-feedback--info" *ngIf="!solicitudes.length && !cargandoSolicitudes && !errorSolicitudes">
   <strong>Todavía no tienes solicitudes.</strong>
   <p>Publica una para empezar a recibir cotizaciones.</p>
-  <a href="#nueva-solicitud" class="btn btn-outline" (click)="irASeccion($event, nueva)">Crear una solicitud</a>
+  <button type="button" class="btn btn-outline" (click)="ocultarMisSolicitudes()">Publicar una solicitud</button>
 </div>
 <article class="solicitud-item" *ngFor="let solicitud of solicitudes" tabindex="-1" [id]="'aviso-solicitud-' + solicitud.id">
   <header class="solicitud-item-heading">
@@ -76,6 +84,7 @@
     <span class="solicitud-estado">{{ etiquetaSolicitud(solicitud.estado) }}</span>
   </header>
   <p class="solicitud-descripcion">{{ solicitud.descripcion }}</p>
+  <p *ngIf="solicitud.reservaOrigenId" class="solicitud-feedback solicitud-feedback--info">Nueva revisión vinculada a la reserva finalizada #{{ solicitud.reservaOrigenId }}.</p>
   <p class="solicitud-meta">{{ solicitud.ubicacion }} · {{ solicitud.creadaEn | date:'short' }}</p>
   <ul><li *ngFor="let servicio of solicitud.servicios">{{ servicio.descripcion }}</li></ul>
   <div class="solicitud-acciones">
@@ -104,7 +113,11 @@
     <p *ngIf="!trabajadores.length && !cargandoTrabajadores && !errorSeleccion">No hay trabajadores verificados para la zona y las categorías de esta solicitud.</p>
     <article *ngFor="let trabajador of trabajadores">
       <h4>{{ trabajador.nombre }}</h4>
-      <p>{{ trabajador.zona }} · {{ trabajador.opiniones }} {{ trabajador.opiniones === 1 ? 'opinión' : 'opiniones' }}<span *ngIf="trabajador.puntuacion"> · {{ trabajador.puntuacion }}/5</span></p>
+      <p>{{ trabajador.zona }}</p>
+      <p *ngIf="trabajador.puntuacion; else sinPuntuacion">
+        <app-estrellas [puntuacion]="trabajador.puntuacion"></app-estrellas>&nbsp;<strong>{{ trabajador.puntuacion }}/5</strong> · {{ trabajador.opiniones }} {{ trabajador.opiniones === 1 ? 'opinión' : 'opiniones' }}
+      </p>
+      <ng-template #sinPuntuacion><p class="worker-rating-empty">Aún no tiene calificaciones.</p></ng-template>
       <p *ngIf="trabajador.seleccionado">Trabajador seleccionado.</p>
       <button *ngIf="!trabajador.seleccionado" class="btn" type="button" [disabled]="guardandoSeleccion"
               (click)="seleccionarTrabajador(solicitud.id, trabajador.id)">Seleccionar trabajador</button>
@@ -120,6 +133,8 @@
       <h5>{{ oferta.trabajador }}</h5>
       <p *ngIf="!oferta.cotizacionId">Oferta {{ oferta.estadoOferta }}. El trabajador aún no envió la cotización.</p>
       <div *ngIf="oferta.cotizacionId">
+        <p *ngIf="oferta.detalleTrabajo"><strong>Revisión propuesta:</strong> {{ oferta.detalleTrabajo }}</p>
+        <p *ngIf="oferta.visitaProgramada && solicitud.reservaOrigenId">Visita propuesta: {{ oferta.visitaProgramada | date:'short' }}</p>
         <p class="importe-oferta"><strong>Bs {{ oferta.precio }}</strong>
           <span *ngIf="oferta.disponible">Vigente hasta {{ oferta.venceEn | date:'dd/MM/yyyy HH:mm' }}</span>
         </p>
@@ -146,8 +161,8 @@
             <app-proceso-anticipo *ngIf="reservaInicial.reservaId" [reservaId]="reservaInicial.reservaId"></app-proceso-anticipo>
             <p class="solicitud-siguiente" *ngIf="!reservaInicial.reservaId"><strong>Te toca:</strong> programar la visita. Registrar la reserva no realiza un cobro.</p>
             <form *ngIf="!reservaInicial.reservaId" (ngSubmit)="crearReserva(inicioReserva)">
-              <label>Fecha y hora de la visita
-                <input type="datetime-local" name="inicio" [(ngModel)]="inicioReserva" required [disabled]="guardandoReserva">
+              <label>{{ solicitud.reservaOrigenId ? 'Visita de revisión acordada' : 'Fecha y hora de la visita' }}
+                <input type="datetime-local" name="inicio" [(ngModel)]="inicioReserva" required [disabled]="guardandoReserva || !!solicitud.reservaOrigenId">
               </label>
               <button type="submit" class="btn" [disabled]="guardandoReserva || !inicioReserva">{{ guardandoReserva ? 'Registrando…' : 'Registrar reserva' }}</button>
             </form>

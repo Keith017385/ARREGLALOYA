@@ -12,6 +12,24 @@ export interface PerfilUsuario{
     telefono: string | null;
     correoContacto: string | null;
     direccion : string| null;
+    zonaId: string | null;
+    zonaNombre: string | null;
+}
+
+/**
+ * Campos que el titular puede cambiar de su propio perfil.
+ *
+ * Es un contrato propio y no un recorte de `PerfilUsuario`: la zona se guarda
+ * por identificador y `zonaNombre` solo existe al leer, resuelto con un JOIN
+ * sobre `arreglalo.zona`. Separarlos evita que el puerto de escritura herede
+ * campos derivados que nadie puede escribir.
+ */
+export interface CambiosPerfil{
+    nombre: string;
+    telefono: string | null;
+    correoContacto: string | null;
+    direccion: string | null;
+    zonaId: string | null;
 }
 
 export interface CuentaAcceso{

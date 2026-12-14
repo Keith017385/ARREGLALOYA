@@ -1,7 +1,7 @@
-import { UseGuards } from '@nestjs/common';
+import { Header, StreamableFile, UseGuards } from '@nestjs/common';
 import { PropietarioTrabajadorGuard } from './propietario-trabajador.guard';
 import { BadRequestException, Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { OfertasTrabajadorRepository } from '../CORE/ofertas-trabajador';
+import { OfertasTrabajadorService } from '../SERVICE/ofertas-trabajador.service';
 import { SolicitudDisponibleService } from '../SERVICE/solicitud-disponible.service';
 
 // Un id válido son solo dígitos (bigint de PostgreSQL, máximo 19).
@@ -30,7 +30,7 @@ function importe(valor: unknown): string {
 @UseGuards(PropietarioTrabajadorGuard)
 @Controller('trabajadores')
 export class SolicitudDisponibleController {
-  constructor(private readonly servicio: SolicitudDisponibleService, private readonly ofertas: OfertasTrabajadorRepository) {}
+  constructor(private readonly servicio: SolicitudDisponibleService, private readonly ofertas: OfertasTrabajadorService) {}
 
   @Get(':usuarioId/ofertas')
   listarOfertas(@Param('usuarioId') usuarioId: string) {
@@ -55,7 +55,7 @@ export class SolicitudDisponibleController {
 
   @Post(':usuarioId/ofertas/:ofertaId/cotizacion')
   async cotizar(@Param('usuarioId') usuarioId: string, @Param('ofertaId') ofertaId: string,
-    @Body() datos?: { manoObra?: unknown; materiales?: unknown; transporte?: unknown; venceEn?: unknown }) {
+    @Body() datos?: { detalleTrabajo?: unknown; manoObra?: unknown; materiales?: unknown; transporte?: unknown; venceEn?: unknown }) {
     const manoObra = importe(datos?.manoObra);
     const materiales = importe(datos?.materiales);
     const transporte = importe(datos?.transporte);
@@ -63,11 +63,32 @@ export class SolicitudDisponibleController {
       throw new BadRequestException('La cotización debe tener un importe total positivo.');
     }
     const venceEn = fechaFutura(datos?.venceEn);
-    return { id: await this.ofertas.cotizar(usuarioId, validarId(ofertaId, 'La oferta'), { manoObra, materiales, transporte, venceEn }) };
+    const detalleTrabajo = typeof datos?.detalleTrabajo === 'string' ? datos.detalleTrabajo.trim() : '';
+    if (detalleTrabajo.length > 1000) throw new BadRequestException('El detalle del trabajo no puede superar 1000 caracteres.');
+    return { id: await this.ofertas.cotizar(usuarioId, validarId(ofertaId, 'La oferta'), { detalleTrabajo, manoObra, materiales, transporte, venceEn }) };
   }
 
   @Get(':usuarioId/solicitudes')
   listarSolicitudes(@Param('usuarioId') usuarioId: string) {
     return this.servicio.listar(validarId(usuarioId, 'El trabajador'));
+  }
+
+  @Get(':usuarioId/solicitudes/:solicitudId/evidencias/:evidenciaId')
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async descargarEvidencia(
+    @Param('usuarioId') usuarioId: string,
+    @Param('solicitudId') solicitudId: string,
+    @Param('evidenciaId') evidenciaId: string,
+  ) {
+    const archivo = await this.servicio.descargarEvidencia(
+      validarId(usuarioId, 'El trabajador'),
+      validarId(solicitudId, 'La solicitud'),
+      validarId(evidenciaId, 'La evidencia'),
+    );
+    return new StreamableFile(archivo.contenido, {
+      type: archivo.tipoMime,
+      disposition: `inline; filename*=UTF-8''${encodeURIComponent(archivo.nombreArchivo)}`,
+    });
   }
 }

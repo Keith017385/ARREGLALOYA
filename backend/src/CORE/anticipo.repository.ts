@@ -11,6 +11,8 @@ export interface InstruccionesAnticipo {
   banco: string | null;
   beneficiario: string | null;
   cuenta: string | null;
+  /** El QR es opcional: sin él, la pantalla de pago no ofrece esa vía. */
+  tieneQr: boolean;
   modoDemo: boolean;
 }
 

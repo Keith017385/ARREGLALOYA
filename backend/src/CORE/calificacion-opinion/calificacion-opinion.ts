@@ -22,8 +22,8 @@ export function prepararCalificacion(
     throw new Error('Solo se puede calificar un servicio finalizado.');
   }
 
-  if (typeof puntuacion !== 'number' || !Number.isFinite(puntuacion) || puntuacion < 0) {
-    throw new Error('La puntuacion debe ser un numero finito mayor o igual a cero.');
+  if (typeof puntuacion !== 'number' || !Number.isInteger(puntuacion) || puntuacion < 1 || puntuacion > 5) {
+    throw new Error('La puntuacion debe ser un numero entero entre 1 y 5.');
   }
 
   if (opinion != null && typeof opinion !== 'string') {

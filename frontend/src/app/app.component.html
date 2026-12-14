@@ -137,11 +137,21 @@
         <form class="catalog-search home-search" role="search" aria-label="Buscar desde el inicio" (ngSubmit)="buscar()">
           <label for="buscar-inicio">¿Qué servicio necesitas?</label>
           <div class="home-search-row">
-            <input id="buscar-inicio" name="busquedaInicio" type="search" [(ngModel)]="q" maxlength="80"
-              placeholder="Plomería" list="servicios-sugeridos" autocomplete="off">
-            <datalist id="servicios-sugeridos">
-              <option *ngFor="let opcion of catalogoCompleto" [value]="opcion.nombre"></option>
-            </datalist>
+            <div class="search-field">
+              <input id="buscar-inicio" name="busquedaInicio" type="search" [ngModel]="q" (ngModelChange)="alEscribir($event)"
+                maxlength="80" placeholder="Plomería" autocomplete="off"
+                role="combobox" aria-autocomplete="list" aria-controls="servicios-sugeridos"
+                [attr.aria-expanded]="sugerenciasVisibles"
+                [attr.aria-activedescendant]="sugerenciaActiva >= 0 ? 'sugerencia-' + sugerenciaActiva : null"
+                (focus)="sugerenciasAbiertas = true" (blur)="sugerenciasAbiertas = false"
+                (keydown.arrowdown)="moverSugerencia(1, $event)" (keydown.arrowup)="moverSugerencia(-1, $event)"
+                (keydown.escape)="sugerenciasAbiertas = false" (keydown.enter)="confirmarSugerencia($event)">
+              <ul class="search-suggestions" id="servicios-sugeridos" role="listbox" *ngIf="sugerenciasVisibles">
+                <li *ngFor="let opcion of sugerencias; let i = index" [id]="'sugerencia-' + i" role="option"
+                  [attr.aria-selected]="i === sugerenciaActiva" [class.active]="i === sugerenciaActiva"
+                  (mousedown)="$event.preventDefault()" (click)="elegirSugerencia(opcion.nombre)">{{ opcion.nombre }}</li>
+              </ul>
+            </div>
             <button type="submit" class="btn"><svg aria-hidden="true"><use href="#buscar"/></svg>Buscar</button>
           </div>
         </form>

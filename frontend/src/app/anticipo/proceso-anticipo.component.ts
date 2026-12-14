@@ -139,26 +139,26 @@ interface ProcesoAnticipo {
   styles: [`
     .advance-card { margin-top: 1.25rem; padding: 1.25rem; border: 1px solid #dfd2c0; border-radius: 18px; background: #fff; box-shadow: 0 8px 24px rgba(25, 58, 79, .08); }
     .advance-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; border-bottom: 1px solid #e8dccb; padding-bottom: .65rem; }
-    .eyebrow { color: #7a5636; font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
-    h3, h4 { margin: .35rem 0 .75rem; color: #3b2c20; }
+    .eyebrow { color: var(--purple); font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
+    h3, h4 { margin: .35rem 0 .75rem; color: var(--deep); }
     .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; padding: 0; margin: 1.25rem 0; list-style: none; }
-    .steps li { display: flex; gap: .65rem; align-items: flex-start; min-width: 0; padding: .8rem; border: 1px solid #eae0cf; border-radius: 12px; color: #635040; background: #fcf7ee; }
+    .steps li { display: flex; gap: .65rem; align-items: flex-start; min-width: 0; padding: .8rem; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--panel-gradient); }
     .steps li > span { display: grid; place-items: center; flex: 0 0 1.7rem; height: 1.7rem; border-radius: 50%; background: #f1e8da; font-weight: 700; }
     .steps li.done { color: #245942; border-color: #c9e0d4; background: #f3faf6; }
     .steps li.done > span { color: #fff; background: #33634b; }
-    .steps li.current { color: #66462c; border-color: #ddc8ae; background: #faf5ec; }
-    .steps li.current > span { color: #fff; background: #815a3b; }
+    .steps li.current { color: var(--deep); border-color: #ddc8ae; background: #faf5ec; }
+    .steps li.current > span { color: #fff; background: linear-gradient(135deg, var(--purple), var(--primary)); }
     .steps strong, .steps small { display: block; }
     .step-label { display: inline-block; font-size: .72rem; font-weight: 750; margin-top: .24rem; padding: .15rem .35rem; background: #f1e8da; border-radius: 5px; }
     .steps .done .step-label { background: #dcefe3; }
     .steps .current .step-label { background: #eee2cf; }
     .steps small { margin-top: .3rem; line-height: 1.4; }
     .payment-status, .feedback { margin: .9rem 0; padding: .85rem 1rem; border-radius: 12px; }
-    .payment-status { color: #3b2c20; background: #f7f0e4; border: 1px solid #e0d2bf; }
+    .payment-status { color: var(--deep); background: #f7f0e4; border: 1px solid #e0d2bf; }
     .payment-status strong { font-size: 1.075rem; }
     .payment-status p { margin: .35rem 0 0; }
-    .worker-contact { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0; padding: 1rem; border: 1px solid #e1d4c2; border-radius: 12px; background: #fff; }
-    .worker-contact > div { display: grid; gap: .25rem; color: #463526; }
+    .worker-contact { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .worker-contact > div { display: grid; gap: .25rem; color: var(--ink); }
     .contact-missing { color: #8a5a14; }
     .payment-status.pending, .feedback.warning { color: #684913; background: #fff8e8; border: 1px solid #f0dfb4; }
     .payment-status.success, .feedback.success { color: #245942; background: #f1faf5; border: 1px solid #c8e2d3; }
@@ -168,16 +168,16 @@ interface ProcesoAnticipo {
     dd, input, .advance-card button { max-width: 100%; }
     dl { display: grid; gap: .5rem; }
     dl div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: .5rem; }
-    dt { color: #7d6a56; }
-    dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; color: #3b2c20; }
+    dt { color: var(--muted); }
+    dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; color: var(--deep); }
     .payment-form, .payment-fields { display: grid; min-width: 0; gap: .65rem; }
     .payment-fields { margin: 0; padding: 0; border: 0; }
     .advance-next { font-weight: 600; }
     .advance-card button, .advance-card input { min-height: 44px; }
-    .advance-card :focus-visible, .payment-status:focus { outline: 3px solid #3b2c20; outline-offset: 3px; }
+    .advance-card :focus-visible, .payment-status:focus { outline: 3px solid var(--deep); outline-offset: 3px; }
     .advance-card input { min-width: 0; }
-    label { display: grid; gap: .35rem; color: #463526; font-weight: 600; }
-    input { box-sizing: border-box; width: 100%; padding: .65rem .75rem; border: 1px solid #ded0bd; border-radius: 9px; font: inherit; background: #fff; }
+    label { display: grid; gap: .35rem; color: var(--ink); font-weight: 600; }
+    input { box-sizing: border-box; width: 100%; padding: .65rem .75rem; border: 1px solid var(--line); border-radius: 9px; font: inherit; background: #fff; }
     @media (max-width: 760px) { .steps { grid-template-columns: 1fr 1fr; } .transfer-panel { grid-template-columns: 1fr; } }
     @media (max-width: 460px) {
       .advance-card, .payment-status, .feedback, .transfer-panel { padding: .75rem; }

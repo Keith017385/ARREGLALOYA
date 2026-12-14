@@ -64,7 +64,7 @@ interface EventoSolicitud {
       background: #f6efe3; color: #33261c; font-weight: 600; }
     .worker-rating-empty { color: var(--muted); }
     .solicitud-lista button, .solicitud-lista a.btn { min-height: 44px; margin: .2rem .35rem .2rem 0; }
-    .solicitud-lista :focus-visible { outline: 3px solid #3b2c20; outline-offset: 3px; }
+    .solicitud-lista :focus-visible { outline: 3px solid var(--deep); outline-offset: 3px; }
     .solicitud-lista, .solicitud-lista article { overflow-wrap: anywhere; }
   `],
 })

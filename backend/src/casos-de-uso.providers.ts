@@ -54,6 +54,7 @@ import { PostgresDocumentoVerificacionRepository } from './INFRASTRUCTURE/postgr
 import { DocumentoVerificacionRepository } from './CORE/documento-verificacion';
 import { SolicitudDisponibleService } from './SERVICE/solicitud-disponible.service';
 import { PostgresSolicitudDisponibleRepository } from './INFRASTRUCTURE/postgres-solicitud-disponible.repository';
+import { SolicitudDisponibleRepository } from './CORE/solicitud-disponible';
 import { CuentaTrabajadorService } from './SERVICE/cuenta-trabajador.service';
 import { PostgresCuentaTrabajadorRepository } from './INFRASTRUCTURE/postgres-cuenta-trabajador.repository';
 import { CuentaTrabajadorRepository } from './CORE/cuenta-trabajador';
@@ -87,6 +88,7 @@ import { PostgresSolicitudDesembolsoRepository } from './INFRASTRUCTURE/postgres
 
 import { OfertasTrabajadorRepository } from './CORE/ofertas-trabajador';
 import { PostgresOfertasTrabajadorRepository } from './INFRASTRUCTURE/postgres-ofertas-trabajador.repository';
+import { OfertasTrabajadorService } from './SERVICE/ofertas-trabajador.service';
 
 import { AnticipoRepository } from './CORE/anticipo.repository';
 import { AnticipoService } from './SERVICE/anticipo.service';
@@ -137,8 +139,9 @@ export const casosDeUsoProviders: Provider[] = [
   DocumentoVerificacionService,
   { provide: DocumentoVerificacionRepository, useClass: PostgresDocumentoVerificacionRepository },
   SolicitudDisponibleService,
+  { provide: SolicitudDisponibleRepository, useClass: PostgresSolicitudDisponibleRepository },
   { provide: OfertasTrabajadorRepository, useClass: PostgresOfertasTrabajadorRepository },
-  PostgresSolicitudDisponibleRepository,
+  OfertasTrabajadorService,
   CuentaTrabajadorService,
   { provide: CuentaTrabajadorRepository, useClass: PostgresCuentaTrabajadorRepository },
   desdePostgres(CancelacionTrabajadorService, (pool) => new CancelacionTrabajadorService(new PostgresCancelacionTrabajadorRepository(pool))),

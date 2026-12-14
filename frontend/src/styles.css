@@ -25,6 +25,10 @@
   --warning-ink: #6e4a33;
   --error-surface: #fae9ee;
   --error-ink: #8b2850;
+  --rating-on: #e2a328;
+  --rating-off: #78889a;
+  --whatsapp: #168b57;
+  --whatsapp-oscuro: #107346;
   --elevation-1: 0 1px 2px #22425e1c, 0 2px 5px #22425e12;
   --elevation-2: 0 2px 5px #22425e1c, 0 8px 20px #22425e14;
   --elevation-3: 0 6px 14px #22425e2b, 0 18px 42px #22425e29;

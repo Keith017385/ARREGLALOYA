@@ -55,7 +55,7 @@ export class CalificacionOpinionController {
           throw new ForbiddenException(error.message);
         case 'Solo se puede calificar un servicio finalizado.':
           throw new ConflictException(error.message);
-        case 'La puntuacion debe ser un numero finito mayor o igual a cero.':
+        case 'La puntuacion debe ser un numero entero entre 1 y 5.':
         case 'La opinion debe ser un texto.':
           throw new BadRequestException(error.message);
         default:

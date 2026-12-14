@@ -420,7 +420,8 @@
         <button *ngFor="let item of seccionesPorPanel[area]" type="button" (click)="navegar(item.vista)"
                 [attr.aria-current]="moduloAdministrativo === item.vista ? 'page' : null">
           <span class="admin-sidebar-label">{{ item.titulo }}</span>
-          <span class="admin-pending-badge" [attr.aria-label]="etiquetaPendientes(item.vista) + ' pendientes'">
+          <span class="admin-pending-badge" *ngIf="!item.sinPendientes"
+                [attr.aria-label]="etiquetaPendientes(item.vista) + ' pendientes'">
             {{ etiquetaPendientes(item.vista) }}
           </span>
         </button>
@@ -439,6 +440,7 @@
         <app-revision-apelaciones *ngSwitchCase="'apelaciones-administracion'"></app-revision-apelaciones>
         <app-gestion-revision-asistencia *ngSwitchCase="'revisiones-asistencia'"></app-gestion-revision-asistencia>
         <app-candidatos-asistencia *ngSwitchCase="'candidatos-asistencia'"></app-candidatos-asistencia>
+        <app-cuenta-transferencia *ngSwitchCase="'cuenta-transferencia'"></app-cuenta-transferencia>
       </div>
     </div>
   </section>
@@ -488,7 +490,7 @@
     <app-desembolso-trabajador></app-desembolso-trabajador>
   </section>
   <section class="page-shell" *ngIf="vista === 'apelaciones-trabajador' && cuenta && acceso(vista)"><app-mis-apelaciones></app-mis-apelaciones></section>
-  <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','mis-servicios','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','moderacion-opiniones', 'documentacion-trabajador','quejas-clientes','centro-ayuda','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos','mis-devoluciones','responder-devoluciones','gestion-devoluciones','gestion-devoluciones-super'].includes(vista)) && !acceso(vista)">
+  <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','mis-servicios','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','moderacion-opiniones', 'documentacion-trabajador','quejas-clientes','centro-ayuda','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos','mis-devoluciones','responder-devoluciones','gestion-devoluciones','gestion-devoluciones-super','cuenta-transferencia'].includes(vista)) && !acceso(vista)">
     <h1>{{ cuenta ? 'Acceso restringido' : 'Inicia sesión para continuar' }}</h1>
     <p *ngIf="cuenta">Tu cuenta no tiene acceso a esta sección.</p>
     <button class="btn" *ngIf="!cuenta" (click)="abrirSesion()">Iniciar sesión</button>

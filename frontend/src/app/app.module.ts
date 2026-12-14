@@ -33,6 +33,7 @@ import { AdministracionAnticiposComponent } from './anticipo/administracion-anti
 import { MisAnticiposComponent } from './anticipo/mis-anticipos.component';
 
 import { SolicitudesComponent } from './solicitudes/solicitudes.component';
+import { CuentaTransferenciaModule } from './cuenta-transferencia/cuenta-transferencia.module';
 import { CompartidoModule } from './compartido/compartido.module';
 
 import { DesembolsoTrabajadorComponent } from './trabajadores/desembolso-trabajador.component';
@@ -45,6 +46,7 @@ import { DevolucionesComponent } from './devoluciones/devoluciones.component';
     BrowserModule,
     FormsModule,
     CompartidoModule,
+    CuentaTransferenciaModule,
     CancelacionTrabajadorModule,
     DocumentacionTrabajadorModule,
     GestionReclamosModule,

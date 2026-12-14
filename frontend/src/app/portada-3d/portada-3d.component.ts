@@ -337,14 +337,15 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     lienzo.height = 256;
     const pincel = lienzo.getContext('2d');
     if (!pincel) { return null; }
-    pincel.fillStyle = '#8a5c2e';
+    pincel.fillStyle = '#b2834f';
     pincel.fillRect(0, 0, 256, 256);
     for (let x = 0; x < 256; x += 1) {
       const onda = Math.sin(x * 0.19) * 0.5 + Math.sin(x * 0.047 + 1.3) * 0.5;
       const tono = 0.5 + onda * 0.28 + (Math.random() - 0.5) * 0.14;
-      const claro = Math.round(104 + tono * 72);
-      const medio = Math.round(62 + tono * 52);
-      const oscuro = Math.round(24 + tono * 34);
+      // Fresno, que es la madera de los mangos: miel claro, no nogal.
+      const claro = Math.round(150 + tono * 62);
+      const medio = Math.round(112 + tono * 48);
+      const oscuro = Math.round(68 + tono * 36);
       pincel.fillStyle = 'rgb(' + claro + ',' + medio + ',' + oscuro + ')';
       pincel.fillRect(x, 0, 1, 256);
     }
@@ -352,7 +353,7 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     for (let i = 0; i < 16; i++) {
       const x = Math.random() * 256;
       const ancho = 0.8 + Math.random() * 2.4;
-      pincel.fillStyle = 'rgba(46,26,10,' + (0.12 + Math.random() * 0.2).toFixed(2) + ')';
+      pincel.fillStyle = 'rgba(92,58,24,' + (0.1 + Math.random() * 0.15).toFixed(2) + ')';
       pincel.fillRect(x, 0, ancho, 256);
     }
     const textura = new CanvasTexture(lienzo);

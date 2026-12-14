@@ -295,19 +295,33 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
   agarreLlana.rotateZ(Math.PI / 2);
   agarreLlana.translate(-0.11, 0, 0.245);
 
-  // Destornillador: agarre estriado, virola de laton, vastago y punta plana.
-  const agarreDestor = estriar(mangoCilindrico(0.5, 0.132, 0.2), 6, 0.115);
-  agarreDestor.translate(0, 0.33, 0);
+  // Destornillador. Las proporciones salen de medir uno real: la cana es un
+  // 13% del grueso del mango y algo mas larga que el. Con una cana gruesa y
+  // corta, el conjunto se lee como un juguete por bien que este el metal.
+  //
+  // El mango no es un huso simetrico: se ensancha en el tercio de arriba,
+  // donde apoya la palma, y baja estrechandose hasta un cuello marcado. Esa
+  // silueta es la que distingue un destornillador de un frasco.
+  const agarreDestor = estriar(new LatheGeometry([
+    new Vector2(0, 0), new Vector2(0.031, 0),
+    new Vector2(0.056, 0.035), new Vector2(0.086, 0.095),
+    new Vector2(0.103, 0.185), new Vector2(0.106, 0.3),
+    new Vector2(0.097, 0.405), new Vector2(0.076, 0.472),
+    new Vector2(0.041, 0.507), new Vector2(0, 0.514)
+  ], 30), 6, 0.085);
   const virolaDestor = new LatheGeometry([
-    new Vector2(0.044, 0.125), new Vector2(0.063, 0.106), new Vector2(0.063, 0.024), new Vector2(0.044, 0.006)
+    new Vector2(0.027, 0.046), new Vector2(0.042, 0.03),
+    new Vector2(0.042, -0.012), new Vector2(0.027, -0.026)
   ], 24);
   const vastagoDestor = new LatheGeometry([
-    new Vector2(0, 0.062), new Vector2(0.036, 0.05), new Vector2(0.036, -0.46), new Vector2(0.032, -0.5)
-  ], 22);
-  const puntaDestor = new LatheGeometry([
-    new Vector2(0.032, -0.5), new Vector2(0.048, -0.57), new Vector2(0.048, -0.645), new Vector2(0, -0.652)
+    new Vector2(0, 0.04), new Vector2(0.019, 0.022),
+    new Vector2(0.019, -0.6), new Vector2(0.0175, -0.632)
   ], 20);
-  puntaDestor.scale(1.5, 1, 0.4);
+  const puntaDestor = new LatheGeometry([
+    new Vector2(0.0175, -0.632), new Vector2(0.031, -0.702),
+    new Vector2(0.031, -0.748), new Vector2(0, -0.755)
+  ], 18);
+  puntaDestor.scale(1.62, 1, 0.33);
 
   // Codo de tuberia: cuarto de vuelta con sus dos collarines roscados.
   const codo = new TorusGeometry(0.3, 0.092, 18, 30, Math.PI / 2);
@@ -327,36 +341,66 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
   hiloCodo.translate(0.3, 0, 0);
   for (const g of [codo, codoHueco, collarA, collarB, hiloCodo]) { g.translate(-0.15, -0.15, 0); }
 
-  // Maceta de albanil: cabeza de acero con las caras abombadas y mango de madera.
+  // Maceta de albanil. La cabeza no es una tabla: es un bloque casi cubico,
+  // de seccion cuadrada, con las dos caras de golpeo apenas abombadas y los
+  // cantos bien matados. El mango la atraviesa y asoma por arriba, y ese
+  // trozo de madera a la vista es el ojo: sin el no se lee como martillo.
   const perfilMaceta = new Shape();
-  perfilMaceta.moveTo(-0.25, -0.12);
-  perfilMaceta.lineTo(0.25, -0.12);
-  perfilMaceta.quadraticCurveTo(0.3, 0, 0.25, 0.12);
-  perfilMaceta.lineTo(-0.25, 0.12);
-  perfilMaceta.quadraticCurveTo(-0.3, 0, -0.25, -0.12);
+  perfilMaceta.moveTo(-0.225, -0.108);
+  perfilMaceta.lineTo(0.225, -0.108);
+  perfilMaceta.quadraticCurveTo(0.252, 0, 0.225, 0.108);
+  perfilMaceta.lineTo(-0.225, 0.108);
+  perfilMaceta.quadraticCurveTo(-0.252, 0, -0.225, -0.108);
   perfilMaceta.closePath();
-  const cabezaMaceta = prisma(perfilMaceta, 0.21, 0.017, false);
-  cabezaMaceta.translate(0, 0.33, 0);
-  const mangoMaceta = estriar(mangoCilindrico(0.66, 0.058, 0.1), 4, 0.03);
-  mangoMaceta.translate(0, -0.08, 0);
+  const cabezaMaceta = prisma(perfilMaceta, 0.205, 0.024, false);
+  cabezaMaceta.translate(0, 0.44, 0);
+  // Largo casi el doble que la cabeza y fino, como se sujeta de verdad: sale
+  // estrecho del ojo, engorda despacio y se abre en el remate para que no se
+  // escurra. Asoma por encima de la cabeza, y ese trozo visto es el ojo.
+  const mangoMaceta = new LatheGeometry([
+    new Vector2(0, 0.615), new Vector2(0.029, 0.6),
+    new Vector2(0.034, 0.5), new Vector2(0.036, 0.3),
+    new Vector2(0.039, 0.02), new Vector2(0.044, -0.24),
+    new Vector2(0.053, -0.395), new Vector2(0.049, -0.452),
+    new Vector2(0, -0.468)
+  ], 24);
 
-  // Llave fija: barra con la boca abierta en un extremo.
+  // Llave combinada. Las proporciones salen de medir una real: el anillo es el
+  // ocho por ciento del largo y la cana el cuatro. Corta y ancha no es una
+  // llave, es una pala.
+  //
+  // La boca no son dos dientes pegados a una barra: es una cabeza redonda con
+  // la U recortada, y la cana entra en ella por un ensanche suave. El fondo de
+  // la U cae a la altura del centro de esa cabeza, y el conjunto sale girado
+  // quince grados, que es como se fabrican.
   const formaLlave = new Shape();
-  formaLlave.moveTo(-0.5, -0.048);
-  formaLlave.lineTo(0.06, -0.064);
-  formaLlave.lineTo(0.13, -0.114);
-  formaLlave.lineTo(0.37, -0.114);
-  formaLlave.lineTo(0.435, -0.07);
-  formaLlave.lineTo(0.3, -0.037);
-  formaLlave.lineTo(0.3, 0.037);
-  formaLlave.lineTo(0.435, 0.07);
-  formaLlave.lineTo(0.37, 0.114);
-  formaLlave.lineTo(0.13, 0.114);
-  formaLlave.lineTo(0.06, 0.064);
-  formaLlave.lineTo(-0.5, 0.048);
-  formaLlave.quadraticCurveTo(-0.57, 0, -0.5, -0.048);
+  formaLlave.moveTo(0.63, 0.076);
+  formaLlave.quadraticCurveTo(0.04, 0.062, -0.579, 0.1415);
+  formaLlave.absarc(-0.703516, 0.0492124, 0.155, 0.638, 2.4681, false);
+  formaLlave.lineTo(-0.6875, 0.1091);
+  formaLlave.quadraticCurveTo(-0.6436, 0.0332, -0.7196, -0.0107);
+  formaLlave.lineTo(-0.8568, 0.0261);
+  formaLlave.absarc(-0.703516, 0.0492124, 0.155, -2.9921, -1.162, false);
+  formaLlave.quadraticCurveTo(0.04, -0.062, 0.63, -0.076);
+  formaLlave.absarc(0.78, 0, 0.16, -2, 2, false);
   formaLlave.closePath();
-  const llaveFija = prisma(formaLlave, 0.078, 0.019, false);
+  const ojoLlave = new Path();
+  ojoLlave.absarc(0.78, 0, 0.1, 0, Math.PI * 2, true);
+  formaLlave.holes.push(ojoLlave);
+  const llaveFija = prisma(formaLlave, 0.062, 0.015, false);
+
+  // Nervio de la cana. En las llaves de verdad el centro va rebajado a lo
+  // largo, y esas dos aristas paralelas son la mitad de lo que hace que el
+  // metal se lea: sin ellas la cana es una tira lisa sin nada que reflejar.
+  const nervioLlave = new Shape();
+  nervioLlave.moveTo(-0.3, 0.032);
+  nervioLlave.lineTo(0.5, 0.032);
+  nervioLlave.quadraticCurveTo(0.54, 0, 0.5, -0.032);
+  nervioLlave.lineTo(-0.3, -0.032);
+  nervioLlave.quadraticCurveTo(-0.34, 0, -0.3, 0.032);
+  nervioLlave.closePath();
+  const nervioGeo = prisma(nervioLlave, 0.015, 0.005, false);
+  nervioGeo.translate(0, 0, 0.0615);
 
   // Bombilla: ampolla esmerilada y casquillo de laton con su rosca.
   const ampolla = new LatheGeometry([
@@ -379,7 +423,7 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
       },
       {
         partes: [agarre(agarreDestor), metal(virolaDestor), metal(vastagoDestor), metal(puntaDestor)],
-        centrado: 0.08, escala: 0.84, herramienta: true, mangoIndice: 0
+        centrado: 0.12, escala: 0.94, herramienta: true, mangoIndice: 0
       },
       {
         partes: [metal(codo), interior(codoHueco), metal(collarA), metal(collarB), metal(hiloCodo)],
@@ -387,11 +431,11 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
       },
       {
         partes: [metal(cabezaMaceta), agarre(mangoMaceta)],
-        centrado: -0.06, escala: 0.8, herramienta: true, mangoIndice: 2
+        centrado: -0.07, escala: 0.74, herramienta: true, plano: true, mangoIndice: 2
       },
       {
-        partes: [metal(llaveFija)],
-        centrado: 0, escala: 0.88, herramienta: true, plano: true
+        partes: [metal(llaveFija), metal(nervioGeo)],
+        centrado: 0, escala: 0.62, herramienta: true, plano: true
       },
       {
         partes: [cristal(ampolla), metal(casquillo), metal(hiloBombilla)],

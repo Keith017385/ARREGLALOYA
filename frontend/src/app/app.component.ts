@@ -363,15 +363,21 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.tipoOperacion = operacion;
   }
 
+  get operacionTrabajador(): boolean {
+    return this.tipoOperacion === 'cancelacion-trabajador' ||
+      (['modificacion', 'pago'].includes(this.tipoOperacion) && this.tieneRol('trabajador') && !this.tieneRol('cliente'));
+  }
+
   volverDeOperacion(): void {
+    const eraPago = this.tipoOperacion === 'pago';
     const eraModificacion = this.tipoOperacion === 'modificacion';
     const eraCancelacionTrabajador = this.tipoOperacion === 'cancelacion-trabajador';
-    const eraTrabajador = eraCancelacionTrabajador || (eraModificacion && this.tieneRol('trabajador') && !this.tieneRol('cliente'));
+    const eraTrabajador = this.operacionTrabajador;
     const eraCancelacion = eraCancelacionTrabajador || this.tipoOperacion === 'cancelacion';
     this.tipoOperacion = '';
-    if (eraCancelacion || eraModificacion) {
+    if (eraPago || eraCancelacion || eraModificacion) {
       const url = new URL(window.location.href);
-      url.searchParams.delete(eraModificacion ? 'modificarReserva' : (eraCancelacionTrabajador ? 'cancelarServicio' : 'cancelarReserva'));
+      url.searchParams.delete(eraPago ? 'reserva' : eraModificacion ? 'modificarReserva' : (eraCancelacionTrabajador ? 'cancelarServicio' : 'cancelarReserva'));
       window.history.replaceState(null, '', url.toString());
     }
     if (eraTrabajador) this.navegar('solicitudes-trabajador');

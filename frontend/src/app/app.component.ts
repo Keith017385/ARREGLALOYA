@@ -1,50 +1,12 @@
 import { AfterViewChecked, Component, OnDestroy, OnInit } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { forkJoin, Observable, of, Subscription } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { Subscription } from 'rxjs';
 import { Categoria } from './catalogo/categoria';
 import { CatalogoService } from './catalogo/catalogo.service';
+import { CuentaApiService, CredencialesCuenta, PerfilCuenta, ZonaRegistro } from './cuenta-api.service';
+import { ResumenAdministrativoService } from './resumen-administrativo.service';
+import { TrabajadorCatalogo, TrabajadorConocido, TrabajadoresCatalogoService } from './trabajadores/trabajadores-catalogo.service';
 
-interface TrabajadorCatalogo {
-  id: string;
-  nombre: string;
-  zonaId: string;
-  zona: string;
-  opiniones: number;
-  puntuacion: string | null;
-  trabajosCompletados: number;
-}
-interface TrabajadorConocido extends TrabajadorCatalogo {
-  reservasCompartidas: number;
-  ultimoServicio: string | null;
-  categoriaId: string | null;
-  categoriaNombre: string | null;
-  disponible: boolean;
-}
-interface PerfilCuenta {
-  usuarioId: string;
-  estado: string;
-  roles: string[];
-  nombre: string;
-  telefono: string | null;
-  correoContacto: string | null;
-  direccion: string | null;
-  zonaId: string | null;
-  zonaNombre: string | null;
-}
-
-interface ZonaRegistro { id: string; nombre: string; }
 interface SeccionPanel { vista: string; titulo: string; detalle: string; navTitulo?: string; sinPendientes?: boolean; }
-interface CredencialesCuenta {
-  nombre: string;
-  identificadorAcceso: string;
-  contrasena: string;
-  rol: 'cliente' | 'trabajador';
-  zonaId: string;
-  telefono: string;
-  correoContacto: string;
-  direccion: string;
-}
 
 @Component({ selector: 'app-root', templateUrl: './app.component.html' })
 export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
@@ -122,10 +84,15 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   ];
 
 
-  constructor(private readonly catalogo: CatalogoService, private readonly http: HttpClient) {}
+  constructor(
+    private readonly catalogo: CatalogoService,
+    private readonly cuentaApi: CuentaApiService,
+    private readonly resumenAdministrativo: ResumenAdministrativoService,
+    private readonly trabajadoresApi: TrabajadoresCatalogoService,
+  ) {}
 
   cargarCuenta(abrirAreaInicial = false): void {
-    this.http.get<PerfilCuenta>('/api/usuarios/perfil').subscribe(
+    this.cuentaApi.obtenerPerfil().subscribe(
       perfil => {
         this.cuenta = perfil;
         // Un enlace directo puede llegar antes de que se recupere la sesión.
@@ -149,7 +116,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (this.tieneRol('cliente') && !this.tieneRol('trabajador') && !this.zonasRegistro.length && !this.cargandoZonasRegistro) {
       this.cargandoZonasRegistro = true;
       this.errorZonasRegistro = '';
-      this.http.get<ZonaRegistro[]>('/api/usuarios/zonas').subscribe(
+      this.cuentaApi.obtenerZonas().subscribe(
         zonas => {
           this.zonasRegistro = zonas || [];
           this.cargandoZonasRegistro = false;
@@ -166,7 +133,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   guardarPerfil(): void {
     this.errorCuenta = '';
     this.guardandoCuenta = true;
-    this.http.put<PerfilCuenta>('/api/usuarios/perfil', this.datosPerfil).subscribe(
+    this.cuentaApi.actualizarPerfil(this.datosPerfil).subscribe(
       perfil => {
         this.guardandoCuenta = false;
         this.cuenta = perfil;
@@ -200,11 +167,10 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       return;
     }
     this.guardandoCuenta = true;
-    const datos = registro ? this.credenciales : {
-      identificadorAcceso: this.credenciales.identificadorAcceso,
-      contrasena: this.credenciales.contrasena,
-    };
-    this.http.post('/api/usuarios/' + (registro ? 'registro' : 'sesion'), datos).subscribe(
+    const solicitud = registro
+      ? this.cuentaApi.registrar(this.credenciales)
+      : this.cuentaApi.iniciarSesion({ identificadorAcceso: this.credenciales.identificadorAcceso, contrasena: this.credenciales.contrasena });
+    solicitud.subscribe(
       () => {
         this.guardandoCuenta = false;
         this.limpiarClave();
@@ -270,7 +236,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.errorZonasRegistro = '';
     if (this.credenciales.rol !== 'trabajador') { return; }
     this.cargandoZonasRegistro = true;
-    this.http.get<ZonaRegistro[]>('/api/usuarios/zonas').subscribe(
+    this.cuentaApi.obtenerZonas().subscribe(
       zonas => {
         this.zonasRegistro = zonas || [];
         this.cargandoZonasRegistro = false;
@@ -285,7 +251,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   cerrarSesion(): void {
-    this.http.post('/api/usuarios/sesion/cerrar', {}).subscribe(
+    this.cuentaApi.cerrarSesion().subscribe(
       () => {
         this.limpiarHistorial();
         this.cuenta = null;
@@ -483,17 +449,6 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     window.history.replaceState({}, '', window.location.pathname + '?vista=mis-anticipos');
   }
 
-  private obtenerCantidadPendiente(ruta: string, params?: { [param: string]: string }, filtrar?: (fila: any) => boolean): Observable<number | null> {
-    return this.http.get<any>(ruta, { params }).pipe(
-      map(respuesta => {
-        const lista = Array.isArray(respuesta) ? respuesta : null;
-        if (!lista) { throw new Error('Respuesta inválida'); }
-        return filtrar ? lista.filter(filtrar).length : lista.length;
-      }),
-      catchError(() => of(null)),
-    );
-  }
-
   etiquetaPendientes(vista: string): string {
     if (this.resumenAdminCargando && this.adminPendientes[vista] === undefined) { return '…'; }
     const cantidad = this.adminPendientes[vista];
@@ -504,40 +459,12 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   private cargarResumenAdministrativo(area: string): void {
     this.consultaResumenAdmin?.unsubscribe();
-    const vistas = this.seccionesPorPanel[area] || [];
-    if (!vistas.length) { return; }
-    const superadmin = area === 'panel-superadministracion';
+    if (!(this.seccionesPorPanel[area] || []).length) { return; }
     this.resumenAdminCargando = true;
     this.adminPendientes = {};
-    const conteos = superadmin ? [
-      this.obtenerCantidadPendiente('/api/administracion/devoluciones', undefined, d => d.estado === 'escalada'),
-      this.obtenerCantidadPendiente('/api/superadministracion/revisiones-asistencia'),
-      this.obtenerCantidadPendiente('/api/superadministracion/candidatos-escalamiento/asistencia'),
-    ] : [
-      forkJoin([
-        this.obtenerCantidadPendiente('/api/administracion/documentacion-trabajadores', { estado: 'pendiente' }),
-        this.obtenerCantidadPendiente('/api/administracion/perfiles-trabajador-pendientes'),
-      ]).pipe(map(conteos => conteos[0] === null || conteos[1] === null ? null : Number(conteos[0]) + Number(conteos[1]))),
-      this.obtenerCantidadPendiente('/api/administracion/quejas-clientes', undefined, q => q.estado !== 'cerrada'),
-      this.obtenerCantidadPendiente('/api/administracion/reclamos', { estado: 'todos' }, r => r.estado !== 'resuelto'),
-      this.http.get<{ total: number }>('/api/administracion/discrepancias-pago/pendientes').pipe(
-        map(resumen => resumen.total), catchError(() => of(null)),
-      ),
-      this.obtenerCantidadPendiente('/api/administracion/anticipos-pendientes'),
-      this.http.get<{ total: number }>('/api/administracion/incidentes/pendientes').pipe(map(r => r.total), catchError(() => of(null))),
-      this.obtenerCantidadPendiente('/api/administracion/apelaciones-sanciones'),
-      this.obtenerCantidadPendiente('/api/administracion/desembolsos'),
-      this.obtenerCantidadPendiente('/api/administracion/devoluciones', undefined, d => ['solicitada','esperando_trabajador','respuesta_recibida','sin_respuesta','en_revision'].includes(d.estado)),
-    ];
-    const claves = superadmin
-      ? ['gestion-devoluciones-super', 'revisiones-asistencia', 'candidatos-asistencia']
-      : ['documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'verificar-anticipos', 'incidentes', 'apelaciones-administracion', 'aprobacion-desembolsos', 'gestion-devoluciones'];
-    this.consultaResumenAdmin = forkJoin(conteos).subscribe(
-      resultados => {
-        resultados.forEach((cantidad, indice) => { this.adminPendientes[claves[indice]] = cantidad; });
-        this.resumenAdminCargando = false;
-      },
-      () => { claves.forEach(clave => { this.adminPendientes[clave] = null; }); this.resumenAdminCargando = false; },
+    this.consultaResumenAdmin = this.resumenAdministrativo.cargar(area).subscribe(
+      resumen => { this.adminPendientes = resumen; this.resumenAdminCargando = false; },
+      () => { this.resumenAdminCargando = false; },
     );
   }
   cerrarMenu(evento: KeyboardEvent): void {
@@ -610,9 +537,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (this.consultaTrabajadores) { this.consultaTrabajadores.unsubscribe(); }
     this.trabajadoresCargando = true;
     this.errorTrabajadores = '';
-    this.consultaTrabajadores = this.http.get<TrabajadorCatalogo[]>(
-      '/api/catalogo/trabajadores?categoriaId=' + encodeURIComponent(categoriaId)
-    ).subscribe(
+    this.consultaTrabajadores = this.trabajadoresApi.buscarPorCategoria(categoriaId).subscribe(
       datos => {
         this.trabajadores = Array.isArray(datos) ? datos : [];
         this.trabajadoresCargando = false;
@@ -636,7 +561,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   cargarTrabajadoresConocidos(): void {
     this.limpiarHistorial();
     this.trabajadoresConocidosCargando = true;
-    this.consultaConocidos = this.http.get<TrabajadorConocido[]>('/api/catalogo/mis-trabajadores').subscribe(
+    this.consultaConocidos = this.trabajadoresApi.conocidos().subscribe(
       datos => {
         this.trabajadoresConocidos = Array.isArray(datos) ? datos : [];
         this.trabajadoresConocidosCargando = false;

@@ -120,11 +120,11 @@ import { DatosEdicionPerfil, DocumentoTrabajador, DocumentacionTrabajadorApiServ
   `,
   styles: [`
     .toolbar,.actions{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin:1rem 0}
-    .profile-queue{margin:1rem 0 2rem;padding:1rem;border:1px solid #e1d4c2;border-radius:12px;background:#fcf7ee}
+    .profile-queue{margin:1rem 0 2rem;padding:1rem;border:1px solid var(--line);border-radius:12px;background:#fcf7ee}
     .profile-card{display:grid;gap:.5rem;margin:.8rem 0;padding:1rem;border:1px solid #e6dac9;border-radius:10px;background:white}
     .profile-card p{margin:.3rem 0}
     .profile-card textarea{width:100%;box-sizing:border-box}
-    .profile-edit-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.75rem;padding:1rem;border:1px solid #e1d4c2;border-radius:10px;background:#fbf6ed}
+    .profile-edit-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.75rem;padding:1rem;border:1px solid var(--line);border-radius:10px;background:#fbf6ed}
     .profile-edit-form h3,.profile-edit-form .actions{grid-column:1/-1}
     .profile-edit-form label{display:grid;gap:.3rem;font-weight:600}
     .profile-edit-form input,.profile-edit-form select{min-width:0;width:100%;box-sizing:border-box;font:inherit;padding:.55rem;border:1px solid #d5c7b4;border-radius:8px;background:white}

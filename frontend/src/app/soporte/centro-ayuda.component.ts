@@ -62,11 +62,11 @@ import { QuejaCliente, ReservaTrabajadorQueja, SoporteClienteApiService } from '
     </section>
   `,
   styles: [`
-    .support-page{max-width:58rem;margin:auto}.eyebrow{color:#7a5636;font-size:.72rem;font-weight:700;letter-spacing:.1em}
-    h1,h2{color:#3b2c20;margin:.4rem 0 .8rem}header p{color:#6b5745}
-    form,.support-history{display:grid;gap:.8rem;margin:1.2rem 0;padding:1.2rem;border:1px solid #e1d4c2;border-radius:14px;background:#fff}
-    label{display:grid;gap:.35rem;color:#463526;font-weight:600}input,select,textarea{box-sizing:border-box;width:100%;padding:.65rem;border:1px solid #ded0bd;border-radius:9px;font:inherit}textarea{resize:vertical}.helper{margin:0;color:#6b5745;font-size:.92rem}.warning{color:#9e334f}
-    .support-history article{padding:1rem 0;border-top:1px solid #efe6d7}.history-heading{display:flex;justify-content:space-between;gap:1rem}.history-heading strong{color:#3b2c20}.history-heading time,.support-history>p{color:#6b5745}
+    .support-page{max-width:58rem;margin:auto}.eyebrow{color:var(--purple);font-size:.72rem;font-weight:700;letter-spacing:.1em}
+    h1,h2{color:var(--deep);margin:.4rem 0 .8rem}header p{color:var(--muted)}
+    form,.support-history{display:grid;gap:.8rem;margin:1.2rem 0;padding:1.2rem;border:1px solid var(--line);border-radius:14px;background:#fff}
+    label{display:grid;gap:.35rem;color:var(--ink);font-weight:600}input,select,textarea{box-sizing:border-box;width:100%;padding:.65rem;border:1px solid var(--line);border-radius:9px;font:inherit}textarea{resize:vertical}.helper{margin:0;color:var(--muted);font-size:.92rem}.warning{color:#9e334f}
+    .support-history article{padding:1rem 0;border-top:1px solid #efe6d7}.history-heading{display:flex;justify-content:space-between;gap:1rem}.history-heading strong{color:var(--deep)}.history-heading time,.support-history>p{color:var(--muted)}
     .description{white-space:pre-wrap;overflow-wrap:anywhere}.reply{padding:.8rem;border-radius:9px;background:#f1faf5;color:#245942}.reply p{white-space:pre-wrap;margin:.35rem 0 0}
     .notice{padding:.75rem;border-radius:9px}.error{color:#9e334f;background:#fff0f3}.success{color:#245942;background:#f1faf5}
     form, .support-history, label { grid-template-columns: minmax(0, 1fr); overflow-wrap: anywhere; }

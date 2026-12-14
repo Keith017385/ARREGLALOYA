@@ -72,13 +72,13 @@ interface CandidatoAsistencia {
     .caso { border: 1px solid #dfd1be; border-radius: 0.9rem; padding: 1.1rem; background: #fff; }
     .caso header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
     .caso h2 { margin: 0.2rem 0 0; font-size: 1.2rem; }
-    .etiqueta { margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; font-weight: 700; color: #7d5436; }
+    .etiqueta { margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; font-weight: 700; color: var(--purple); }
     .vencimiento { flex: 0 0 auto; padding: 0.45rem 0.65rem; border-radius: 999px; background: #fff0e9; color: #9b3e1f; font-weight: 700; }
     dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.9rem; margin: 1rem 0; }
     dl div { min-width: 0; }
-    dt { font-size: 0.8rem; color: #67543f; }
+    dt { font-size: 0.8rem; color: var(--muted); }
     dd { margin: 0.2rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
-    .limite { margin: 0; color: #67543f; }
+    .limite { margin: 0; color: var(--muted); }
     @media (max-width: 600px) { .caso header { display: block; } .vencimiento { display: inline-block; margin-top: 0.7rem; } }
   `],
 })

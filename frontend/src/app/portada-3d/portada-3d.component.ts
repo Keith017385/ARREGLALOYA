@@ -120,7 +120,7 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     this.escena.add(clave, relleno, contra, clave.target);
     this.clave = clave;
 
-    this.piezas = construirPiezas(11, 20261214, this.microRelieve);
+    this.piezas = construirPiezas(10, 20261214, this.microRelieve);
     this.campo = this.piezas.grupo;
     this.campo.rotation.x = -0.08;
     this.escena.add(this.campo);
@@ -182,9 +182,12 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     const mitadAncho = Math.tan((this.camara.fov / 2) * Math.PI / 180) * this.camara.position.z * this.camara.aspect;
     // Apilada la portada ocupa un bloque propio debajo del texto, asi que el
     // grupo se centra; al lado del titulo se corre a la derecha para dejarlo leer.
-    const apilada = this.camara.aspect < 1.25;
+    const apilada = !window.matchMedia('(min-width: 901px)').matches;
+    // Apilada el grupo cabe en una banda baja, asi que la camara se retira:
+    // de cerca las piezas salian enormes y recortadas por arriba y por abajo.
+    this.camara.position.z = apilada ? 9.4 : 8;
     const centro = apilada ? 0 : this.centroDelGrupo;
-    const alcance = apilada ? 0.58 : this.alcanceDelGrupo;
+    const alcance = apilada ? 0.78 : this.alcanceDelGrupo;
     if (this.piezas) {
       colocarPiezas(this.piezas.piezas, mitadAncho, centro, alcance);
     }

@@ -2568,6 +2568,14 @@ footer.site-footer > small { grid-column: 3; grid-row: 2; justify-self: end; whi
     z-index: 0;
   }
 }
+/* Apilada, la portada era un bloque casi cuadrado debajo del texto y empujaba
+   todo fuera de la pantalla. Una banda baja ocupa lo justo y se lee igual. */
+@media (max-width: 900px) {
+  .home-entry-art { aspect-ratio: 2.2 / 1; }
+}
+@media (max-width: 560px) {
+  .home-entry-art { aspect-ratio: 1.55 / 1; }
+}
 .home-entry-text { position: relative; z-index: 2; }
 .fastener-stage { display: block; width: 100%; height: 100%; overflow: visible; }
 .portada-escena { display: block; width: 100%; height: 100%; pointer-events: none; }

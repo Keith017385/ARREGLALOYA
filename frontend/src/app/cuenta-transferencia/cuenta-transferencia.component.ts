@@ -98,7 +98,9 @@ export class CuentaTransferenciaComponent implements OnInit {
 
   private textoError(e: any, porDefecto: string): string {
     const detalle = e && e.error && e.error.message;
-    if (typeof detalle === 'string' && detalle) { return detalle; }
+    // El framework contesta "Cannot GET /api/…" cuando la ruta no existe:
+    // eso nombra lo de adentro y no le dice nada a quien lo lee.
+    if (typeof detalle === 'string' && detalle && !/^Cannot [A-Z]+ /.test(detalle)) { return detalle; }
     if (Array.isArray(detalle) && detalle.length) { return String(detalle[0]); }
     return porDefecto;
   }

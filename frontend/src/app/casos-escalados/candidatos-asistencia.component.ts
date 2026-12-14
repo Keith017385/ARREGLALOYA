@@ -69,16 +69,16 @@ interface CandidatoAsistencia {
   styles: [`
     .aclaracion { margin: 1rem 0; padding: 1rem; border: 1px solid #dfc98d; border-radius: 0.75rem; background: #fff9e9; line-height: 1.55; }
     .casos { display: grid; gap: 1rem; margin: 1rem 0; }
-    .caso { border: 1px solid #c8d9e5; border-radius: 0.9rem; padding: 1.1rem; background: #fff; }
+    .caso { border: 1px solid #dfd1be; border-radius: 0.9rem; padding: 1.1rem; background: #fff; }
     .caso header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
     .caso h2 { margin: 0.2rem 0 0; font-size: 1.2rem; }
-    .etiqueta { margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; font-weight: 700; color: #67427e; }
+    .etiqueta { margin: 0; font-size: 0.75rem; letter-spacing: 0.08em; font-weight: 700; color: #7d5436; }
     .vencimiento { flex: 0 0 auto; padding: 0.45rem 0.65rem; border-radius: 999px; background: #fff0e9; color: #9b3e1f; font-weight: 700; }
     dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.9rem; margin: 1rem 0; }
     dl div { min-width: 0; }
-    dt { font-size: 0.8rem; color: #52697a; }
+    dt { font-size: 0.8rem; color: #67543f; }
     dd { margin: 0.2rem 0 0; font-weight: 600; overflow-wrap: anywhere; }
-    .limite { margin: 0; color: #52697a; }
+    .limite { margin: 0; color: #67543f; }
     @media (max-width: 600px) { .caso header { display: block; } .vencimiento { display: inline-block; margin-top: 0.7rem; } }
   `],
 })

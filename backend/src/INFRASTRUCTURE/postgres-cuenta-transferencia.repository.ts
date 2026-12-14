@@ -61,10 +61,6 @@ export class PostgresCuentaTransferenciaRepository extends CuentaTransferenciaRe
           WHERE cuenta_transferencia_id = 1 AND ${PERMISO}`, [actorId]);
       return rows[0] ?? null;
     } catch (error) {
-      if (esTablaAusente(error)) {
-        this.logger.warn('Falta aplicar database/25_cuenta_transferencia_y_foto_perfil.sql.');
-        return null;
-      }
       throw falloDeConsulta(this.logger, 'consultar la cuenta de transferencia', error,
         'No se pudo consultar la cuenta de transferencia.');
     }

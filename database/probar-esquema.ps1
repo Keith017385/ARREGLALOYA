@@ -38,7 +38,7 @@ SELECT
   (SELECT count(*) FROM arreglalo.usuario) AS filas_en_usuario;
 "@
 
-    Write-Host "`nEsperado: 68 tablas, 7 vistas, 36 funciones, 119 claves foraneas y 0 filas." -ForegroundColor Yellow
+    Write-Host "`nEsperado: 69 tablas, 7 vistas, 38 funciones, 120 claves foraneas y 0 filas." -ForegroundColor Yellow
     Write-Host "Si los numeros coinciden, el esquema levanta una base vacia correctamente." -ForegroundColor Green
 }
 finally {

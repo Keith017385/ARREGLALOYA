@@ -13,17 +13,19 @@ import {
   Clock,
   DirectionalLight,
   EquirectangularReflectionMapping,
+  Fog,
   Group,
   HemisphereLight,
   PCFSoftShadowMap,
   PerspectiveCamera,
   PMREMGenerator,
+  RepeatWrapping,
   Scene,
   sRGBEncoding,
   Texture,
   WebGLRenderer
 } from 'three';
-import { construirPiezas, EscenaDePiezas, moverPiezas } from './piezas';
+import { colocarPiezas, construirPiezas, EscenaDePiezas, moverPiezas } from './piezas';
 
 /**
  * Portada: piezas de ferretería flotando, dibujadas en el navegador.
@@ -54,6 +56,11 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
   private escena: Scene | null = null;
   private camara: PerspectiveCamera | null = null;
   private entorno: Texture | null = null;
+  private microRelieve: Texture | null = null;
+  private clave: DirectionalLight | null = null;
+  /** Centro y alcance del grupo, en fraccion de la mitad visible. */
+  private readonly centroDelGrupo = 0.4;
+  private readonly alcanceDelGrupo = 0.52;
   private piezas: EscenaDePiezas | null = null;
   private campo: Group | null = null;
   private reloj = new Clock();
@@ -78,13 +85,17 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     renderizador.setClearColor(0x000000, 0);
     renderizador.outputEncoding = sRGBEncoding;
     renderizador.toneMapping = ACESFilmicToneMapping;
-    renderizador.toneMappingExposure = 1.0;
+    renderizador.toneMappingExposure = 1.08;
     renderizador.shadowMap.enabled = true;
     renderizador.shadowMap.type = PCFSoftShadowMap;
 
     this.escena = new Scene();
     this.entorno = this.cocinarEntorno(renderizador);
     this.escena.environment = this.entorno;
+    // Perspectiva atmosferica: lo que esta mas lejos pierde contraste contra el
+    // papel. Es el mismo motivo por el que un cerro lejano se ve mas palido.
+    this.escena.fog = new Fog(0xf2ebde, 9.6, 16.5);
+    this.microRelieve = this.cocinarMicroRelieve();
 
     this.camara = new PerspectiveCamera(32, 1, 0.1, 100);
     this.camara.position.set(0, 0, 8);
@@ -106,9 +117,10 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     relleno.position.set(3.8, -1.4, 2.4);
     const contra = new DirectionalLight(0xffe8c6, 0.75);
     contra.position.set(1.4, 2.2, -4.5);
-    this.escena.add(clave, relleno, contra);
+    this.escena.add(clave, relleno, contra, clave.target);
+    this.clave = clave;
 
-    this.piezas = construirPiezas();
+    this.piezas = construirPiezas(11, 20261214, this.microRelieve);
     this.campo = this.piezas.grupo;
     this.campo.rotation.x = -0.08;
     this.escena.add(this.campo);
@@ -117,7 +129,7 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     this.vigilarTamano(lienzo);
 
     if (this.prefiereQuietud()) {
-      moverPiezas(this.piezas.piezas, 0, 0);
+      moverPiezas(this.piezas.piezas, 0);
       renderizador.render(this.escena, this.camara);
       return;
     }
@@ -134,6 +146,7 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     window.removeEventListener('resize', this.alRedimensionar);
     if (this.piezas) { this.piezas.liberar(); this.piezas = null; }
     if (this.entorno) { this.entorno.dispose(); this.entorno = null; }
+    if (this.microRelieve) { this.microRelieve.dispose(); this.microRelieve = null; }
     if (this.renderizador) { this.renderizador.dispose(); this.renderizador = null; }
     this.escena = null;
     this.camara = null;
@@ -146,9 +159,8 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     const camara = this.camara;
     if (!renderizador || !escena || !camara || !this.piezas) { return; }
 
-    const avance = Math.min(this.reloj.getDelta(), 0.05);
-    const tiempo = this.reloj.elapsedTime;
-    moverPiezas(this.piezas.piezas, tiempo, avance);
+    const tiempo = this.reloj.getElapsedTime();
+    moverPiezas(this.piezas.piezas, tiempo);
     if (this.campo) { this.campo.rotation.y = Math.sin(tiempo * 0.05) * 0.12; }
 
     renderizador.render(escena, camara);
@@ -163,9 +175,27 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     this.renderizador.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderizador.setSize(ancho, alto, false);
     this.camara.aspect = ancho / alto;
-    const mitadAlto = Math.tan((this.camara.fov / 2) * Math.PI / 180) * this.camara.position.z;
-    this.camara.position.x = -mitadAlto * this.camara.aspect * 0.46;
     this.camara.updateProjectionMatrix();
+
+    // El grupo se recoloca en cada cambio de tamano, porque donde cae depende
+    // de cuanto abarca la camara, y eso cambia con el ancho de la ventana.
+    const mitadAncho = Math.tan((this.camara.fov / 2) * Math.PI / 180) * this.camara.position.z * this.camara.aspect;
+    // Apilada la portada ocupa un bloque propio debajo del texto, asi que el
+    // grupo se centra; al lado del titulo se corre a la derecha para dejarlo leer.
+    const apilada = this.camara.aspect < 1.25;
+    const centro = apilada ? 0 : this.centroDelGrupo;
+    const alcance = apilada ? 0.58 : this.alcanceDelGrupo;
+    if (this.piezas) {
+      colocarPiezas(this.piezas.piezas, mitadAncho, centro, alcance);
+    }
+    // La luz y su punto de mira siguen al grupo: si se quedaran en el origen,
+    // la camara de sombras dejaria las piezas fuera y se perderia la sombra.
+    if (this.clave) {
+      const centroMundo = mitadAncho * centro;
+      this.clave.position.set(centroMundo - 3.2, 3.6, 4.2);
+      this.clave.target.position.set(centroMundo, 0, 0);
+      this.clave.target.updateMatrixWorld();
+    }
     if (this.escena && this.prefiereQuietud()) { this.renderizador.render(this.escena, this.camara); }
   }
 
@@ -188,41 +218,81 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
  */
   private cocinarEntorno(renderizador: WebGLRenderer): Texture | null {
     const lienzo = document.createElement('canvas');
-    lienzo.width = 256;
-    lienzo.height = 128;
+    lienzo.width = 512;
+    lienzo.height = 256;
     const pincel = lienzo.getContext('2d');
     if (!pincel) { return null; }
 
-    const cielo = pincel.createLinearGradient(0, 0, 0, 128);
-    cielo.addColorStop(0, '#e6e0d4');
-    cielo.addColorStop(0.3, '#fdfaf2');
-    cielo.addColorStop(0.46, '#9d8e78');
-    cielo.addColorStop(0.5, '#322a22');
-    cielo.addColorStop(0.74, '#241d17');
-    cielo.addColorStop(1, '#4e3f32');
+    const cielo = pincel.createLinearGradient(0, 0, 0, 256);
+    cielo.addColorStop(0, '#dedcd7');
+    cielo.addColorStop(0.29, '#ffffff');
+    cielo.addColorStop(0.45, '#8f897f');
+    cielo.addColorStop(0.5, '#1d1a16');
+    cielo.addColorStop(0.68, '#100e0b');
+    cielo.addColorStop(0.87, '#322c25');
+    cielo.addColorStop(1, '#17130f');
     pincel.fillStyle = cielo;
-    pincel.fillRect(0, 0, 256, 128);
+    pincel.fillRect(0, 0, 512, 256);
 
     // Tres focos, no un cielo liso: son ellos los que dejan la raya de brillo
     // y el flanco en sombra que uno reconoce como metal.
     const difuminado = pincel as any;
     const antes = difuminado.filter;
-    try { difuminado.filter = 'blur(7px)'; } catch (sinFiltro) { /* sin desenfoque sigue valiendo */ }
+    try { difuminado.filter = 'blur(9px)'; } catch (sinFiltro) { /* sin desenfoque sigue valiendo */ }
     pincel.fillStyle = '#ffffff';
-    pincel.fillRect(26, 2, 86, 32);
+    pincel.fillRect(48, 2, 180, 68);
     pincel.fillStyle = '#fff0d6';
-    pincel.fillRect(158, 16, 66, 24);
+    pincel.fillRect(312, 28, 140, 52);
     pincel.fillStyle = '#ffffff';
-    pincel.fillRect(0, 44, 256, 5);
+    pincel.fillRect(0, 86, 512, 12);
+    // Banderas: sin algo oscuro arriba, el reflejo no tiene de que agarrarse.
+    pincel.fillStyle = '#28251f';
+    pincel.fillRect(248, 0, 36, 80);
+    pincel.fillRect(472, 8, 28, 68);
     try { difuminado.filter = antes || 'none'; } catch (sinFiltro) { /* nada que restaurar */ }
 
     const textura = new CanvasTexture(lienzo);
+    textura.encoding = sRGBEncoding;
     textura.mapping = EquirectangularReflectionMapping;
     const generador = new PMREMGenerator(renderizador);
     const destino = generador.fromEquirectangular(textura);
     textura.dispose();
     generador.dispose();
     return destino.texture;
+  }
+
+  /**
+   * Pulido desigual.
+   *
+   * Un metal con la misma rugosidad en toda su superficie se lee como plastico,
+   * porque en el mundo real no existe. Estas manchas suaves hacen que el reflejo
+   * se afile en unas zonas y se abra en otras, que es lo que da el aspecto de
+   * pieza usada en vez de maqueta.
+   */
+  private cocinarMicroRelieve(): Texture | null {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = 256;
+    lienzo.height = 256;
+    const pincel = lienzo.getContext('2d');
+    if (!pincel) { return null; }
+    pincel.fillStyle = '#808080';
+    pincel.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 460; i++) {
+      const x = Math.random() * 256;
+      const y = Math.random() * 256;
+      const radio = 5 + Math.random() * 32;
+      const tono = Math.random() > 0.5 ? '255,255,255' : '0,0,0';
+      const mancha = pincel.createRadialGradient(x, y, 0, x, y, radio);
+      mancha.addColorStop(0, 'rgba(' + tono + ',0.15)');
+      mancha.addColorStop(1, 'rgba(' + tono + ',0)');
+      pincel.fillStyle = mancha;
+      pincel.fillRect(x - radio, y - radio, radio * 2, radio * 2);
+    }
+    const textura = new CanvasTexture(lienzo);
+    textura.wrapS = RepeatWrapping;
+    textura.wrapT = RepeatWrapping;
+    textura.repeat.set(3, 3);
+    return textura;
   }
 
   private prefiereQuietud(): boolean {

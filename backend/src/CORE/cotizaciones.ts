@@ -7,6 +7,8 @@ export interface OfertaCotizacion {
   cotizacionId: string | null;
   precio: string | null;
   detalleTrabajo?: string | null;
+  estadoReserva?: string | null;
+  estadoVisita?: string | null;
   visitaProgramada?: Date | null;
   venceEn: Date | null;
   decision: DecisionCotizacion | null;

@@ -7,6 +7,7 @@ import { FormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
 import { CancelacionRevisionComponent } from './anticipo/cancelacion-revision.component';
 import { Portada3dModule } from './portada-3d/portada-3d.module';
+import { BajaComponent } from './baja.component';
 import { AppComponent } from './app.component';
 import { PagoFinalModule } from './pago-final/pago-final.module';
 import { CalificacionOpinionModule } from './calificacion-opinion/calificacion-opinion.module';
@@ -44,7 +45,7 @@ import { SoporteClienteModule } from './soporte/soporte-cliente.module';
 import { DevolucionesComponent } from './devoluciones/devoluciones.component';
 
 @NgModule({
-  declarations: [MultasComponent, NotificacionesComponent, ModeracionOpinionesComponent, AppComponent, CancelacionRevisionComponent, DevolucionesComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, ServiciosTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
+  declarations: [BajaComponent, MultasComponent, NotificacionesComponent, ModeracionOpinionesComponent, AppComponent, CancelacionRevisionComponent, DevolucionesComponent, DesembolsoTrabajadorComponent, SolicitudesComponent, ModificacionPrecioConectadaComponent, PerfilTrabajadorComponent, ServiciosTrabajadorComponent, DocumentosTrabajadorComponent, SolicitudesTrabajadorComponent, CuentaTrabajadorComponent, ProcesoAnticipoComponent, AdministracionAnticiposComponent, MisAnticiposComponent],
   imports: [
     BrowserModule,
     FormsModule,

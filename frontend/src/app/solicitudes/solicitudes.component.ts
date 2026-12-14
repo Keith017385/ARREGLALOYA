@@ -29,6 +29,8 @@ interface Oferta {
   decision: string | null;
   disponible: boolean;
   detalleTrabajo?: string | null;
+  estadoReserva?: string | null;
+  estadoVisita?: string | null;
   visitaProgramada?: string | null;
 }
 

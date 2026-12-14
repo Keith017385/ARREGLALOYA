@@ -95,6 +95,10 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.cuentaApi.obtenerPerfil().subscribe(
       perfil => {
         this.cuenta = perfil;
+        if (perfil.estado === 'suspendido_voluntario') {
+          this.navegar('mi-cuenta');
+          return;
+        }
         // Un enlace directo puede llegar antes de que se recupere la sesión.
         const panel = this.panelParaModulo(this.vista);
         if (panel && this.acceso(panel)) {
@@ -417,6 +421,10 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     );
   }
   abrirMiPerfil(): void {
+    if (this.cuenta && this.cuenta.estado === 'suspendido_voluntario') {
+      this.navegar('mi-cuenta');
+      return;
+    }
     this.navegar(this.tieneRol('trabajador') ? 'perfil-trabajador' : 'mi-cuenta');
   }
   navegar(vista: string) {

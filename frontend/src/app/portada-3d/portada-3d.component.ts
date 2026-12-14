@@ -15,6 +15,7 @@ import {
   EquirectangularReflectionMapping,
   Group,
   HemisphereLight,
+  PCFSoftShadowMap,
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
@@ -78,6 +79,8 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     renderizador.outputEncoding = sRGBEncoding;
     renderizador.toneMapping = ACESFilmicToneMapping;
     renderizador.toneMappingExposure = 1.0;
+    renderizador.shadowMap.enabled = true;
+    renderizador.shadowMap.type = PCFSoftShadowMap;
 
     this.escena = new Scene();
     this.entorno = this.cocinarEntorno(renderizador);
@@ -89,6 +92,16 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     this.escena.add(new HemisphereLight(0xfffaf0, 0x6b5b48, 0.42));
     const clave = new DirectionalLight(0xfff2de, 1.7);
     clave.position.set(-3.2, 3.6, 4.2);
+    clave.castShadow = true;
+    clave.shadow.mapSize.set(1024, 1024);
+    clave.shadow.camera.left = -3.4;
+    clave.shadow.camera.right = 3.4;
+    clave.shadow.camera.top = 3.4;
+    clave.shadow.camera.bottom = -3.4;
+    clave.shadow.camera.near = 0.5;
+    clave.shadow.camera.far = 22;
+    clave.shadow.bias = -0.0016;
+    clave.shadow.radius = 2.5;
     const relleno = new DirectionalLight(0xdbe3ee, 0.34);
     relleno.position.set(3.8, -1.4, 2.4);
     const contra = new DirectionalLight(0xffe8c6, 0.75);
@@ -147,9 +160,11 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     if (!lienzo || !this.renderizador || !this.camara) { return; }
     const ancho = Math.max(1, lienzo.clientWidth);
     const alto = Math.max(1, lienzo.clientHeight);
-    this.renderizador.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderizador.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     this.renderizador.setSize(ancho, alto, false);
     this.camara.aspect = ancho / alto;
+    const mitadAlto = Math.tan((this.camara.fov / 2) * Math.PI / 180) * this.camara.position.z;
+    this.camara.position.x = -mitadAlto * this.camara.aspect * 0.46;
     this.camara.updateProjectionMatrix();
     if (this.escena && this.prefiereQuietud()) { this.renderizador.render(this.escena, this.camara); }
   }
@@ -179,12 +194,12 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     if (!pincel) { return null; }
 
     const cielo = pincel.createLinearGradient(0, 0, 0, 128);
-    cielo.addColorStop(0, '#d9d3c7');
-    cielo.addColorStop(0.33, '#fbf6ec');
-    cielo.addColorStop(0.49, '#8d7f6b');
-    cielo.addColorStop(0.53, '#120e0a');
-    cielo.addColorStop(0.78, '#070605');
-    cielo.addColorStop(1, '#000000');
+    cielo.addColorStop(0, '#e6e0d4');
+    cielo.addColorStop(0.3, '#fdfaf2');
+    cielo.addColorStop(0.46, '#9d8e78');
+    cielo.addColorStop(0.5, '#322a22');
+    cielo.addColorStop(0.74, '#241d17');
+    cielo.addColorStop(1, '#4e3f32');
     pincel.fillStyle = cielo;
     pincel.fillRect(0, 0, 256, 128);
 

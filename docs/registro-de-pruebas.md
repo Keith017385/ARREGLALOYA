@@ -224,6 +224,12 @@ archivo fusionado y dan 70 tablas, 7 vistas, 38 funciones, 3 dominios, 123
 claves foráneas y 93 restricciones CHECK. El método de conteo se validó
 reproduciendo primero las cifras que cada rama declaraba por separado.
 
+> Esas cifras son las de aquel momento y se dejan tal cual como registro. Después
+> entraron `25_cuenta_transferencia_y_foto_perfil.sql` y `30_catalogo_oficios.sql`,
+> y la instalación completa pasó a 76 tablas, 8 vistas, 40 funciones, 133 claves
+> foráneas y 107 restricciones CHECK. Recontado el 14/12/2026 contra una base real;
+> `database/probar-esquema.ps1` lo reproduce.
+
 ### 8.2 El rol de la aplicación no tenía permiso sobre `notificacion`
 
 Es el hallazgo importante de esta corrida. Comprobado contra la base compartida

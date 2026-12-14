@@ -1,7 +1,7 @@
 -- ArreglaloYA · Esquema completo de la base de datos
 --
 -- Instalación desde cero: ejecutar este archivo sobre una base vacía y
--- DESPUÉS, en este orden, las cuatro migraciones que NO están dentro:
+-- DESPUÉS, en este orden, los cinco archivos que NO están dentro:
 --
 --   09_documento_desembolso.sql
 --   10_historial_perfil.sql
@@ -9,12 +9,19 @@
 --                                         puede iniciar sesión: el almacén
 --                                         de sesiones no crea su tabla solo
 --   25_cuenta_transferencia_y_foto_perfil.sql
+--   30_catalogo_oficios.sql            <- sin esto el catálogo queda vacío:
+--                                         el trabajador no puede declarar su
+--                                         oficio ni el cliente elegir servicio
+--
+-- backend/scripts/migrar.cjs ejecuta los seis en ese orden.
 --
 -- Las demás (03 a 24) sí están aplicadas aquí; se comprobó una por una.
 -- 02_datos_opcionales_solo_pruebas.sql NO se ejecuta en producción.
--- Contiene el esquema arreglalo con todas las migraciones 03 a 24 ya aplicadas:
--- 70 tablas, 7 vistas, 38 funciones y disparadores, 3 dominios de dinero,
--- 123 claves foráneas y 93 restricciones CHECK.
+-- Contiene el esquema arreglalo con todas las migraciones 03 a 24 ya aplicadas.
+-- Este archivo por sí solo crea 72 tablas. La instalación completa, es decir
+-- este archivo más los cinco de arriba, deja 76 tablas, 8 vistas, 40 funciones
+-- y disparadores, 3 dominios de dinero, 133 claves foráneas y 107 CHECK.
+-- Comprobado contra una base real con database/probar-esquema.ps1.
 --
 -- Los archivos 03 a 21 de esta carpeta son el historial incremental del
 -- proyecto. No hace falta ejecutarlos después de este archivo.

@@ -24,17 +24,33 @@ Superadministración > Cuenta de transferencia. En pruebas utiliza datos fictici
 
 ### Instalación desde cero
 
-Para montar la base completa sobre un PostgreSQL vacío basta un archivo:
+Sobre un PostgreSQL vacío hacen falta **seis archivos, en este orden**:
 
 ```bash
 createdb ARREGLALOYA
-psql -d ARREGLALOYA -v ON_ERROR_STOP=1 -f database/00_esquema_completo.sql
+for f in 00_esquema_completo 09_documento_desembolso 10_historial_perfil \
+         12_sesion_http 25_cuenta_transferencia_y_foto_perfil 30_catalogo_oficios; do
+  psql -d ARREGLALOYA -v ON_ERROR_STOP=1 -f "database/$f.sql"
+done
 ```
 
+Con las variables `PG*` ya puestas en el entorno, `node backend/scripts/migrar.cjs`
+ejecuta esos mismos seis archivos en el mismo orden.
+
 [`00_esquema_completo.sql`](database/00_esquema_completo.sql) crea el esquema `arreglalo`
-con 70 tablas, 7 vistas, 38 funciones y disparadores, 3 dominios de dinero,
-123 claves foráneas y 93 restricciones CHECK. Incluye todas las migraciones
-hasta la 24 y no contiene datos: ninguna cuenta, contraseña ni registro de prueba.
+con 72 tablas e incluye las migraciones hasta la 24. Los cinco siguientes **no están
+dentro de él**: `09` y `10` añaden sus tablas, `12` crea `arreglalo.sesion_http` —sin
+ella nadie puede iniciar sesión—, `25` añade la cuenta de transferencia y la foto de
+perfil, y `30` carga el catálogo de oficios, sin el cual el trabajador no puede declarar
+su oficio ni el cliente tiene servicios que elegir.
+
+La instalación completa deja 76 tablas, 8 vistas, 40 funciones y disparadores,
+3 dominios de dinero, 133 claves foráneas y 107 restricciones CHECK. No lleva datos de
+personas: ninguna cuenta, contraseña ni registro de prueba. Lo único que carga es el
+catálogo de oficios, que es configuración.
+
+[`probar-esquema.ps1`](database/probar-esquema.ps1) comprueba todo esto sobre una base
+temporal que borra al terminar.
 
 Después, otorga al usuario de la aplicación permisos de lectura y escritura sobre
 las tablas y secuencias del esquema, sin permiso `CREATE`, y comprueba la conexión

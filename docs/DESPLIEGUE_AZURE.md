@@ -118,12 +118,21 @@ Luego crear la base (por ejemplo `arreglalo`) y ejecutar, **en este orden**:
 | 3 | `database/10_historial_perfil.sql` |
 | 4 | `database/12_sesion_http.sql` |
 | 5 | `database/25_cuenta_transferencia_y_foto_perfil.sql` |
+| 6 | `database/30_catalogo_oficios.sql` |
 
-Los cuatro últimos **no están dentro de `00`**, aunque su cabecera antigua
+Los cinco últimos **no están dentro de `00`**, aunque su cabecera antigua
 daba a entender que sí. Se comprobó migración por migración. El que más duele
 olvidar es `12`: en producción las sesiones se guardan en
 `arreglalo.sesion_http` y el almacén **no crea esa tabla solo**, así que sin
-ella nadie puede iniciar sesión.
+ella nadie puede iniciar sesión. El `30` carga el catálogo de oficios: sin él
+`arreglalo.categoria` queda vacía, el trabajador no puede declarar su oficio y
+el cliente no tiene ningún servicio que elegir, porque la aplicación solo lee
+ese catálogo y no tiene pantalla para crearlo.
+
+`backend/scripts/migrar.cjs` ejecuta los seis en este orden. La instalación
+completa deja 76 tablas, 8 vistas, 40 funciones, 133 claves foráneas y 107
+restricciones CHECK; `database/probar-esquema.ps1` lo comprueba sobre una base
+temporal.
 
 **`02_datos_opcionales_solo_pruebas.sql` no se ejecuta.** Son datos de
 demostración y no van en producción.

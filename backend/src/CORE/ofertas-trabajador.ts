@@ -10,9 +10,20 @@ export interface OfertaTrabajador {
   reservaId: string | null;
   estadoReserva: string | null;
   decision: string | null;
+  revisionReservaId?: string | null;
+  clienteNombre?: string | null;
+  clienteTelefono?: string | null;
+  ubicacionServicio?: string | null;
+  solicitudAnteriorId?: string | null;
+  descripcionAnterior?: string | null;
+  ubicacionAnterior?: string | null;
+  fechaAnterior?: Date | null;
+  serviciosAnteriores?: Array<{ categoria: string; descripcion: string | null }>;
+  totalAnterior?: number | null;
 }
 
 export interface NuevaCotizacion {
+  detalleTrabajo?: string;
   manoObra: string;
   materiales: string;
   transporte: string;

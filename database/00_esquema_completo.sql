@@ -1,9 +1,9 @@
 -- ArreglaloYA · Esquema completo de la base de datos
 --
 -- Instalación desde cero: ejecutar SOLO este archivo sobre una base vacía.
--- Contiene el esquema arreglalo con todas las migraciones 03 a 20 ya aplicadas:
--- 68 tablas, 7 vistas, 36 funciones y disparadores, 3 dominios de dinero,
--- 119 claves foráneas y 90 restricciones CHECK.
+-- Contiene el esquema arreglalo con las migraciones 03 a 23 ya aplicadas:
+-- 69 tablas, 7 vistas, 36 funciones y disparadores, 3 dominios de dinero,
+-- 122 claves foráneas y 93 restricciones CHECK.
 --
 -- Los archivos 03 a 20 de esta carpeta son el historial incremental del
 -- proyecto. No hace falta ejecutarlos después de este archivo.
@@ -650,8 +650,12 @@ BEGIN
   RAISE EXCEPTION 'La cotización es versionada e inmutable; emitir otra versión';
  END IF;
  SELECT * INTO STRICT v FROM visita WHERE visita_id=NEW.visita_id;
- IF v.estado<>'realizada' OR v.realizada_en>NEW.emitida_en THEN RAISE EXCEPTION 'La cotización requiere inspección realizada'; END IF;
- RETURN NEW;
+ IF v.estado='realizada' AND v.realizada_en<=NEW.emitida_en THEN RETURN NEW; END IF;
+ IF v.estado='programada' AND v.programada_en>NEW.emitida_en AND EXISTS (
+   SELECT 1 FROM oferta o JOIN solicitud s USING (solicitud_id)
+   WHERE o.oferta_id=v.oferta_id AND s.reserva_origen_id IS NOT NULL
+ ) THEN RETURN NEW; END IF;
+ RAISE EXCEPTION 'La cotización requiere inspección realizada o una visita de revisión postservicio programada';
 END; $$;
 
 
@@ -1081,6 +1085,7 @@ CREATE TABLE arreglalo.cotizacion (
     cotizacion_id bigint NOT NULL,
     visita_id bigint NOT NULL,
     version integer NOT NULL,
+    detalle_trabajo text,
     regla_id bigint NOT NULL,
     mano_obra arreglalo.dinero_no_negativo NOT NULL,
     materiales arreglalo.dinero_no_negativo NOT NULL,
@@ -1931,6 +1936,7 @@ CREATE TABLE arreglalo.perfil_usuario (
     telefono text,
     correo_contacto text,
     direccion text,
+    zona_id bigint,
     CONSTRAINT perfil_usuario_nombre_check CHECK ((length(btrim(nombre)) > 0))
 );
 
@@ -2422,8 +2428,25 @@ CREATE TABLE arreglalo.solicitud (
     creada_en timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     urgente boolean DEFAULT false NOT NULL,
     estado text DEFAULT 'publicada'::text NOT NULL,
+    reserva_origen_id bigint,
     CONSTRAINT solicitud_estado_check CHECK ((estado = ANY (ARRAY['borrador'::text, 'publicada'::text, 'seleccionada'::text, 'cancelada'::text, 'cerrada'::text])))
 );
+
+CREATE TABLE arreglalo.evidencia_solicitud_revision (
+    evidencia_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    solicitud_id bigint NOT NULL,
+    nombre_archivo text NOT NULL,
+    tipo_mime text NOT NULL,
+    contenido bytea NOT NULL,
+    cargada_en timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
+    CONSTRAINT evidencia_solicitud_revision_nombre_check CHECK ((char_length(btrim(nombre_archivo)) BETWEEN 1 AND 180)),
+    CONSTRAINT evidencia_solicitud_revision_tipo_check CHECK ((tipo_mime = ANY (ARRAY['image/jpeg'::text, 'image/jpg'::text, 'image/png'::text]))),
+    CONSTRAINT evidencia_solicitud_revision_contenido_check CHECK (((octet_length(contenido) >= 8) AND (octet_length(contenido) <= 5242880)))
+);
+
+CREATE INDEX evidencia_solicitud_revision_solicitud_idx ON arreglalo.evidencia_solicitud_revision USING btree (solicitud_id, evidencia_id);
+
+COMMENT ON TABLE arreglalo.evidencia_solicitud_revision IS 'Imágenes opcionales adjuntas por el cliente a una solicitud de revisión postservicio.';
 
 
 --
@@ -2623,7 +2646,7 @@ CREATE TABLE arreglalo.version_calificacion (
     puntuacion numeric NOT NULL,
     opinion text,
     registrada_en timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
-    CONSTRAINT version_calificacion_puntuacion_check CHECK (((puntuacion >= (0)::numeric) AND (puntuacion <> 'NaN'::numeric) AND (puntuacion <> 'Infinity'::numeric))),
+    CONSTRAINT version_calificacion_puntuacion_check CHECK (((puntuacion >= (1)::numeric) AND (puntuacion <= (5)::numeric) AND (puntuacion = trunc(puntuacion)) AND (puntuacion <> 'NaN'::numeric) AND (puntuacion <> 'Infinity'::numeric))),
     CONSTRAINT version_calificacion_version_check CHECK ((version > 0))
 );
 
@@ -3805,6 +3828,8 @@ CREATE INDEX seleccion_trabajador_solicitud_idx ON arreglalo.seleccion_trabajado
 
 CREATE INDEX solicitud_cliente_id_idx ON arreglalo.solicitud USING btree (cliente_id);
 
+CREATE INDEX solicitud_reserva_origen_idx ON arreglalo.solicitud USING btree (reserva_origen_id) WHERE (reserva_origen_id IS NOT NULL);
+
 
 --
 -- Name: solicitud_devolucion_abierta_reserva_uk; Type: INDEX; Schema: arreglalo; Owner: -
@@ -4687,6 +4712,10 @@ ALTER TABLE ONLY arreglalo.pago_multa
 ALTER TABLE ONLY arreglalo.perfil_usuario
     ADD CONSTRAINT perfil_usuario_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES arreglalo.usuario(usuario_id) ON DELETE RESTRICT;
 
+-- Name: perfil_usuario perfil_usuario_zona_id_fkey; Type: FK CONSTRAINT; Schema: arreglalo; Owner: -
+ALTER TABLE ONLY arreglalo.perfil_usuario
+    ADD CONSTRAINT perfil_usuario_zona_id_fkey FOREIGN KEY (zona_id) REFERENCES arreglalo.zona(zona_id) ON DELETE RESTRICT;
+
 
 --
 -- Name: queja_cliente queja_cliente_cliente_id_fkey; Type: FK CONSTRAINT; Schema: arreglalo; Owner: -
@@ -4950,6 +4979,21 @@ ALTER TABLE ONLY arreglalo.servicio_solicitado
 
 ALTER TABLE ONLY arreglalo.solicitud
     ADD CONSTRAINT solicitud_cliente_id_fkey FOREIGN KEY (cliente_id) REFERENCES arreglalo.usuario(usuario_id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY arreglalo.solicitud
+    ADD CONSTRAINT solicitud_reserva_origen_id_fkey FOREIGN KEY (reserva_origen_id) REFERENCES arreglalo.reserva(reserva_id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY arreglalo.evidencia_solicitud_revision
+    ADD CONSTRAINT evidencia_solicitud_revision_solicitud_id_fkey FOREIGN KEY (solicitud_id) REFERENCES arreglalo.solicitud(solicitud_id) ON DELETE RESTRICT;
+
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ay_titular') THEN
+        GRANT SELECT, INSERT ON arreglalo.evidencia_solicitud_revision TO ay_titular;
+    END IF;
+END $$;
+
+COMMENT ON COLUMN arreglalo.solicitud.reserva_origen_id IS 'Reserva finalizada que origina una solicitud independiente de revisión o mantenimiento.';
 
 
 --

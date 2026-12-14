@@ -1,5 +1,9 @@
-import { Body, Controller, Get, Param, Post, Put, Req, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Post, Put, Req, UnauthorizedException, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { CambiosSolicitud, NuevaSolicitud } from '../CORE/solicitudes';
+import {
+  ArchivoAdjunto, EVIDENCIAS_MAXIMAS, EvidenciaRevision, prepararEvidencias, TAMANO_MAXIMO_EVIDENCIA,
+} from '../CORE/evidencia-revision';
 import { ReservaInicialService } from '../SERVICE/reserva-inicial.service';
 import { SeleccionTrabajadorService } from '../SERVICE/seleccion-trabajador.service';
 import { CotizacionesService } from '../SERVICE/cotizaciones.service';
@@ -76,5 +80,20 @@ export class SolicitudesController {
   @Post()
   publicar(@Req() req: SolicitudAutenticada, @Body() datos: Partial<NuevaSolicitud> | undefined) {
     return this.servicio.publicar(this.cliente(req), datos);
+  }
+
+  @Post('revision/:reservaId')
+  @UseInterceptors(FilesInterceptor('evidencias', EVIDENCIAS_MAXIMAS, {
+    limits: { files: EVIDENCIAS_MAXIMAS, fileSize: TAMANO_MAXIMO_EVIDENCIA },
+  }))
+  publicarRevision(@Req() req: SolicitudAutenticada, @Param('reservaId') reservaId: string,
+    @Body() datos?: { descripcion?: unknown }, @UploadedFiles() archivos: ArchivoAdjunto[] = []) {
+    let evidencias: EvidenciaRevision[];
+    try {
+      evidencias = prepararEvidencias(archivos);
+    } catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : 'Las imágenes adjuntas no son válidas.');
+    }
+    return this.servicio.publicarRevision(this.cliente(req), reservaId, datos, evidencias);
   }
 }

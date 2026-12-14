@@ -50,8 +50,39 @@ export interface MovimientoDePieza {
   alturaBase: number;
 }
 
+/**
+ * Lo que tarda el foco en apagarse, parpadear y quedarse encendido.
+ *
+ * Un tubo viejo nunca prende a la primera: da unos golpes cortos que fallan,
+ * cada vez mas seguidos, suelta un fogonazo y entonces se queda. Es lo unico
+ * animado de la portada que cuenta algo, y por eso dura: trece segundos entre
+ * arranque y arranque, para que se note sin llegar a cansar.
+ */
+export const CICLO_DEL_FOCO = 13;
+
+/** Lo que alumbra el foco en el instante `tiempo`, en segundos. */
+export function brilloDelFoco(tiempo: number): number {
+  const fase = ((tiempo % CICLO_DEL_FOCO) + CICLO_DEL_FOCO) % CICLO_DEL_FOCO;
+  if (fase < 0.8) { return 0.05; }
+  if (fase < 2.5) {
+    // Tres senos sin medida comun: los golpes no caen a compas, que es lo que
+    // separa un parpadeo de verdad de un intermitente.
+    const golpe = Math.sin(fase * 34) * Math.sin(fase * 11.3) * Math.sin(fase * 5.1);
+    return golpe > 0.1 ? 2.1 : 0.07;
+  }
+  if (fase < 3.1) {
+    // El fogonazo del arranque, que enseguida baja al brillo de siempre.
+    return 2.8 - ((fase - 2.5) / 0.6) * 1.5;
+  }
+  return 1.3 + Math.sin(fase * 2.1) * 0.07;
+}
+
 export interface PiezaFlotante {
   objeto: Group;
+  /** El material de la ampolla, solo en los focos: es lo que se enciende. */
+  foco?: MeshStandardMaterial;
+  /** Cuanto va adelantado este foco: dos a la vez no cuentan nada. */
+  desfaseFoco?: number;
   movimiento: MovimientoDePieza;
 }
 
@@ -68,11 +99,15 @@ export interface EscenaDePiezas {
  * claro y su reflejo oscuro. Si todos quedan del mismo valor que el papel,
  * se leen como manchas pálidas.
  */
+// El ultimo es acero pulido, para las cabezas de martillo: con el acero
+// corriente, una cara grande vuelta a la mitad oscura del estudio se iba a
+// gris plomo, y un martillo de verdad brilla.
 const METALES = [
   { color: 0xb08334, metalness: 0.97, roughness: 0.24 },
-  { color: 0xafb4bb, metalness: 0.96, roughness: 0.18 },
+  { color: 0x9ba1a9, metalness: 0.96, roughness: 0.21 },
   { color: 0xa85528, metalness: 0.95, roughness: 0.3 },
-  { color: 0x8b8781, metalness: 0.92, roughness: 0.36 }
+  { color: 0x8b8781, metalness: 0.92, roughness: 0.36 },
+  { color: 0xc6cbd1, metalness: 0.97, roughness: 0.15 }
 ];
 
 /**
@@ -170,6 +205,8 @@ interface Parte {
   vidrio?: boolean;
   /** Se ve por las dos caras: el interior de un tubo es una de ellas. */
   hueco?: boolean;
+  /** El cable del foco. Se marca para no contarlo al medir solapes. */
+  cable?: boolean;
 }
 
 interface Modelo {
@@ -241,6 +278,7 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
   const agarre = (g: BufferGeometry): Parte => ({ geometria: guardar(g), mango: true });
   const cristal = (g: BufferGeometry): Parte => ({ geometria: guardar(g), vidrio: true });
   const interior = (g: BufferGeometry): Parte => ({ geometria: guardar(g), hueco: true });
+  const cable = (g: BufferGeometry): Parte => ({ geometria: guardar(g), cable: true });
 
   // Perno: cabeza hexagonal biselada, vástago con el cuello redondeado y rosca.
   const cabezaPerno = prisma(hexagono(0.168), 0.105, 0.019, true);
@@ -352,7 +390,7 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
   perfilMaceta.lineTo(-0.225, 0.108);
   perfilMaceta.quadraticCurveTo(-0.252, 0, -0.225, -0.108);
   perfilMaceta.closePath();
-  const cabezaMaceta = prisma(perfilMaceta, 0.205, 0.024, false);
+  const cabezaMaceta = prisma(perfilMaceta, 0.205, 0.04, false);
   cabezaMaceta.translate(0, 0.44, 0);
   // Largo casi el doble que la cabeza y fino, como se sujeta de verdad: sale
   // estrecho del ojo, engorda despacio y se abre en el remate para que no se
@@ -365,6 +403,9 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
     new Vector2(0, -0.468)
   ], 24);
 
+  // Martillo de una. La garra no se puede sacar del perfil de lado, porque su
+  // hendidura va en el grueso, no en la silueta: son dos unas separadas, y asi
+  // se construyen, dos veces el mismo gancho a distinta altura en z.
   // Llave combinada. Las proporciones salen de medir una real: el anillo es el
   // ocho por ciento del largo y la cana el cuatro. Corta y ancha no es una
   // llave, es una pala.
@@ -375,12 +416,12 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
   // quince grados, que es como se fabrican.
   const formaLlave = new Shape();
   formaLlave.moveTo(0.63, 0.076);
-  formaLlave.quadraticCurveTo(0.04, 0.062, -0.579, 0.1415);
-  formaLlave.absarc(-0.703516, 0.0492124, 0.155, 0.638, 2.4681, false);
-  formaLlave.lineTo(-0.6875, 0.1091);
-  formaLlave.quadraticCurveTo(-0.6436, 0.0332, -0.7196, -0.0107);
-  formaLlave.lineTo(-0.8568, 0.0261);
-  formaLlave.absarc(-0.703516, 0.0492124, 0.155, -2.9921, -1.162, false);
+  formaLlave.quadraticCurveTo(0.04, 0.062, -0.5706, 0.152);
+  formaLlave.absarc(-0.703516, 0.0492124, 0.168, 0.658, 2.3491, false);
+  formaLlave.lineTo(-0.6912, 0.1339);
+  formaLlave.quadraticCurveTo(-0.6504, 0.035, -0.7352, -0.0303);
+  formaLlave.lineTo(-0.8655, 0.0046);
+  formaLlave.absarc(-0.703516, 0.0492124, 0.168, -2.8731, -1.182, false);
   formaLlave.quadraticCurveTo(0.04, -0.062, 0.63, -0.076);
   formaLlave.absarc(0.78, 0, 0.16, -2, 2, false);
   formaLlave.closePath();
@@ -413,6 +454,20 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
     new Vector2(0.062, -0.295), new Vector2(0, -0.302)
   ], 24);
   const hiloBombilla = rosca(0.095, 0.14, 4.5, 0.012, -0.105);
+  // El cable. Un foco colgando de nada es un icono; con cable es una escena.
+  // Cae del casquillo serpenteando y se va por abajo del cuadro, un poco
+  // hacia atras para que pase por detras de las piezas y no las corte.
+  const cableFoco = new TubeGeometry(
+    new CatmullRomCurve3([
+      new Vector3(0, -0.3, 0),
+      new Vector3(0.07, -0.78, -0.1),
+      new Vector3(-0.11, -1.42, -0.2),
+      new Vector3(0.15, -2.1, -0.29),
+      new Vector3(-0.07, -2.82, -0.35),
+      new Vector3(0.12, -3.6, -0.4)
+    ]),
+    72, 0.027, 8, false
+  );
 
   return {
     geometrias,
@@ -431,15 +486,15 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
       },
       {
         partes: [metal(cabezaMaceta), agarre(mangoMaceta)],
-        centrado: -0.07, escala: 0.74, herramienta: true, plano: true, mangoIndice: 2
+        centrado: -0.07, escala: 0.74, herramienta: true, plano: true, mangoIndice: 2, metalIndice: 4
       },
       {
         partes: [metal(llaveFija), metal(nervioGeo)],
         centrado: 0, escala: 0.62, herramienta: true, plano: true
       },
       {
-        partes: [cristal(ampolla), metal(casquillo), metal(hiloBombilla)],
-        centrado: 0, escala: 0.86, herramienta: true, metalIndice: 0
+        partes: [cristal(ampolla), metal(casquillo), metal(hiloBombilla), cable(cableFoco)],
+        centrado: 0, escala: 0.86, herramienta: true, plano: true, metalIndice: 0
       },
       { partes: [metal(cabezaPerno), metal(vastago), metal(hiloPerno)], centrado: 0.22, escala: 1 },
       { partes: [metal(tuercaGeo)], centrado: 0, escala: 1, plano: true },
@@ -478,25 +533,33 @@ interface Sitio {
  */
 const COMPOSICION: Sitio[] = [
   // Principal: la que carga la escena.
-  { x: 0.42, y: -0.08, peso: 1, modelo: 1 },
-  // Acompanamiento: sostienen sin competir.
-  { x: -0.12, y: 0.4, peso: 0.78, modelo: 3 },
-  { x: 0.1, y: -0.72, peso: 0.74, modelo: 0 },
-  { x: -0.7, y: 0.52, peso: 0.68, modelo: 2 },
-  { x: -0.26, y: 0.92, peso: 0.6, modelo: 4 },
-  { x: 0.78, y: 0.66, peso: 0.56, modelo: 5 },
-  // Acentos: llenan el aire y marcan la profundidad.
-  { x: 0.95, y: 0.02, peso: 0.44, modelo: 6 },
-  { x: 0.56, y: -0.88, peso: 0.42, modelo: 8 },
-  { x: -0.46, y: 0.08, peso: 0.4, modelo: 7 },
-  { x: 0.9, y: -0.52, peso: 0.34, modelo: 9 },
-  { x: -0.4, y: -0.38, peso: 0.32, modelo: 6 },
-  { x: -0.88, y: 0.92, peso: 0.3, modelo: 8 },
-  { x: 0.26, y: 0.14, peso: 0.28, modelo: 7 },
-  { x: 0.44, y: 0.98, peso: 0.26, modelo: 9 }
+  { x: 0.46, y: 0, peso: 1, modelo: 1 },
+  // Acompanamiento: herramientas que sostienen sin competir, y los dos focos.
+  // Las posiciones salen de medir la caja de cada pieza, no de colocarlas a
+  // ojo, y la prueba de solapes las comprueba a lo largo de todo el vaiven.
+  { x: -0.06, y: 0.6, peso: 0.82, modelo: 3 },
+  { x: -0.3, y: -0.46, peso: 0.68, modelo: 2 },
+  { x: 0.34, y: -0.92, peso: 0.64, modelo: 0 },
+  { x: -0.68, y: 0.9, peso: 0.56, modelo: 4 },
+  { x: 0.92, y: 0.66, peso: 0.5, modelo: 5 },
+  { x: -0.56, y: 0.16, peso: 0.44, modelo: 5 },
+  // Tornilleria: once piezas que llenan el aire y marcan la profundidad.
+  // Variada a proposito, porque once tuercas iguales cansan tanto como un
+  // reparto plano: hay tuercas, tornillos, pernos y arandelas.
+  { x: -0.9, y: 0.3, peso: 0.44, modelo: 7 },
+  { x: 0.16, y: -0.2, peso: 0.38, modelo: 6 },
+  { x: 0.86, y: -0.3, peso: 0.36, modelo: 7 },
+  { x: -0.92, y: -0.18, peso: 0.34, modelo: 9 },
+  { x: 0.98, y: 0.12, peso: 0.34, modelo: 6 },
+  { x: -0.6, y: -0.9, peso: 0.32, modelo: 7 },
+  { x: -0.95, y: 0.95, peso: 0.3, modelo: 8 },
+  { x: -0.1, y: -0.95, peso: 0.3, modelo: 9 },
+  { x: 0.46, y: -0.72, peso: 0.3, modelo: 8 },
+  { x: 0.6, y: 0.95, peso: 0.28, modelo: 9 },
+  { x: 0.18, y: 0.98, peso: 0.28, modelo: 7 }
 ];
 
-export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?: Texture | null, madera?: Texture | null): EscenaDePiezas {
+export function construirPiezas(cantidad = 18, semilla = 20261214, microRelieve?: Texture | null, madera?: Texture | null): EscenaDePiezas {
   const azar = azarEstable(semilla);
   const { modelos, geometrias } = catalogoDeModelos();
   const materiales = METALES.map(receta => new MeshStandardMaterial({
@@ -504,8 +567,9 @@ export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?
     metalness: receta.metalness,
     roughness: receta.roughness,
     roughnessMap: microRelieve || null,
-    envMapIntensity: 2.0
+    envMapIntensity: 1.55
   }));
+  const vidriosDeFoco: MeshStandardMaterial[] = [];
   const vidrio = new MeshStandardMaterial({
     color: VIDRIO.color,
     metalness: 0.0,
@@ -524,6 +588,16 @@ export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?
     roughnessMap: microRelieve || null,
     envMapIntensity: 0.42
   }));
+  // La goma del cable va aparte, no como un mango mas: un mango es liso y
+  // brillante, y con el brillo del estudio el cable salia gris claro en vez
+  // de negro. Esta es mate de verdad y apenas devuelve el entorno.
+  const goma = new MeshStandardMaterial({
+    color: 0x141210,
+    metalness: 0,
+    roughness: 0.88,
+    roughnessMap: microRelieve || null,
+    envMapIntensity: 0.16
+  });
   const metalHueco = new MeshStandardMaterial({
     color: 0x322f2b,
     metalness: 0.55,
@@ -558,12 +632,20 @@ export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?
       : materiales[turnos[i]];
     const mango = mangos[modelo.mangoIndice === undefined ? turnos[i] % mangos.length : modelo.mangoIndice];
 
+    const esFoco = modelo.partes.some(parte => parte.vidrio);
+    const vidrioPieza = esFoco ? vidrio.clone() : null;
+    if (vidrioPieza) { vidriosDeFoco.push(vidrioPieza); }
+
     const interior = new Group();
     for (const parte of modelo.partes) {
       const malla = new Mesh(
         parte.geometria,
-        parte.hueco ? metalHueco : parte.vidrio ? vidrio : parte.mango ? mango : material
+        parte.cable ? goma
+          : parte.hueco ? metalHueco
+          : parte.vidrio ? (vidrioPieza || vidrio)
+          : parte.mango ? mango : material
       );
+      if (parte.cable) { malla.name = 'cable'; }
       malla.castShadow = true;
       malla.receiveShadow = true;
       interior.add(malla);
@@ -586,11 +668,13 @@ export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?
     const poseY = modelo.plano ? entre(azar, -abanico, abanico) : entre(azar, 0, Math.PI * 2);
     const poseZ = entre(azar, -abanico, abanico);
     objeto.rotation.set(poseX, poseY, poseZ);
-    objeto.scale.setScalar((0.62 + sitio.peso * 1.28) * modelo.escala);
+    objeto.scale.setScalar((0.54 + sitio.peso * 1.1) * modelo.escala);
 
     grupo.add(objeto);
     piezas.push({
       objeto,
+      foco: vidrioPieza || undefined,
+      desfaseFoco: vidrioPieza ? (vidriosDeFoco.length - 1) * (CICLO_DEL_FOCO / 2) : undefined,
       movimiento: {
         fraccionX: sitio.x,
         poseX,
@@ -616,6 +700,8 @@ export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?
       mangos.forEach(material => material.dispose());
       vidrio.dispose();
       metalHueco.dispose();
+      goma.dispose();
+      vidriosDeFoco.forEach(material => material.dispose());
     }
   };
 }
@@ -652,5 +738,6 @@ export function moverPiezas(piezas: PiezaFlotante[], tiempo: number): void {
     pieza.objeto.rotation.x = m.poseX + Math.sin(tiempo * m.velocidad * 1.25 + m.desfase) * m.balanceo;
     pieza.objeto.rotation.z = m.poseZ + Math.cos(tiempo * m.velocidad * 0.85 + m.desfase) * m.balanceo * 0.62;
     pieza.objeto.position.y = m.alturaBase + Math.sin(tiempo * m.velocidad + m.desfase) * m.amplitud;
+    if (pieza.foco) { pieza.foco.emissiveIntensity = brilloDelFoco(tiempo + (pieza.desfaseFoco || 0)); }
   }
 }

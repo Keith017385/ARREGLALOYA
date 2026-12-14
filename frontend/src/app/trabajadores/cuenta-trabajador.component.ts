@@ -32,7 +32,7 @@ export class CuentaTrabajadorComponent implements OnInit {
   }
 
   suspender() {
-    if (!window.confirm('¿Seguro que quieres suspender tu cuenta? Podrás reactivarla cuando quieras.')) { return; }
+    if (!window.confirm('¿Seguro que quieres suspender tu cuenta? Después de 30 días sin reactivarla se dará de baja si no tienes obligaciones pendientes.')) { return; }
     this.cambiar(this.cuentas.suspender(this.usuarioId), 'Tu cuenta quedó suspendida.', 'No pudimos suspender la cuenta.');
   }
 

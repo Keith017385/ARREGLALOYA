@@ -77,6 +77,14 @@ export class BajaRepository {
             SELECT FROM arreglalo.cotizacion ct JOIN arreglalo.reserva r USING(cotizacion_id)
             WHERE ct.visita_id=v.visita_id AND r.estado='pendiente_anticipo'))
         ) citas WHERE destinatario<>$1`, [id]);
+      // Una oferta abierta permitiría volver a concertar una visita después de la baja.
+      // Las ofertas ya contratadas conservan su historial de reserva.
+      await c.query(`UPDATE arreglalo.oferta o SET estado='retirada'
+        FROM arreglalo.solicitud s
+        WHERE s.solicitud_id=o.solicitud_id AND $1 IN (s.cliente_id,o.trabajador_id)
+          AND o.estado='presentada' AND s.estado IN ('publicada','seleccionada')
+          AND NOT EXISTS (SELECT FROM arreglalo.visita v JOIN arreglalo.cotizacion ct USING(visita_id)
+            JOIN arreglalo.reserva r USING(cotizacion_id) WHERE v.oferta_id=o.oferta_id)`, [id]);
       await c.query('SELECT arreglalo.solicitar_baja($1)', [id]);
       await c.query(`UPDATE arreglalo.suspension_voluntaria SET eliminada_en=clock_timestamp()
         WHERE usuario_id=$1 AND reactivada_en IS NULL AND eliminada_en IS NULL`, [id]);

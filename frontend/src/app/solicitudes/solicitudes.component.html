@@ -131,7 +131,9 @@
     <p *ngIf="!cargandoOfertas && !errorOfertas && !ofertas.length">Todavía no hay ofertas.</p>
     <article class="solicitud-oferta" *ngFor="let oferta of ofertas">
       <h5>{{ oferta.trabajador }}</h5>
-      <div *ngIf="!oferta.cotizacionId" class="solicitud-oferta-espera">
+      <p *ngIf="oferta.estadoVisita === 'cancelada'">Visita cancelada · {{ oferta.visitaProgramada | date:'dd/MM/yyyy HH:mm' }}</p>
+      <p *ngIf="oferta.estadoOferta === 'retirada'">Oferta retirada.</p>
+      <div *ngIf="!oferta.cotizacionId && oferta.estadoVisita !== 'cancelada' && oferta.estadoOferta !== 'retirada'" class="solicitud-oferta-espera">
         <p>Oferta {{ oferta.estadoOferta }}. Todavía no hay cotización que aceptar.</p>
         <p *ngIf="oferta.visitaProgramada"><strong>Visita programada:</strong> {{ oferta.visitaProgramada | date:'dd/MM/yyyy HH:mm' }}</p>
         <p class="solicitud-siguiente" *ngIf="oferta.visitaProgramada"><strong>Te toca:</strong> recibir al trabajador en la visita. Cuando la registre como realizada te enviará la cotización con el precio, y aquí mismo podrás aceptarla o rechazarla.</p>
@@ -139,11 +141,12 @@
       </div>
       <div *ngIf="oferta.cotizacionId">
         <p *ngIf="oferta.detalleTrabajo"><strong>Revisión propuesta:</strong> {{ oferta.detalleTrabajo }}</p>
-        <p *ngIf="oferta.visitaProgramada && solicitud.reservaOrigenId">Visita propuesta: {{ oferta.visitaProgramada | date:'short' }}</p>
+        <p *ngIf="oferta.estadoVisita !== 'cancelada' && oferta.visitaProgramada && solicitud.reservaOrigenId">Visita propuesta: {{ oferta.visitaProgramada | date:'short' }}</p>
         <p class="importe-oferta"><strong>Bs {{ oferta.precio }}</strong>
           <span *ngIf="oferta.disponible">Vigente hasta {{ oferta.venceEn | date:'dd/MM/yyyy HH:mm' }}</span>
         </p>
         <p role="status" *ngIf="oferta.decision">Cotización {{ oferta.decision }}.</p>
+        <p *ngIf="oferta.estadoReserva === 'cancelada'" role="status"><strong>Reserva cancelada.</strong></p>
         <p class="solicitud-siguiente" *ngIf="!oferta.decision && oferta.disponible"><strong>Te toca:</strong> revisar la cotización y decidir.</p>
         <button *ngIf="oferta.decision === 'aceptada'" class="btn btn-outline" type="button"
                 (click)="consultarReserva(oferta.cotizacionId)" [disabled]="guardandoReserva || cargandoReserva">Ver reserva y anticipo</button>

@@ -161,7 +161,8 @@
     </div>
     <button *ngIf="oferta.revisionReservaId && oferta.estado === 'seleccionada' && oferta.estadoReserva === 'en_ejecucion' && oferta.estadoVisita === 'programada'"
             class="btn btn-outline" type="button" (click)="realizar(oferta.id)" [disabled]="enviando">Registrar visita de revisión realizada</button>
-    <div class="reservation-actions" *ngIf="oferta.reservaId">
+    <p *ngIf="oferta.estadoReserva === 'cancelada'">Reserva cancelada.</p>
+    <div class="reservation-actions" *ngIf="oferta.reservaId && oferta.estadoReserva !== 'cancelada'">
       <a class="btn btn-outline" [href]="'?finalizarReserva=' + oferta.reservaId + '&rol=trabajador'">Iniciar o finalizar servicio</a>
       <a class="btn btn-outline" [href]="'?cancelarServicio=' + oferta.reservaId">Cancelar servicio reservado</a>
     </div>

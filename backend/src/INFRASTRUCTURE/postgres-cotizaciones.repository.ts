@@ -12,7 +12,7 @@ export class PostgresCotizacionesRepository implements CotizacionesRepository {
         o.estado AS "estadoOferta", c.cotizacion_id::text AS "cotizacionId",
         round((c.mano_obra + c.materiales + c.transporte) *
           CASE WHEN s.urgente THEN 1 + rf.tasa_urgencia ELSE 1 END, 2)::text AS precio,
-        c.vence_en AS "venceEn", c.detalle_trabajo AS "detalleTrabajo", v.programada_en AS "visitaProgramada", d.decision,
+        c.vence_en AS "venceEn", c.detalle_trabajo AS "detalleTrabajo", r.estado AS "estadoReserva", v.estado AS "estadoVisita", v.programada_en AS "visitaProgramada", d.decision,
         COALESCE(u.estado = 'activo' AND s.estado IN ('publicada', 'seleccionada') AND o.estado IN ('presentada', 'seleccionada')
           AND c.vence_en > clock_timestamp() AND d.decision IS NULL
           AND NOT EXISTS (
@@ -30,6 +30,7 @@ export class PostgresCotizacionesRepository implements CotizacionesRepository {
       LEFT JOIN LATERAL (
         SELECT * FROM arreglalo.cotizacion WHERE visita_id = v.visita_id ORDER BY version DESC LIMIT 1
       ) c ON true
+      LEFT JOIN arreglalo.reserva r USING (cotizacion_id)
       LEFT JOIN arreglalo.regla_financiera rf USING (regla_id)
       LEFT JOIN arreglalo.decision_cotizacion d USING (cotizacion_id)
       WHERE s.solicitud_id = $1 AND s.cliente_id = $2

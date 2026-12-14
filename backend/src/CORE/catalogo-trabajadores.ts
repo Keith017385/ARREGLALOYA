@@ -5,6 +5,7 @@ export interface TrabajadorCatalogo {
   zona: string;
   opiniones: number;
   puntuacion: string | null;
+  trabajosCompletados?: number;
 }
 
 export interface TrabajadorConocido extends TrabajadorCatalogo {

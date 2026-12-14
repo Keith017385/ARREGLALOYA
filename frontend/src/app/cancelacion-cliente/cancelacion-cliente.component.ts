@@ -84,7 +84,7 @@ import {
     .acciones-cancelacion .btn:not(.btn-outline):not(:disabled):hover { background: #6a1f3e; }
     @media (max-width: 480px) { .acciones-cancelacion .btn { width: 100%; } }
     button { min-height: 44px; }
-    :focus-visible { outline: 3px solid #173d59; outline-offset: 3px; }
+    :focus-visible { outline: 3px solid #3b2c20; outline-offset: 3px; }
     textarea { box-sizing: border-box; width: 100%; font: inherit; padding: 0.65rem; resize: vertical; }
     button { justify-self: start; }
     @media (max-width: 440px) { dl { grid-template-columns: 1fr; } dd { text-align: left; margin-bottom: .35rem; } }

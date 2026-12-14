@@ -132,4 +132,15 @@ BEGIN
   END LOOP;
 END;
 $$;
+-- El usuario de la aplicación lee la bandeja y marca los avisos como leídos, y
+-- el disparador escribe en esta tabla con SUS permisos, no con los del dueño:
+-- notificar_operacion no es SECURITY DEFINER. Sin este permiso, cualquier alta
+-- que genere un aviso (una oferta, una consulta de ayuda, un comprobante)
+-- aborta entera con SQLSTATE 42501.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ay_titular') THEN
+    GRANT SELECT, INSERT, UPDATE ON arreglalo.notificacion TO ay_titular;
+  END IF;
+END $$;
 COMMIT;

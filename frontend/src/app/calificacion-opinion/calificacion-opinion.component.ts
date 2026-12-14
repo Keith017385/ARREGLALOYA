@@ -1,5 +1,5 @@
 ﻿import { HttpErrorResponse } from '@angular/common/http';
-import { Component, Input, OnChanges, OnDestroy } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import {
@@ -14,11 +14,12 @@ import {
       <h2>Calificar el servicio</h2>
 
       <form *ngIf="!guardada" (ngSubmit)="registrar()">
-        <label>
-          Puntuación
-          <input type="number" name="puntuacion" min="0" step="any"
-            required [(ngModel)]="puntuacion" [disabled]="guardando">
-        </label>
+        <fieldset class="rating-choice" [disabled]="guardando">
+          <legend>Puntuación</legend>
+          <p>Elige de 1 a 5 estrellas: 1 es la nota más baja y 5 la más alta.</p>
+          <app-selector-estrellas [valor]="puntuacion" [deshabilitado]="guardando"
+            (valorChange)="puntuacion = $event"></app-selector-estrellas>
+        </fieldset>
 
         <label>
           Opinión (opcional)
@@ -36,9 +37,15 @@ import {
       <p *ngIf="error" role="alert">{{ error }}</p>
     </section>
   `,
+  styles: [`
+    .rating-choice { margin: 1rem 0; padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 12px; }
+    .rating-choice legend { color: var(--ink); font-weight: 700; padding: 0 .3rem; }
+    .rating-choice p { margin: .2rem 0 .6rem; color: var(--muted); }
+  `],
 })
 export class CalificacionOpinionComponent implements OnChanges, OnDestroy {
   @Input() reservaId = '';
+  @Output() calificacionGuardada = new EventEmitter<void>();
 
   puntuacion: number | null = null;
   opinion = '';
@@ -67,8 +74,8 @@ export class CalificacionOpinionComponent implements OnChanges, OnDestroy {
     }
 
     const puntuacion = this.puntuacion;
-    if (puntuacion === null || !Number.isFinite(puntuacion) || puntuacion < 0) {
-      this.error = 'Introduce una puntuación numérica mayor o igual a cero.';
+    if (puntuacion === null || !Number.isInteger(puntuacion) || puntuacion < 1 || puntuacion > 5) {
+      this.error = 'Elige una puntuación de 1 a 5 estrellas.';
       return;
     }
 
@@ -78,7 +85,7 @@ export class CalificacionOpinionComponent implements OnChanges, OnDestroy {
     this.envio = this.api.registrar(this.reservaId, puntuacion, this.opinion.trim() || null)
       .pipe(finalize(() => { this.guardando = false; }))
       .subscribe(
-        (calificacion) => { this.guardada = calificacion; },
+        (calificacion) => { this.guardada = calificacion; this.calificacionGuardada.emit(); },
         (error: HttpErrorResponse) => {
           switch (error.status) {
             case 401:

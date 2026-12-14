@@ -285,11 +285,11 @@
           <div class="worker-info">
             <h3>{{ persona.nombre }}</h3>
             <p *ngIf="persona.puntuacion; else sinOpiniones">
-              <span class="rating"><span aria-hidden="true">★</span> {{ persona.puntuacion }} de 5</span>
-              <span class="muted">({{ persona.opiniones }} {{ persona.opiniones === 1 ? 'reseña' : 'reseñas' }})</span>
+              <app-estrellas [puntuacion]="persona.puntuacion"></app-estrellas>&nbsp;<strong>{{ persona.puntuacion }} de 5</strong>&nbsp;<span class="muted">({{ persona.opiniones }} {{ persona.opiniones === 1 ? 'reseña' : 'reseñas' }})</span>
             </p>
             <ng-template #sinOpiniones><p class="muted">Aún no tiene reseñas.</p></ng-template>
             <p>{{ seleccion }} <span class="muted">· {{ persona.zona }}</span></p>
+            <p>{{ persona.trabajosCompletados }} {{ persona.trabajosCompletados === 1 ? 'trabajo completado' : 'trabajos completados' }}</p>
           </div>
           <div class="worker-actions">
             <button class="btn btn-outline" type="button" (click)="perfil(persona)">Ver perfil</button>
@@ -330,7 +330,8 @@
         <p>{{ persona.zona }}</p>
         <p *ngIf="persona.categoriaNombre">Servicio anterior: {{ persona.categoriaNombre }}</p>
         <p>{{ persona.reservasCompartidas }} {{ persona.reservasCompartidas === 1 ? 'reserva juntos' : 'reservas juntos' }}<span *ngIf="persona.ultimoServicio"> · Último servicio: {{ persona.ultimoServicio | date:'dd/MM/yyyy':'-0400' }}</span></p>
-        <p *ngIf="persona.puntuacion"><span class="rating"><span aria-hidden="true">★</span> {{ persona.puntuacion }} de 5</span>&nbsp;<span class="muted">({{ persona.opiniones }} {{ persona.opiniones === 1 ? 'reseña' : 'reseñas' }})</span></p>
+        <p>{{ persona.trabajosCompletados }} {{ persona.trabajosCompletados === 1 ? 'trabajo completado' : 'trabajos completados' }}</p>
+        <p *ngIf="persona.puntuacion"><app-estrellas [puntuacion]="persona.puntuacion"></app-estrellas>&nbsp;<strong>{{ persona.puntuacion }} de 5</strong>&nbsp;<span class="muted">({{ persona.opiniones }} {{ persona.opiniones === 1 ? 'reseña' : 'reseñas' }})</span></p>
         <p class="known-worker-unavailable" *ngIf="!persona.disponible">No está disponible para nuevas solicitudes en este momento.</p>
       </div>
       <div class="worker-actions">
@@ -352,19 +353,20 @@
       [categoriaInicial]="categoriaSeleccionada"
       [trabajadorInicialId]="trabajadorElegido ? trabajadorElegido.id : ''"
       [trabajadorInicialNombre]="trabajadorElegido ? trabajadorElegido.nombre : ''"
-      [zonaInicial]="trabajadorElegido ? trabajadorElegido.zonaId : ''"
+      [zonaInicial]="trabajadorElegido ? trabajadorElegido.zonaId : (cuenta.zonaId || '')"
+      [reservaRevisionInicial]="reservaRevisionInicial"
       (solicitudCreada)="limpiarTrabajadorElegido()"></app-solicitudes>
     <div class="empty-state" *ngIf="!cuenta">
       <h2>Inicia sesión para ver tus solicitudes</h2>
       <button class="btn" (click)="solicitar()">Iniciar sesión</button>
     </div>
     <button *ngIf="tipoOperacion" class="btn btn-outline" type="button" (click)="volverDeOperacion()">
-      {{ operacionTrabajador ? 'Volver a mis servicios' : 'Volver a mis solicitudes' }}
+      {{ operacionTrabajador ? 'Volver a solicitudes de trabajador' : 'Volver a mis solicitudes' }}
     </button>
     <app-modificacion-precio-conectada *ngIf="cuenta && tipoOperacion === 'modificacion'" [reservaId]="reservaIdOperacion"></app-modificacion-precio-conectada>
     <app-finalizacion-servicio *ngIf="tipoOperacion === 'finalizacion'" [reservaId]="reservaIdOperacion" [rol]="rolFinalizacion"></app-finalizacion-servicio>
     <app-pago-final-reserva *ngIf="tipoOperacion === 'pago'" [reservaId]="reservaIdOperacion"></app-pago-final-reserva>
-    <app-calificacion-opinion *ngIf="tipoOperacion === 'calificacion'" [reservaId]="reservaIdOperacion"></app-calificacion-opinion>
+    <app-calificacion-opinion *ngIf="tipoOperacion === 'calificacion'" [reservaId]="reservaIdOperacion" (calificacionGuardada)="regresarAPagos()"></app-calificacion-opinion>
     <app-reclamo-formal *ngIf="tipoOperacion === 'reclamo'" [reservaId]="reservaIdOperacion"></app-reclamo-formal>
     <app-declaracion-asistencia *ngIf="tipoOperacion === 'asistencia'" [reservaId]="reservaIdOperacion"></app-declaracion-asistencia>
     <app-cancelacion-revision *ngIf="cuenta && (tipoOperacion === 'cancelacion-trabajador' || tipoOperacion === 'cancelacion')"
@@ -390,9 +392,11 @@
   </section>
   <section class="page-shell" *ngIf="vista === 'mi-cuenta' && cuenta">
     <header class="brand-masthead"><h1>Mi perfil</h1></header>
+    <app-foto-perfil [usuarioId]="cuenta.usuarioId" [nombre]="cuenta.nombre"></app-foto-perfil>
     <p>{{ cuenta.nombre }}</p>
     <p *ngIf="cuenta.correoContacto">{{ cuenta.correoContacto }}</p>
     <p *ngIf="cuenta.telefono">{{ cuenta.telefono }}</p>
+    <p *ngIf="tieneRol('cliente') && !tieneRol('trabajador')"><strong>Zona habitual:</strong> {{ cuenta.zonaNombre || 'Aún no definida' }}</p>
     <p *ngIf="cuenta.estado === 'suspendido_voluntario'">Tu cuenta de trabajador está suspendida.</p>
     <div class="actions">
       <button class="btn" *ngIf="cuenta.estado === 'activo' && !tieneRol('trabajador')" (click)="abrirPerfil()">Editar perfil</button>
@@ -417,7 +421,8 @@
         <button *ngFor="let item of seccionesPorPanel[area]" type="button" (click)="navegar(item.vista)"
                 [attr.aria-current]="moduloAdministrativo === item.vista ? 'page' : null">
           <span class="admin-sidebar-label">{{ item.titulo }}</span>
-          <span class="admin-pending-badge" [attr.aria-label]="etiquetaPendientes(item.vista) + ' pendientes'">
+          <span class="admin-pending-badge" *ngIf="!item.sinPendientes"
+                [attr.aria-label]="etiquetaPendientes(item.vista) + ' pendientes'">
             {{ etiquetaPendientes(item.vista) }}
           </span>
         </button>
@@ -436,6 +441,7 @@
         <app-revision-apelaciones *ngSwitchCase="'apelaciones-administracion'"></app-revision-apelaciones>
         <app-gestion-revision-asistencia *ngSwitchCase="'revisiones-asistencia'"></app-gestion-revision-asistencia>
         <app-candidatos-asistencia *ngSwitchCase="'candidatos-asistencia'"></app-candidatos-asistencia>
+        <app-cuenta-transferencia *ngSwitchCase="'cuenta-transferencia'"></app-cuenta-transferencia>
       </div>
     </div>
   </section>
@@ -485,7 +491,7 @@
     <app-desembolso-trabajador></app-desembolso-trabajador>
   </section>
   <section class="page-shell" *ngIf="vista === 'apelaciones-trabajador' && cuenta && acceso(vista)"><app-mis-apelaciones></app-mis-apelaciones></section>
-  <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','mis-servicios','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','moderacion-opiniones', 'documentacion-trabajador','quejas-clientes','centro-ayuda','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos','mis-devoluciones','responder-devoluciones','gestion-devoluciones','gestion-devoluciones-super'].includes(vista)) && !acceso(vista)">
+  <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','mis-servicios','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','moderacion-opiniones', 'documentacion-trabajador','quejas-clientes','centro-ayuda','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos','mis-devoluciones','responder-devoluciones','gestion-devoluciones','gestion-devoluciones-super','cuenta-transferencia'].includes(vista)) && !acceso(vista)">
     <h1>{{ cuenta ? 'Acceso restringido' : 'Inicia sesión para continuar' }}</h1>
     <p *ngIf="cuenta">Tu cuenta no tiene acceso a esta sección.</p>
     <button class="btn" *ngIf="!cuenta" (click)="abrirSesion()">Iniciar sesión</button>
@@ -538,8 +544,9 @@
       <div class="avatar">{{ iniciales(trabajador.nombre) }}</div>
       <h2 id="modalTitulo">{{ trabajador.nombre }}</h2>
       <p>{{ seleccion }} · {{ trabajador.zona }}</p>
-      <p class="rating" *ngIf="trabajador.puntuacion"><span aria-hidden="true">★</span> {{ trabajador.puntuacion }} de 5 · {{ trabajador.opiniones }} {{ trabajador.opiniones === 1 ? 'reseña válida' : 'reseñas válidas' }}</p>
+      <p *ngIf="trabajador.puntuacion"><app-estrellas [puntuacion]="trabajador.puntuacion"></app-estrellas>&nbsp;<strong>{{ trabajador.puntuacion }} de 5</strong>&nbsp;<span class="muted">· {{ trabajador.opiniones }} {{ trabajador.opiniones === 1 ? 'reseña válida' : 'reseñas válidas' }}</span></p>
       <p class="muted" *ngIf="!trabajador.puntuacion">Aún no tiene reseñas publicadas.</p>
+      <p><strong>{{ trabajador.trabajosCompletados }}</strong> {{ trabajador.trabajosCompletados === 1 ? 'trabajo completado' : 'trabajos completados' }}</p>
       <p class="muted">Perfil de trabajador registrado con documentación aprobada.</p>
       <button class="btn" type="button" (click)="solicitar(trabajador)">Solicitar cotización</button>
     </ng-container>
@@ -550,6 +557,14 @@
         <label>Teléfono<input name="telefono" type="tel" [(ngModel)]="datosPerfil.telefono" maxlength="30"></label>
         <label>Correo de contacto<input name="correo" type="email" [(ngModel)]="datosPerfil.correoContacto" maxlength="254"></label>
         <label>Dirección<input name="direccion" [(ngModel)]="datosPerfil.direccion" maxlength="500"></label>
+        <label *ngIf="tieneRol('cliente') && !tieneRol('trabajador')">Zona habitual
+          <select name="zonaPerfil" [(ngModel)]="datosPerfil.zonaId">
+            <option value="">Selecciona tu zona habitual</option>
+            <option *ngFor="let zona of zonasRegistro" [value]="zona.id">{{ zona.nombre }}</option>
+          </select>
+        </label>
+        <p *ngIf="tieneRol('cliente') && !tieneRol('trabajador') && cargandoZonasRegistro" role="status">Cargando zonas…</p>
+        <p *ngIf="tieneRol('cliente') && !tieneRol('trabajador') && errorZonasRegistro" role="alert">{{ errorZonasRegistro }}</p>
         <p *ngIf="errorCuenta" role="alert">{{ errorCuenta }}</p>
         <button class="btn" type="submit" [disabled]="formPerfil.invalid || guardandoCuenta">Guardar cambios</button>
       </form>

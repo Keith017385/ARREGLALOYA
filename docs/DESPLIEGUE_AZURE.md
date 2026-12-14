@@ -31,11 +31,83 @@ relativas y la cookie de sesión es `sameSite: lax`: servidos desde dominios
 distintos, el navegador no mandaría la cookie y la sesión no duraría ni una
 petición.
 
-## 2. La base de datos
+## 2. Quién puede qué
 
-Crear un **Azure Database for PostgreSQL – Flexible Server**. En *Networking*,
-permitir el acceso de los servicios de Azure, o el App Service no podrá
-conectarse.
+Son tres cosas distintas y conviene no mezclarlas: quién usa el sitio, quién
+administra Azure y quién despliega.
+
+### Quién usa el sitio
+
+**Cualquiera con el enlace.** Sin cuenta se puede ver el catálogo de
+trabajadores, las categorías, la reputación de un trabajador y las zonas. Para
+todo lo demás hace falta iniciar sesión.
+
+Eso no es una promesa: de **139 endpoints, 72 escriben datos y 71 exigen
+sesión**. El único que escribe sin sesión es el registro, y es a propósito.
+
+Cliente y trabajador se crean su cuenta solos. **Administrador no**: ese rol lo
+da superadministración, y el registro lo rechaza aunque se lo pidan a mano. Un
+trabajador recién registrado tampoco puede trabajar todavía: hasta que
+administración apruebe su perfil, la base lo deja fuera. Lo comprueba
+PostgreSQL con `trabajador_habilitado()`, no el navegador, así que no se salta
+tocando la página.
+
+Los endpoints de administración comprueban `es_administrador()` o
+`tiene_rol(...)` contra la base. Un cliente con sesión iniciada no entra ahí.
+
+### Quién administra Azure
+
+**Solo el grupo.** En el portal, sobre el **grupo de recursos** (no sobre la
+suscripción), *Access control (IAM) > Add role assignment*, rol
+**Contributor**, y añadir ahí a las tres cuentas del grupo.
+
+Va sobre el grupo de recursos a propósito: así el permiso alcanza al sitio y a
+la base y a nada más. Nadie más necesita entrar al portal — para usar la app
+basta el enlace.
+
+| Quién | Qué tiene |
+| :-- | :-- |
+| El grupo (3 personas) | Contributor en el grupo de recursos |
+| El docente y cualquier visitante | El enlace del sitio. Nada en el portal |
+
+### Quién despliega
+
+El despliegue solo se lanza desde la pestaña Actions del repositorio, y eso
+**ya está limitado a quien tenga permiso de escritura** en el repositorio: el
+grupo. Un visitante no puede lanzarlo aunque vea el código.
+
+El perfil de publicación vive como secreto del repositorio. GitHub no lo
+muestra una vez guardado, ni siquiera a quien lo guardó, y lo oculta en los
+registros de ejecución.
+
+## 3. La base de datos
+
+Crear un **Azure Database for PostgreSQL – Flexible Server**.
+
+La red se elige **al crear el servidor y no se puede cambiar después**, así que
+conviene pensarla ahora. Hay dos caminos:
+
+**Acceso privado (VNet).** El servidor no tiene dirección pública: solo se
+llega desde la red virtual. El App Service se integra en esa misma red y es el
+único que lo alcanza. Es lo correcto y lo que de verdad cumple «PostgreSQL
+privado». Pide un plan de App Service que permita integración con VNet — los
+planes Free y Shared **no** la permiten, hace falta Basic B1 o superior.
+
+**Acceso público con cortafuegos.** El servidor tiene dirección pública pero
+solo acepta las IP que se listen. Hay que:
+
+- dejar **apagada** la opción *Allow public access from any Azure service*, y
+- añadir una regla por cada **Outbound IP address** del App Service, que salen
+  en su hoja de *Networking*.
+
+Esto no es tan fuerte como la VNet: las IP de salida del App Service son
+compartidas y pueden cambiar si se cambia de plan o se escala, y entonces hay
+que actualizar las reglas. Pero sirve, y funciona en los planes gratuitos.
+
+Lo que **no** hay que hacer es dejar encendido *Allow public access from any
+Azure service*. Suena a que abre el paso «a tus servicios», y lo que hace es
+abrirlo a cualquier servicio alojado en Azure, de cualquier cliente de Azure.
+No es acceso privado.
 
 Luego crear la base (por ejemplo `arreglalo`) y ejecutar, **en este orden**:
 
@@ -59,13 +131,13 @@ demostración y no van en producción.
 El usuario de la aplicación necesita `SELECT`, `INSERT`, `UPDATE` y `DELETE`
 sobre el esquema `arreglalo`. No necesita crear tablas.
 
-## 3. El App Service
+## 4. El App Service
 
 Crear un **App Service** Linux con **Node 22 LTS**.
 
 **Apunta el nombre que le pongas.** Tiene que coincidir con lo que busca el
 workflow, y el nombre se elige aquí, en este paso. Si no es exactamente
-`arreglaloya`, hay que decírselo en el paso 5 — no hace falta tocar ningún
+`arreglaloya`, hay que decírselo en el paso 6 — no hace falta tocar ningún
 archivo.
 
 En *Configuration > General settings*, poner como **Startup Command**:
@@ -74,7 +146,32 @@ En *Configuration > General settings*, poner como **Startup Command**:
 node dist/main.js
 ```
 
-## 4. Las variables
+Y en esa misma hoja, tres interruptores que importan:
+
+| Ajuste | Valor | Por qué |
+| :-- | :-- | :-- |
+| HTTPS Only | **On** | Sin esto el sitio responde también por `http`, y por ahí la cookie de sesión no viaja: la sesión se perdería al recargar. |
+| Minimum Inbound TLS Version | **1.2** | Las versiones viejas de TLS están rotas. |
+| FTP state | **Disabled** | No se usa, y es una puerta con contraseña que nadie vigila. |
+
+### Lo que ya trae resuelto el código
+
+No hay que configurarlo, pero conviene saberlo para la defensa:
+
+- **La cookie de sesión** es `httpOnly` (no la lee JavaScript, así que un XSS
+  no se la lleva), `sameSite: lax` (no viaja desde otro sitio, lo que corta el
+  CSRF) y `secure` en producción (solo por HTTPS). Dura 8 horas.
+- **La sesión se regenera al entrar**, que es lo que evita la fijación de
+  sesión: un identificador preparado de antemano por un atacante deja de valer
+  en cuanto la víctima inicia sesión.
+- **Las sesiones se guardan en PostgreSQL**, no en memoria. Si no fuera así,
+  cada reinicio del App Service dejaría fuera a todos.
+- **Las contraseñas** se guardan con bcrypt, nunca en claro.
+- La API manda `X-Content-Type-Options`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer` y `Cross-Origin-Opener-Policy`, y oculta
+  `x-powered-by`.
+
+## 5. Las variables
 
 En *Configuration > Application settings*, una por una. La columna de la
 derecha dice de dónde sale el valor; aquí no se escribe ninguno.
@@ -109,7 +206,7 @@ sin pasar por ningún archivo:
 Si se cambia, todas las sesiones abiertas se cierran. No es grave, pero no
 conviene hacerlo en mitad de una demostración.
 
-## 5. El secreto de GitHub
+## 6. El secreto de GitHub
 
 En el portal, en el App Service: *Overview > Download publish profile*. Se
 descarga un `.PublishSettings`.
@@ -130,7 +227,7 @@ Va como variable y no como secreto porque el nombre sale en la URL del sitio:
 no hay nada que esconder. Y va ahí y no dentro del workflow para que
 cambiarlo no obligue a tocar un archivo, abrir otra rama y fusionar de nuevo.
 
-## 6. Desplegar
+## 7. Desplegar
 
 El workflow `.github/workflows/azure.yml` se dispara **a mano**, desde la
 pestaña **Actions > Desplegar en Azure > Run workflow**.
@@ -152,7 +249,7 @@ desarrollo, arma el paquete con el frontend dentro y lo publica.
 Si las pruebas fallan, no despliega. Mejor el sitio viejo en pie que uno
 nuevo roto.
 
-## 7. Comprobar que quedó bien
+## 8. Comprobar que quedó bien
 
 Con `<sitio>` la URL del App Service:
 
@@ -167,7 +264,7 @@ Ese último es el que de verdad prueba el despliegue. Si la sesión se pierde al
 recargar, mirar en este orden: que `12_sesion_http.sql` se ejecutó, que
 `NODE_ENV` vale `production` y que se entra por `https` y no por `http`.
 
-## 8. Si algo falla
+## 9. Si algo falla
 
 | Lo que se ve | Lo que suele ser |
 | :-- | :-- |

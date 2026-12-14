@@ -150,7 +150,7 @@
     <strong>{{ trabajosReservados.length ? 'Tus trabajos activos están arriba' : 'Aún no has presentado ofertas' }}</strong>
     <p>{{ trabajosReservados.length ? 'Esta sección conserva otras ofertas e historial sin repetir las reservas activas.' : 'Cuando respondas a una solicitud, podrás seguir aquí cada avance.' }}</p>
   </div>
-  <article class="worker-offer-card" *ngFor="let oferta of ofertasEnSeguimiento">
+  <article class="worker-offer-card" *ngFor="let oferta of ofertasEnSeguimiento" tabindex="-1" [id]="'aviso-solicitudes-trabajador-' + oferta.solicitudId">
     <h3>Oferta #{{ oferta.id }} · {{ oferta.estado }}</h3>
     <p>Solicitud #{{ oferta.solicitudId }} · {{ oferta.descripcion }}</p>
     <p *ngIf="oferta.visitaProgramada">Visita {{ oferta.estadoVisita }} · {{ oferta.visitaProgramada | date:'short' }}</p>
@@ -204,7 +204,7 @@
     <strong>Aún no tienes trabajos contratados</strong>
     <p>Cuando una solicitud se convierta en reserva, podrás ver aquí su estado y abrir su seguimiento.</p>
   </div>
-  <article class="worker-offer-card worker-job-card" *ngFor="let trabajo of trabajosReservados">
+  <article class="worker-offer-card worker-job-card" *ngFor="let trabajo of trabajosReservados" tabindex="-1" [id]="'aviso-solicitudes-trabajador-' + trabajo.solicitudId">
     <div class="worker-job-heading">
       <div>
         <span class="worker-eyebrow">RESERVA #{{ trabajo.reservaId }}</span>

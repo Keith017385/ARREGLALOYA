@@ -52,9 +52,9 @@ Este registro resume los cambios recientes de la aplicación y su estado de veri
 
 El esquema completo incorpora las estructuras actuales. Para una base existente, revisar el estado antes de aplicar las migraciones pendientes; no ejecutar una migración ya aplicada sin comprobar sus efectos.
 
-1. `database/21_escala_calificacion_1_5.sql`: valida y establece el rango entero de 1 a 5. Se detiene si encuentra puntuaciones históricas fuera de ese rango.
-2. `database/22_revision_postservicio.sql`: relación con la reserva finalizada, detalle de cotización y evidencias opcionales de la revisión.
-3. `database/23_zona_habitual_cliente.sql`: zona habitual opcional en el perfil del cliente.
+1. `database/22_escala_calificacion_1_5.sql`: valida y establece el rango entero de 1 a 5. Se detiene si encuentra puntuaciones históricas fuera de ese rango.
+2. `database/23_revision_postservicio.sql`: relación con la reserva finalizada, detalle de cotización y evidencias opcionales de la revisión.
+3. `database/24_zona_habitual_cliente.sql`: zona habitual opcional en el perfil del cliente.
 
 La migración **22** también se debe aplicar en las bases compartidas que aún no tengan estas tablas o columnas. El backend no ejecuta migraciones automáticamente al arrancar.
 

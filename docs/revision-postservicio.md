@@ -10,4 +10,4 @@ Una visita únicamente diagnóstica puede cotizarse usando transporte como únic
 
 ## Instalación en una base existente
 
-Aplicar `database/22_revision_postservicio.sql` después de las migraciones previas necesarias. En una base nueva, los campos, la tabla de fotos y la relación ya están en `database/00_esquema_completo.sql`. La migración es manual y no se ejecuta al iniciar NestJS; se puede volver a ejecutar para crear la tabla de evidencias si la primera versión de la migración 22 ya se aplicó.
+Aplicar `database/23_revision_postservicio.sql` después de las migraciones previas necesarias. En una base nueva, los campos, la tabla de fotos y la relación ya están en `database/00_esquema_completo.sql`. La migración es manual y no se ejecuta al iniciar NestJS; se puede volver a ejecutar para crear la tabla de evidencias si la primera versión de la migración 23 ya se aplicó.

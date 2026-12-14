@@ -106,6 +106,12 @@ interface ProcesoAnticipo {
                 <div><dt>Número de cuenta</dt><dd>{{ proceso.instrucciones.cuenta }}</dd></div>
                 <div><dt>Importe</dt><dd>Bs {{ proceso.importe }}</dd></div>
               </dl>
+              <ng-container *ngIf="proceso.instrucciones.tieneQr">
+                <h5>O paga escaneando el QR</h5>
+                <img class="payment-qr" src="/api/cuenta-transferencia/qr"
+                     alt="Código QR para transferir el anticipo" width="180" height="180">
+                <small>Por el mismo importe. Después adjunta aquí el comprobante.</small>
+              </ng-container>
             </div>
             <form class="payment-form" #formulario="ngForm" (ngSubmit)="enviar()">
               <h4>{{ requiereConsulta ? 'Datos conservados' : 'Declara una transferencia realizada' }}</h4>
@@ -172,7 +178,6 @@ interface ProcesoAnticipo {
     .advance-card input { min-width: 0; }
     label { display: grid; gap: .35rem; color: #28465d; font-weight: 600; }
     input { box-sizing: border-box; width: 100%; padding: .65rem .75rem; border: 1px solid #c8d7df; border-radius: 9px; font: inherit; background: #fff; }
-    .payment-qr { display: block; width: min(180px, 100%); max-height: 180px; object-fit: contain; margin-top: .75rem; }
     @media (max-width: 760px) { .steps { grid-template-columns: 1fr 1fr; } .transfer-panel { grid-template-columns: 1fr; } }
     @media (max-width: 460px) {
       .advance-card, .payment-status, .feedback, .transfer-panel { padding: .75rem; }

@@ -34,7 +34,7 @@ interface PerfilCuenta {
 }
 
 interface ZonaRegistro { id: string; nombre: string; }
-interface SeccionPanel { vista: string; titulo: string; detalle: string; navTitulo?: string; }
+interface SeccionPanel { vista: string; titulo: string; detalle: string; navTitulo?: string; sinPendientes?: boolean; }
 interface CredencialesCuenta {
   nombre: string;
   identificadorAcceso: string;
@@ -108,6 +108,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       { vista: 'gestion-devoluciones-super', titulo: 'Devoluciones escaladas', navTitulo: 'Devoluciones', detalle: 'Revisa el mismo expediente e historial que Administración escaló.' },
       { vista: 'revisiones-asistencia', titulo: 'Revisión de casos escalados', navTitulo: 'Revisiones', detalle: 'Resuelve revisiones excepcionales de asistencia.' },
       { vista: 'candidatos-asistencia', titulo: 'Casos para escalar', navTitulo: 'Escalamientos', detalle: 'Supervisa casos que requieren intervención global.' },
+      { vista: 'cuenta-transferencia', titulo: 'Cuenta de transferencia', navTitulo: 'Cuenta', detalle: 'Edita los datos y el QR con que los clientes pagan el anticipo.', sinPendientes: true },
     ],
   };
   readonly seccionesTrabajador: SeccionPanel[] = [
@@ -738,7 +739,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (vista === 'panel-administracion' || ['moderacion-opiniones', 'documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos', 'gestion-devoluciones'].includes(vista)) {
       return this.tieneRol('administrador');
     }
-    if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia', 'gestion-devoluciones-super'].includes(vista)) {
+    if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia', 'gestion-devoluciones-super', 'cuenta-transferencia'].includes(vista)) {
       return this.tieneRol('superadministrador');
     }
     return false;

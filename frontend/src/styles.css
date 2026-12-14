@@ -2492,3 +2492,17 @@ footer.site-footer > small { grid-column: 3; grid-row: 2; justify-self: end; whi
 .brand-topbar .nav-shell app-notificaciones ~ .mobile-menu,
 .brand-topbar .nav-shell app-notificaciones + .account-actions { margin-left:0; }
 [id^="aviso-"]:focus { outline:3px solid #8654b8; outline-offset:3px; scroll-margin-top:85px; }
+
+/* El QR de pago lo muestran la pantalla de anticipo, la del complemento y la
+   edición de superadministración, así que la regla vive aquí una sola vez. */
+.payment-qr {
+  display: block;
+  width: min(180px, 100%);
+  max-height: 180px;
+  object-fit: contain;
+  margin-top: .75rem;
+  background: #fff;
+  border: 1px solid var(--line, rgba(0, 0, 0, .12));
+  border-radius: .5rem;
+  padding: .5rem;
+}

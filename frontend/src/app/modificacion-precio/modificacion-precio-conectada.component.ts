@@ -62,6 +62,8 @@ import {
           <div *ngIf="solicitud && !avisoFondo && detalle.instrucciones.configurado">
             <p *ngIf="detalle.instrucciones.modoDemo" role="alert">Demostración. No realices transferencias reales.</p>
             <p>Banco {{ detalle.instrucciones.banco }} · Titular {{ detalle.instrucciones.beneficiario }} · Cuenta {{ detalle.instrucciones.cuenta }}</p>
+            <img *ngIf="detalle.instrucciones.tieneQr" class="payment-qr" src="/api/cuenta-transferencia/qr"
+                 alt="Código QR para transferir el complemento" width="180" height="180">
             <label>Comprobante de transferencia (PDF, PNG o JPEG, máximo 5 MB)
               <input type="file" #archivo accept="application/pdf,image/png,image/jpeg" [disabled]="ocupado">
             </label>

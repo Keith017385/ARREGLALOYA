@@ -73,7 +73,7 @@ const API = '/api/administracion/incidentes';
         <p *ngIf="caso.confirmadoPorId">Confirmado por el usuario #{{ caso.confirmadoPorId }}.</p>
 
         <form *ngIf="caso.participantes.length > 0"
-          (submit)="$event.preventDefault(); sancionar(caso, usuario.value, motivo.value, inicio.value, fin.value)">
+          (submit)="$event.preventDefault(); sancionar(caso, usuario.value, motivo.value, inicio.value)">
           <fieldset [disabled]="ocupado">
             <legend>Registrar una sanción</legend>
             <label>Participante
@@ -90,9 +90,7 @@ const API = '/api/administracion/incidentes';
             <label>Inicio, hora de Bolivia
               <input #inicio type="datetime-local" required>
             </label>
-            <label>Fin, hora de Bolivia
-              <input #fin type="datetime-local" required>
-            </label>
+            <p>Suspensión de 1 a 30 días según los incidentes sancionados en los últimos 365 días. Administración evalúa la multa por separado.</p>
             <button class="btn" type="submit">Registrar sanción</button>
           </fieldset>
         </form>
@@ -166,13 +164,12 @@ export class IncidentesSancionesComponent implements OnDestroy {
     );
   }
 
-  sancionar(caso: Incidente, usuarioId: string, motivo: string, inicio: string, fin: string): void {
+  sancionar(caso: Incidente, usuarioId: string, motivo: string, inicio: string): void {
     if (this.ocupado || !caso.confirmadoEn) return;
 
     const desde = this.fechaBolivia(inicio);
-    const hasta = this.fechaBolivia(fin);
-    if (!motivo.trim() || !desde || !hasta || hasta <= desde) {
-      this.error = 'Escribe un motivo y verifica que el fin sea posterior al inicio.';
+    if (!motivo.trim() || !desde) {
+      this.error = 'Escribe un motivo y verifica la fecha de inicio.';
       return;
     }
 
@@ -181,7 +178,6 @@ export class IncidentesSancionesComponent implements OnDestroy {
         usuarioId,
         motivo: motivo.trim(),
         inicio: desde.toISOString(),
-        fin: hasta.toISOString(),
       }),
       (sancion) => { this.mensaje = `Sanción #${sancion.id} registrada.`; },
     );

@@ -86,5 +86,9 @@ BEGIN
    GRANT SELECT, INSERT ON arreglalo.abono_multa, arreglalo.multa TO ay_titular;
    GRANT SELECT ON arreglalo.v_saldo_multa TO ay_titular;
  END IF;
+ IF EXISTS (SELECT FROM pg_roles WHERE rolname='ay_equipo') THEN
+   GRANT SELECT, INSERT ON arreglalo.abono_multa, arreglalo.multa TO ay_equipo;
+   GRANT SELECT ON arreglalo.v_saldo_multa TO ay_equipo;
+ END IF;
 END $$;
 COMMIT;

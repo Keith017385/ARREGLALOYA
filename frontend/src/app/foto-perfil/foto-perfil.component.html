@@ -1,0 +1,37 @@
+<div class="profile-photo">
+  <div class="profile-photo-figure">
+    <img *ngIf="estado && estado.tieneFoto; else sinFoto" class="profile-photo-image"
+         [src]="url" [alt]="'Foto de perfil de ' + (nombre || 'tu cuenta')" width="96" height="96">
+    <ng-template #sinFoto>
+      <div class="avatar profile-photo-placeholder" aria-hidden="true">{{ iniciales }}</div>
+    </ng-template>
+  </div>
+
+  <div class="profile-photo-controls">
+    <p role="status" *ngIf="cargando">Consultando tu foto…</p>
+    <p class="feedback error" role="alert" *ngIf="error">{{ error }}</p>
+    <p class="feedback" role="status" *ngIf="mensaje">{{ mensaje }}</p>
+
+    <p class="feedback warning" role="alert" *ngIf="falta">
+      Tu rol necesita una foto de perfil: clientes y trabajadores ven quién atiende su caso.
+    </p>
+    <p class="muted" *ngIf="estado && !estado.obligatoria && !estado.tieneFoto">
+      La foto es opcional. Si no la pones, seguimos mostrando tus iniciales.
+    </p>
+
+    <label>{{ estado && estado.tieneFoto ? 'Cambiar la foto' : 'Elegir una foto' }} (PNG o JPG, máximo 5 MB)
+      <input type="file" accept="image/png,image/jpeg" (change)="elegir($event)" [disabled]="trabajando">
+    </label>
+    <p class="muted" *ngIf="archivo">Archivo elegido: {{ archivo.name }}</p>
+
+    <div class="actions">
+      <button class="btn" type="button" (click)="subir()" [disabled]="!archivo || trabajando">
+        {{ trabajando ? 'Guardando…' : 'Guardar foto' }}
+      </button>
+      <button class="btn btn-outline" type="button" (click)="quitar()"
+              *ngIf="estado && estado.tieneFoto && !estado.obligatoria" [disabled]="trabajando">
+        Quitar la foto
+      </button>
+    </div>
+  </div>
+</div>

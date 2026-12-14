@@ -3,7 +3,10 @@
 // Las credenciales y el secreto se leen desde backend/.env.
 import 'dotenv/config';
 import 'reflect-metadata';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import session, { type SessionOptions } from 'express-session';
 import type { Request, Response, NextFunction } from 'express';
@@ -21,7 +24,15 @@ declare module 'express-session' {
 const PgSession = connectPgSimple(session);
 
 async function iniciar(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const enProduccion = process.env.NODE_ENV === 'production';
+
+  if (enProduccion) {
+    // Azure termina el TLS en su proxy y le pasa la peticion al proceso por
+    // HTTP. Sin esto express-session la ve insegura y no manda la cookie, que
+    // en produccion lleva secure: true, asi que nadie podria iniciar sesion.
+    app.set('trust proxy', 1);
+  }
 
   const secreto = process.env.SESSION_SECRET;
   if (!secreto || secreto.length < 32) {
@@ -40,12 +51,12 @@ async function iniciar(): Promise<void> {
       cookie: {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
+        secure: enProduccion,
         maxAge: 8 * 60 * 60 * 1000,
       },
   };
 
-  if (process.env.NODE_ENV === 'production') {
+  if (enProduccion) {
     // En producción, la migración de sesion_http y sus permisos se preparan
     // antes de arrancar; el usuario de la aplicación no necesita CREATE en el esquema.
     opcionesSesion.store = new PgSession({
@@ -93,10 +104,36 @@ async function iniciar(): Promise<void> {
   app.enableShutdownHooks();
   app.setGlobalPrefix('api');
 
-  // El proxy de Angular usa la API local.
+  // El frontend compilado se sirve desde el mismo origen que la API, y tiene
+  // que ser el mismo: Angular llama a rutas /api relativas y la cookie de
+  // sesion es sameSite lax, asi que desde otro dominio el navegador no la
+  // mandaria y la sesion no duraria ni una peticion. En local no se define
+  // FRONTEND_DIST: ahi sirve Angular por su cuenta con el proxy.
+  const carpetaWeb = process.env.FRONTEND_DIST;
+  if (carpetaWeb && existsSync(join(carpetaWeb, 'index.html'))) {
+    // Sin cache: este build de Angular no le pone hash al nombre de los
+    // archivos, asi que main.js se llama igual en todas las versiones. Si el
+    // navegador se guardara el viejo, cada despliegue tardaria en verse y
+    // podria mezclar codigo de dos versiones.
+    app.useStaticAssets(carpetaWeb, { index: false, etag: true, maxAge: 0 });
+    // Angular resuelve sus propias rutas, asi que cualquier GET que no sea de
+    // la API ni un archivo que exista devuelve index.html y decide el
+    // enrutador.
+    app.use((peticion: Request, respuesta: Response, siguiente: NextFunction) => {
+      if (peticion.method !== 'GET' || peticion.path.startsWith('/api')) {
+        return siguiente();
+      }
+      respuesta.sendFile(join(carpetaWeb, 'index.html'));
+    });
+  }
+
   const puerto = Number(process.env.PORT) || 3000;
-  await app.listen(puerto, '127.0.0.1');
-  console.log(`API local: http://127.0.0.1:${puerto}/api`);
+  // En local solo escucha el loopback, que es lo que usa el proxy de Angular.
+  // En Azure el trafico entra desde fuera del proceso: atado al loopback, la
+  // plataforma no lo alcanzaria y el sitio responderia que no arranco.
+  const direccion = enProduccion ? '0.0.0.0' : '127.0.0.1';
+  await app.listen(puerto, direccion);
+  console.log(`API en http://${direccion}:${puerto}/api`);
 }
 
 iniciar().catch((error: unknown) => {

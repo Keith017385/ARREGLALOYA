@@ -435,7 +435,7 @@
         </button>
       </aside>
       <div class="admin-content" [ngSwitch]="moduloAdministrativo">
-        <app-documentacion-trabajador *ngSwitchCase="'documentacion-trabajador'"></app-documentacion-trabajador>
+        <app-documentacion-trabajador *ngSwitchCase="'documentacion-trabajador'" (irAIncidentes)="navegar('incidentes')"></app-documentacion-trabajador>
         <app-moderacion-opiniones *ngSwitchCase="'moderacion-opiniones'"></app-moderacion-opiniones>
         <app-soporte-administracion *ngSwitchCase="'quejas-clientes'"></app-soporte-administracion>
         <app-gestion-reclamos *ngSwitchCase="'gestion-reclamos'"></app-gestion-reclamos>

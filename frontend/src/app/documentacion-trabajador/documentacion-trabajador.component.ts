@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { finalize, map, switchMap } from 'rxjs/operators';
 import { DatosEdicionPerfil, DocumentoTrabajador, DocumentacionTrabajadorApiService, PerfilTrabajadorPendiente, ResultadoDocumento, ZonaPerfil } from './documentacion-trabajador-api.service';
@@ -13,7 +13,7 @@ import { DatosEdicionPerfil, DocumentoTrabajador, DocumentacionTrabajadorApiServ
       <section class="profile-queue" aria-labelledby="perfil-pendiente-title">
         <h2 id="perfil-pendiente-title">Perfiles pendientes de aprobación</h2>
         <p>Revisa, corrige los datos y la zona, y aprueba el perfil. Las sanciones y suspensiones siguen el flujo de incidentes confirmados.</p>
-        <p><a href="?vista=incidentes">Ir a Incidentes y sanciones</a></p>
+        <p><a href="?vista=incidentes" (click)="$event.preventDefault(); irAIncidentes.emit()">Ir a Incidentes y sanciones</a></p>
         <p *ngIf="cargandoPerfiles" role="status">Consultando perfiles…</p>
         <article class="profile-card" *ngFor="let perfil of perfilesPendientes">
           <div><strong>{{ perfil.nombre || 'Nombre pendiente' }} · Trabajador #{{ perfil.trabajadorId }}</strong>
@@ -136,6 +136,9 @@ import { DatosEdicionPerfil, DocumentoTrabajador, DocumentacionTrabajadorApiServ
   `],
 })
 export class DocumentacionTrabajadorComponent implements OnInit, OnDestroy {
+  // El panel es quien cambia de modulo: aqui solo avisamos.
+  @Output() irAIncidentes = new EventEmitter<void>();
+
   documentos: DocumentoTrabajador[] | null = null;
   perfilesPendientes: PerfilTrabajadorPendiente[] = [];
   motivosPerfiles: Record<string, string> = {};

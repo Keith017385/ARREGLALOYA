@@ -280,3 +280,34 @@ y las suscripciones al destruirse, entra en la zona de Angular, valida el
 módulo y el identificador antes de navegar y descarta la bandeja si la
 respuesta es de otro usuario. Solo se corrigió que al caducar la sesión vaciaba
 la campana y además mostraba un error de actualización.
+
+### 8.4 Prueba en vivo tras aplicar el permiso
+
+Con el permiso ya otorgado y el backend reiniciado, se recorrió el circuito
+completo en la interfaz, no en transacciones deshechas.
+
+Como cliente, en **Ayuda y quejas**, se envió una consulta: la misma operación
+que antes abortaba con 42501. Respondió «Tu queja #3 llegó a Administración» y
+quedó listada como «Queja #3 · Abierta». La campana del propio cliente siguió
+en «0 sin leer», que es lo correcto: el aviso no va a quien lo escribe.
+
+Como administración, la campana mostró «1 sin leer», con el punto verde de «En
+tiempo real» —la conexión SSE establecida— y el texto «Nueva consulta #3 en
+Ayuda y quejas». El contador lateral de «Quejas y consultas de clientes» pasó
+de 0 a 1 sin recargar la página.
+
+Al pulsar el aviso, la dirección cambió a `?vista=quejas-clientes&aviso=3`, se
+abrió la Queja #3 con su texto y el contador de la campana desapareció. En la
+base, esa única consulta generó siete avisos, uno por cada administrador
+activo, y solo el de la cuenta con la que se entró quedó con `leida_en`
+registrado:
+
+```
+id 10..16 · usuarios 21, 28, 37, 42, 43, 44, 45 · 'Nueva consulta #3 en Ayuda y quejas.'
+leida = true solo en el usuario 43
+```
+
+Queda en la base la consulta #3, con el texto «Prueba de verificacion de la
+campana de avisos. Puede eliminarse.», por si conviene retirarla antes de una
+demostración.
+

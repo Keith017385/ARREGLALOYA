@@ -19,3 +19,7 @@ article:not(.nueva) strong { font-weight:500; }
 .detalle button,p button { color:#62328a; font-weight:700; padding:0; }
 section button:focus-visible { outline:3px solid #62328a; }
 @media(max-width:680px) { section { position:fixed; top:72px; right:3vw; } }
+
+.destino { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; padding:0; text-align:left; font-weight:700; }
+.destino span { font-size:1.5rem; color:#673690; }
+.destino:hover, .destino:focus-visible { color:#673690; text-decoration:underline; }

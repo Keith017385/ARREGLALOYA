@@ -41,7 +41,7 @@ interface EventoHistorialAnticipo {
     <p *ngIf="error" class="feedback error" role="alert">{{ error }}</p>
     <p *ngIf="mensaje" class="feedback success" role="status">{{ mensaje }}</p>
     <section class="empty" *ngIf="!cargando && anticipos?.length === 0">No hay anticipos pendientes de verificación.</section>
-    <article class="advance-review" *ngFor="let anticipo of anticipos">
+    <article class="advance-review" *ngFor="let anticipo of anticipos" tabindex="-1" [id]="'aviso-verificar-anticipos-' + anticipo.id">
       <div class="review-top">
         <div><span class="eyebrow">{{ anticipo.tipo === 'complemento_anticipo' ? 'COMPLEMENTO' : 'ANTICIPO' }} · RESERVA #{{ anticipo.reservaId }} · DECLARACIÓN #{{ anticipo.id }}</span>
           <h2>{{ anticipo.cliente }}</h2><p>{{ anticipo.servicio }}</p></div>

@@ -17,7 +17,7 @@
   <ng-container *ngIf="bandeja">
     <p *ngIf="!bandeja.avisos.length">Todavía no tienes notificaciones.</p>
     <article *ngFor="let aviso of bandeja.avisos" [class.nueva]="!aviso.leida">
-      <strong>{{ aviso.mensaje }}</strong>
+      <button class="destino" type="button" [disabled]="leyendo" (click)="ir(aviso)">{{ aviso.mensaje }} <span aria-hidden="true">›</span></button>
       <div class="detalle">
         <time [attr.datetime]="aviso.creadaEn">{{ aviso.creadaEn | date:'dd/MM/yy · HH:mm' }}</time>
         <button *ngIf="!aviso.leida" type="button" [disabled]="leyendo" (click)="leer(aviso.id)">Marcar como leída</button>

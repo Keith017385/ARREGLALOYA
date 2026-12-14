@@ -23,7 +23,7 @@ interface AnticipoCliente {
       <h2>Todavía no tienes reservas</h2>
       <p>Cuando aceptes una cotización y se registre una reserva, aquí verás el importe y cada paso del anticipo.</p>
     </div>
-    <article class="reservation" *ngFor="let reserva of reservas">
+    <article class="reservation" *ngFor="let reserva of reservas" tabindex="-1" [id]="'aviso-mis-anticipos-' + reserva.reservaId">
       <div class="reservation-heading">
         <div><span class="eyebrow">RESERVA #{{ reserva.reservaId }}</span>
           <h2>{{ nombreEstado(reserva) }}</h2>

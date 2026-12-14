@@ -16,12 +16,13 @@
     <p class="muted" *ngIf="cuenta.suspendidaDesde">Suspendida desde: {{ cuenta.suspendidaDesde | date:'dd/MM/yyyy' }}</p>
 
     <div *ngIf="cuenta.estado === 'activo'">
-      <p class="muted">Solo puedes suspender tu cuenta si no tienes reservas vigentes.</p>
+      <p class="muted">Sin reservas vigentes puedes suspender tu cuenta y reactivarla durante 30 días. Después se eliminará tu acceso si no hay obligaciones pendientes.</p>
       <button class="btn" type="button" (click)="suspender()" [disabled]="trabajando">Suspender mi cuenta</button>
     </div>
 
     <div *ngIf="cuenta.estado === 'suspendido_voluntario'">
-      <p class="muted">Puedes reactivarla en cualquier momento. Si pasan 30 días sin reactivarla, el sistema revisará tus trabajos y obligaciones antes de eliminar el acceso.</p>
+      <p class="muted">Puedes reactivarla mientras conserves el acceso. Revisión automática de baja a partir del {{ cuenta.revisionEn | date:'dd/MM/yyyy HH:mm' }} (30 días).</p>
+      <p *ngIf="cuenta.bajaBloqueada" role="status">Baja bloqueada por trabajos, anticipos u obligaciones financieras pendientes. Reactiva tu cuenta para resolverlos.</p>
       <button class="btn" type="button" (click)="reactivar()" [disabled]="trabajando">Reactivar mi cuenta</button>
     </div>
 

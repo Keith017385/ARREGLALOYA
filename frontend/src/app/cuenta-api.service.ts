@@ -26,5 +26,6 @@ export class CuentaApiService {
   actualizarPerfil(datos: DatosPerfil): Observable<PerfilCuenta> { return this.http.put<PerfilCuenta>(this.ruta + '/perfil', datos); }
   registrar(datos: CredencialesCuenta): Observable<void> { return this.http.post<void>(this.ruta + '/registro', datos); }
   iniciarSesion(datos: DatosInicioSesion): Observable<void> { return this.http.post<void>(this.ruta + '/sesion', datos); }
+  baja(password: string): Observable<void> { return this.http.post<void>(this.ruta + '/baja', { password }); }
   cerrarSesion(): Observable<void> { return this.http.post<void>(this.ruta + '/sesion/cerrar', {}); }
 }

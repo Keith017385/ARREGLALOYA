@@ -405,6 +405,8 @@
     <p *ngIf="cuenta.telefono">{{ cuenta.telefono }}</p>
     <p *ngIf="tieneRol('cliente') && !tieneRol('trabajador')"><strong>Zona habitual:</strong> {{ cuenta.zonaNombre || 'Aún no definida' }}</p>
     <p *ngIf="cuenta.estado === 'suspendido_voluntario'">Tu cuenta de trabajador está suspendida.</p>
+    <app-cuenta-trabajador *ngIf="cuenta.estado === 'suspendido_voluntario' && tieneRol('trabajador')"
+      [usuarioId]="cuenta.usuarioId" (estadoActualizado)="cargarCuenta(true)"></app-cuenta-trabajador>
     <div class="actions">
       <button class="btn" *ngIf="cuenta.estado === 'activo' && !tieneRol('trabajador')" (click)="abrirPerfil()">Editar perfil</button>
       <button class="btn btn-outline" *ngIf="tieneRol('cliente') && cuenta.estado === 'activo'" (click)="solicitar()">Mis solicitudes</button>
@@ -412,6 +414,8 @@
       <button class="btn btn-outline" *ngIf="acceso('panel-administracion')" (click)="navegar('panel-administracion')">Área de administración</button>
       <button class="btn btn-outline" *ngIf="acceso('panel-superadministracion')" (click)="navegar('panel-superadministracion')">Área de superadministración</button>
     </div>
+    <app-baja *ngIf="cuenta.estado === 'activo' && !tieneRol('administrador') && !tieneRol('superadministrador')"
+      (completada)="cerrarSesion()"></app-baja>
   </section>
   <section class="page-shell admin-workspace" *ngIf="areaAdministrativa as area" [class.superadmin-workspace]="area === 'panel-superadministracion'" aria-labelledby="admin-titulo">
     <header class="admin-heading brand-masthead">
@@ -476,6 +480,8 @@
   </section>
   <section class="page-shell" *ngIf="vista === 'perfil-trabajador' && cuenta && acceso(vista)">
     <app-perfil-trabajador [usuarioId]="cuenta.usuarioId"></app-perfil-trabajador>
+    <app-baja *ngIf="cuenta.estado === 'activo' && !tieneRol('administrador') && !tieneRol('superadministrador')"
+      (completada)="cerrarSesion()"></app-baja>
   </section>
   <section class="page-shell" *ngIf="vista === 'mis-servicios' && cuenta && acceso(vista)">
     <app-servicios-trabajador [usuarioId]="cuenta.usuarioId"></app-servicios-trabajador>

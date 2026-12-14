@@ -3,5 +3,7 @@ export type EstadoCuenta = 'activo' | 'suspendido_voluntario' | 'suspendido_sanc
 export interface CuentaTrabajador {
   usuarioId: string;
   estado: EstadoCuenta;
+  revisionEn?: string | null;
+  bajaBloqueada?: boolean;
   suspendidaDesde: string | null;
 }

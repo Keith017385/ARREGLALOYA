@@ -1,6 +1,5 @@
 import { ModeracionOpinionesController } from './API/moderacion-opiniones.controller';
 import { NotificacionesController } from './API/notificaciones.controller';
-import { NotificacionesService } from './SERVICE/notificaciones.service';
 import { ModeracionOpinionesService } from './SERVICE/moderacion-opiniones.service';
 /**
  * Raiz de NestJS: coordina modulos y controllers, no implementa reglas de negocio.
@@ -82,6 +81,6 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
     SoporteClienteController,
     DevolucionController,
   ],
-  providers: [NotificacionesService, ModeracionOpinionesService, ...casosDeUsoProviders, PropietarioTrabajadorGuard],
+  providers: [ModeracionOpinionesService, ...casosDeUsoProviders, PropietarioTrabajadorGuard],
 })
 export class AppModule {}

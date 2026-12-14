@@ -66,13 +66,20 @@ jobs:
       # salir del mismo origen que la API: el frontend llama a rutas /api
       # relativas y la cookie de sesion es sameSite lax, asi que desde otro
       # dominio el navegador no la mandaria y la sesion no duraria nada.
+      # Dentro van tambien database/ y el script de migracion. El servidor de
+      # base esta inyectado en la red virtual: no acepta reglas de cortafuegos
+      # y no se alcanza desde fuera, asi que el esquema solo puede instalarse
+      # desde el propio App Service, que si esta integrado a esa red. Sin estos
+      # archivos ahi dentro no hay forma de crear las tablas.
       - name: Armar el paquete
         run: |
-          mkdir -p paquete
+          mkdir -p paquete/scripts
           cp -r backend/dist paquete/dist
           cp -r backend/node_modules paquete/node_modules
           cp backend/package.json paquete/package.json
           cp -r frontend/dist/web paquete/web
+          cp -r database paquete/database
+          cp backend/scripts/migrar.cjs paquete/scripts/migrar.cjs
 
       # El nombre del App Service sale de una variable del repositorio, no de
       # aqui: asi se cambia en Settings > Variables, sin tocar este archivo ni

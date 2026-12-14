@@ -19,6 +19,7 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
   cargandoOfertas = false;
   falloCargaOfertas = false;
   ofertaEditada = '';
+  reprogramando = false;
   fecha = '';
   manoObra = '';
   materiales = '0';
@@ -79,7 +80,18 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
     this.enviar('solicitudes/' + solicitud + '/oferta', {}, 'Oferta presentada.');
   }
 
-  abrirOferta(id: string): void {
+  puedeCotizar(oferta: OfertaTrabajador): boolean {
+    return !oferta.cotizacionId && (oferta.estadoVisita === 'realizada'
+      || (!!oferta.revisionReservaId && oferta.estadoVisita === 'programada'));
+  }
+
+  visitaVencida(oferta: OfertaTrabajador): boolean {
+    return !!oferta.revisionReservaId && !oferta.cotizacionId && oferta.estadoVisita === 'programada'
+      && !!oferta.visitaProgramada && Date.parse(oferta.visitaProgramada) <= Date.now();
+  }
+
+  abrirOferta(id: string, reprogramar = false): void {
+    this.reprogramando = reprogramar;
     this.ofertaEditada = id;
     this.fecha = '';
     this.manoObra = '';
@@ -135,7 +147,7 @@ export class SolicitudesTrabajadorComponent implements OnChanges {
   }
 
   private enviar(operacion: string, datos: object, aviso: string): void {
-    if (!this.usuarioIdValido) return;
+    if (!this.usuarioIdValido || this.enviando) return;
     this.enviando = true;
     this.aviso = '';
     this.errorOferta = '';

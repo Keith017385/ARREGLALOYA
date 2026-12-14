@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 
 interface AnticipoCliente {
+  calificaciones?: { id: string; puntuacion: number; tieneOpinion: boolean }[];
   reservaId: string;
   estadoReserva: string;
   importe: string;
@@ -41,6 +42,10 @@ interface AnticipoCliente {
         [href]="'?finalizarReserva=' + reserva.reservaId">Confirmar finalización del servicio</a>
       <a *ngIf="reserva.estadoReserva === 'finalizada'" class="btn btn-outline"
         [href]="'?calificarReserva=' + reserva.reservaId">Calificar el servicio</a>
+      <a *ngFor="let nota of reserva.calificaciones" class="btn btn-outline"
+        [href]="'?opinionCalificacion=' + nota.id">
+        #{{ nota.id }} · {{ nota.puntuacion }}/5 · {{ nota.tieneOpinion ? 'Ver opinión y reportar' : 'Ver calificación y reportar' }}
+      </a>
       <a *ngIf="reserva.estadoReserva === 'finalizada'" class="btn btn-outline"
         [href]="'?revisionReserva=' + reserva.reservaId">Solicitar revisión o mantenimiento</a>
       <app-proceso-anticipo *ngIf="reservaAbierta === reserva.reservaId" [reservaId]="reserva.reservaId"></app-proceso-anticipo>

@@ -1,9 +1,6 @@
-import { Component, ElementRef, EventEmitter, HostListener, Input, NgZone, OnChanges, OnDestroy, Output, ViewChild } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
-
-interface Aviso { modulo: string; recursoId: string; id: string; mensaje: string; creadaEn: string; leida: boolean; }
-interface Bandeja { usuarioId: string; pendientes: number; avisos: Aviso[]; }
+import { Aviso, Bandeja, NotificacionesService } from './notificaciones.service';
 
 @Component({
   selector: 'app-notificaciones',
@@ -19,33 +16,22 @@ export class NotificacionesComponent implements OnChanges, OnDestroy {
   error = '';
   bandeja?: Bandeja;
   leyendo = false;
-  private canal?: EventSource;
+  private canal?: Subscription;
   private consulta?: Subscription;
   private lectura?: Subscription;
-  private readonly ruta = '/api/notificaciones';
-
-  constructor(private http: HttpClient, private host: ElementRef<HTMLElement>, private zona: NgZone) {}
+  constructor(private readonly notificaciones: NotificacionesService, private host: ElementRef<HTMLElement>) {}
 
   ngOnChanges() {
     this.limpiar();
-    const canal = this.canal = new EventSource(this.ruta + '/eventos');
-    // EventSource puede emitir fuera de la detección de cambios de Angular 9.
-    canal.onmessage = () => this.zona.run(() => {
-      if (this.canal !== canal) return;
-      this.conectada = true;
-      this.actualizar();
-    });
-    canal.onerror = () => this.zona.run(() => {
-      if (this.canal !== canal) return;
-      this.conectada = false;
-      this.actualizar();
+    this.canal = this.notificaciones.escuchar().subscribe(conectada => {
+      this.conectada = conectada;
+      if (conectada) { this.actualizar(); }
     });
     this.actualizar();
   }
-
   actualizar() {
     this.consulta?.unsubscribe();
-    this.consulta = this.http.get<Bandeja>(this.ruta).subscribe(datos => {
+    this.consulta = this.notificaciones.obtenerBandeja().subscribe(datos => {
       if (String(datos.usuarioId) !== String(this.usuario)) return this.limpiar();
       this.error = '';
       this.bandeja = datos;
@@ -72,7 +58,7 @@ export class NotificacionesComponent implements OnChanges, OnDestroy {
   leer(id: string, alLeer?: () => void) {
     if (this.leyendo) return;
     this.leyendo = true;
-    this.lectura = this.http.post(this.ruta + '/' + id + '/lectura', {}).subscribe(() => {
+    this.lectura = this.notificaciones.marcarLeida(id).subscribe(() => {
       this.leyendo = false;
       if (alLeer) alLeer();
       else this.actualizar();
@@ -102,7 +88,7 @@ export class NotificacionesComponent implements OnChanges, OnDestroy {
   }
 
   private limpiar() {
-    this.canal?.close();
+    this.canal?.unsubscribe();
     this.canal = undefined;
     this.consulta?.unsubscribe();
     this.lectura?.unsubscribe();

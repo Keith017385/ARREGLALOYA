@@ -406,28 +406,51 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
 }
 
 /**
- * Reparte `cuantas` posiciones en una rejilla con temblor.
+ * Un sitio de la composicion.
  *
- * Al azar puro las piezas se amontonan en un rincon y dejan huecos: el ojo lo
- * lee como descuido. Una celda por pieza garantiza que el espacio se llene, y
- * el temblor dentro de cada celda evita que se note la rejilla.
+ * `x` e `y` van de -1 a 1 dentro del campo que ocupa la portada; quien pinta
+ * sabe cuanto mide ese campo en cada pantalla. `peso` manda a la vez sobre el
+ * tamano y sobre la distancia, porque en el mundo real lo grande esta cerca:
+ * separar las dos cosas es lo que deja una escena con aspecto de pegatinas.
  */
-function repartir(azar: () => number, anchoX: number, altoY: number): Array<{ x: number; y: number }> {
-  const columnas = 5;
-  const filas = 3;
-  const celdas: Array<{ x: number; y: number }> = [];
-  for (let f = 0; f < filas; f++) {
-    for (let c = 0; c < columnas; c++) {
-      const centroX = ((c + 0.5) / columnas - 0.5) * 2 * anchoX;
-      const centroY = ((f + 0.5) / filas - 0.5) * 2 * altoY;
-      celdas.push({
-        x: centroX + entre(azar, -0.2, 0.2) * (anchoX / columnas),
-        y: centroY + entre(azar, -0.22, 0.22) * (altoY / filas)
-      });
-    }
-  }
-  return celdas;
+interface Sitio {
+  x: number;
+  y: number;
+  peso: number;
+  modelo: number;
 }
+
+/**
+ * La composicion, escrita a mano.
+ *
+ * Una rejilla con temblor reparte por igual, y por igual quiere decir confeti:
+ * catorce piezas del mismo tamano, sin jerarquia y sin un sitio donde descanse
+ * el ojo. Aqui hay una pieza principal, un grupo que la acompana y acentos que
+ * se van haciendo pequenos hacia fuera, que es como se lee una foto de estudio.
+ *
+ * Las dos zonas prohibidas son el titular y el boton de buscar: ninguna pieza
+ * entra por debajo de x = -0.55 en la mitad baja, que es donde esta el
+ * formulario, y arriba se deja aire al lado del titulo.
+ */
+const COMPOSICION: Sitio[] = [
+  // Principal: la que carga la escena.
+  { x: 0.42, y: -0.08, peso: 1, modelo: 1 },
+  // Acompanamiento: sostienen sin competir.
+  { x: -0.12, y: 0.4, peso: 0.78, modelo: 3 },
+  { x: 0.1, y: -0.72, peso: 0.74, modelo: 0 },
+  { x: -0.7, y: 0.52, peso: 0.68, modelo: 2 },
+  { x: -0.26, y: 0.92, peso: 0.6, modelo: 4 },
+  { x: 0.78, y: 0.66, peso: 0.56, modelo: 5 },
+  // Acentos: llenan el aire y marcan la profundidad.
+  { x: 0.95, y: 0.02, peso: 0.44, modelo: 6 },
+  { x: 0.56, y: -0.88, peso: 0.42, modelo: 8 },
+  { x: -0.46, y: 0.08, peso: 0.4, modelo: 7 },
+  { x: 0.9, y: -0.52, peso: 0.34, modelo: 9 },
+  { x: -0.4, y: -0.38, peso: 0.32, modelo: 6 },
+  { x: -0.88, y: 0.92, peso: 0.3, modelo: 8 },
+  { x: 0.26, y: 0.14, peso: 0.28, modelo: 7 },
+  { x: 0.44, y: 0.98, peso: 0.26, modelo: 9 }
+];
 
 export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?: Texture | null, madera?: Texture | null): EscenaDePiezas {
   const azar = azarEstable(semilla);
@@ -466,32 +489,10 @@ export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?
     side: DoubleSide
   });
 
-  // Las herramientas van primero y siempre: son las que explican a que se
-  // dedica la casa. La tornilleria rellena lo que quede.
-  const herramientas = modelos.filter(modelo => modelo.herramienta);
-  const tornilleria = modelos.filter(modelo => !modelo.herramienta);
 
   const grupo = new Group();
   const piezas: PiezaFlotante[] = [];
-  // Las celdas van en orden de fila, cuatro por fila. Las herramientas ocupan
-  // tres bien separadas y fuera de la ultima columna, que es la que se corta
-  // contra el borde: una herramienta a medias no explica nada.
-  const celdas = repartir(azar, 1, 1.76);
-  const paraHerramientas = [1, 3, 5, 7, 11, 13];
-  const libres: number[] = [];
-  for (let c = 0; c < celdas.length; c++) {
-    if (paraHerramientas.indexOf(c) < 0) { libres.push(c); }
-  }
-  for (let i = libres.length - 1; i > 0; i--) {
-    const j = Math.floor(azar() * (i + 1));
-    const guardado = libres[i];
-    libres[i] = libres[j];
-    libres[j] = guardado;
-  }
-  const sitios = [];
-  for (let i = 0; i < cantidad; i++) {
-    sitios.push(i < paraHerramientas.length ? celdas[paraHerramientas[i]] : celdas[libres[i - paraHerramientas.length]]);
-  }
+  const sitios = COMPOSICION.slice(0, cantidad);
 
   // Los metales se reparten a turnos, no al azar: sorteandolos salian casi
   // todas cobrizas y el conjunto se quedaba en un solo tono. Barajar el turno
@@ -506,9 +507,8 @@ export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?
   }
 
   for (let i = 0; i < cantidad; i++) {
-    const modelo = i < herramientas.length
-      ? herramientas[i]
-      : tornilleria[(i - herramientas.length) % tornilleria.length];
+    const sitio = sitios[i];
+    const modelo = modelos[sitio.modelo];
     const material = modelo.herramienta
       ? materiales[modelo.metalIndice === undefined ? 1 : modelo.metalIndice]
       : materiales[turnos[i]];
@@ -530,17 +530,19 @@ export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?
     const objeto = new Group();
     objeto.add(interior);
 
-    const sitio = sitios[i];
-    const alturaBase = sitio.y;
-    objeto.position.set(0, alturaBase, entre(azar, -2.3, 1.6));
+    const alturaBase = sitio.y * 1.74;
+    // Lo grande esta cerca: el peso manda sobre el tamano y sobre la distancia
+    // a la vez, que es lo que convierte un reparto plano en un espacio.
+    objeto.position.set(0, alturaBase, (sitio.peso - 0.52) * 2.1);
     // Una pieza plana muy inclinada se lee como una cuchilla, no como lo que
     // es: se le cierra el abanico para que siempre de la cara.
-    const abanico = modelo.plano ? 0.4 : 0.66;
+    // A la principal se le cierra mas el abanico: tiene que leerse limpia.
+    const abanico = sitio.peso > 0.9 ? 0.3 : modelo.plano ? 0.4 : 0.66;
     const poseX = entre(azar, -abanico, abanico);
     const poseY = modelo.plano ? entre(azar, -abanico, abanico) : entre(azar, 0, Math.PI * 2);
     const poseZ = entre(azar, -abanico, abanico);
     objeto.rotation.set(poseX, poseY, poseZ);
-    objeto.scale.setScalar(entre(azar, 0.9, 1.16) * modelo.escala);
+    objeto.scale.setScalar((0.62 + sitio.peso * 1.28) * modelo.escala);
 
     grupo.add(objeto);
     piezas.push({
@@ -550,10 +552,10 @@ export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?
         poseX,
         poseY,
         poseZ,
-        giroY: modelo.plano ? 0 : entre(azar, -0.21, 0.21),
+        giroY: modelo.plano ? 0 : entre(azar, -0.16, 0.16),
         balanceoY: modelo.plano ? entre(azar, 0.14, 0.34) : 0,
         balanceo: entre(azar, 0.08, modelo.plano ? 0.16 : 0.26),
-        amplitud: entre(azar, 0.06, 0.2),
+        amplitud: entre(azar, 0.035, 0.095),
         velocidad: entre(azar, 0.14, 0.32),
         desfase: entre(azar, 0, Math.PI * 2),
         alturaBase

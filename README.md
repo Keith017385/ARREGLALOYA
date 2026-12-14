@@ -18,9 +18,9 @@ La migración `17_verificacion_perfil_y_soporte_cliente.sql` añade la aprobaci�
 Para comprobar la migración 16, ejecuta [verificar_anticipo.sql](database/verificar_anticipo.sql)
 con la conexión del backend. Las cuatro comprobaciones deben devolver `true`.
 Si alguna falla, comprueba la base de destino, la migración y los permisos con su responsable.
-La consulta solo lee metadatos. Para declarar un anticipo, configura también
-`ANTICIPO_BANCO`, `ANTICIPO_TITULAR` y `ANTICIPO_CUENTA` en el entorno privado del backend.
-En pruebas utiliza datos ficticios. Reinicia NestJS después de cambiar el entorno.
+La consulta solo lee metadatos. Para declarar un anticipo hace falta además que la
+cuenta de transferencia esté completa; se carga desde la propia aplicación, en
+Superadministración > Cuenta de transferencia. En pruebas utiliza datos ficticios.
 
 ### Instalación desde cero
 
@@ -78,7 +78,7 @@ La migración 20 agrega «Mis devoluciones», la respuesta del trabajador y el h
 
 En desarrollo local, las sesiones se guardan en memoria y se reinician al detener el backend. En producción, aplica `12_sesion_http.sql` antes de iniciar el servicio y otorga al usuario del backend permisos sobre esa tabla; configura un `SESSION_SECRET` aleatorio de al menos 32 caracteres. En una base compartida, el propietario debe aplicar solo las migraciones pendientes y otorgar los permisos de acceso correspondientes. Las zonas se cargan por entorno y deben existir para publicar solicitudes. Las cuentas nuevas reciben el rol cliente; la administración de la base debe asignar los demás roles.
 
-Para habilitar el pago manual del anticipo, configura en el `.env` local del backend `ANTICIPO_BANCO`, `ANTICIPO_TITULAR` y `ANTICIPO_CUENTA` con los datos bancarios oficiales del proyecto; `ANTICIPO_QR_URL` es opcional y debe ser HTTPS. Sin esos valores, la pantalla muestra el seguimiento pero bloquea el reporte de pago y advierte al cliente que no transfiera todavía. Administración debe verificar el abono real antes de acreditar el movimiento. Esta versión no procesa cobros automáticamente.
+Para habilitar el pago manual del anticipo, un superadministrador carga banco, titular y número de cuenta en Superadministración > Cuenta de transferencia (migración 25). Puede subir además un QR, que es opcional: sin imagen cargada la pantalla de pago queda igual que siempre, y con ella aparece como otra forma de pagar el mismo importe. Mientras falte alguno de los tres datos, la pantalla muestra el seguimiento pero bloquea el reporte de pago y advierte al cliente que no transfiera todavía. Administración debe verificar el abono real antes de acreditar el movimiento. Esta versión no procesa cobros automáticamente.
 
 ## Ejecutar el backend
 

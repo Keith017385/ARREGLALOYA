@@ -311,3 +311,117 @@ Queda en la base la consulta #3, con el texto «Prueba de verificacion de la
 campana de avisos. Puede eliminarse.», por si conviene retirarla antes de una
 demostración.
 
+
+## 9. Cuenta de transferencia, QR y foto de perfil
+
+Tres añadidos pedidos después de la integración del PR #60, más el cambio de
+paleta. Todo va sobre la migración `database/25_cuenta_transferencia_y_foto_perfil.sql`.
+
+### 9.1 La cuenta de transferencia salía del archivo de entorno
+
+Los datos para recibir anticipos se leían de `process.env` en un método
+estático de `AnticipoService`. Eso tenía tres consecuencias:
+
+- cambiarlos obligaba a editar el `.env` del servidor y reiniciar NestJS;
+- un servicio de la capa de casos de uso dependía del entorno y no de un
+  contrato, al revés de lo que hace el resto del proyecto;
+- `ANTICIPO_QR_URL` aparecía documentado en el README, pero **el backend no lo
+  leía en ningún sitio**: el QR no estaba implementado.
+
+Ahora el dato vive en `arreglalo.cuenta_transferencia`, una fila única, y lo
+edita superadministración desde la propia aplicación. El permiso se resuelve
+en la consulta con `arreglalo.tiene_rol(…, 'superadministrador')`, igual que
+en el resto de casos de superadministración: si no se actualiza ninguna fila,
+no hubo autorización, el servicio devuelve `null` y el controlador responde 403.
+
+`ANTICIPO_MODO_DEMO` se queda en el entorno a propósito: es la advertencia de
+que los datos son ficticios y no debe poder apagarse desde la web.
+
+### 9.2 El QR es opcional de verdad
+
+Sin imagen cargada, la pantalla de pago queda exactamente como estaba: banco,
+titular, número de cuenta e importe. Con imagen, aparece además el QR como otra
+forma de pagar el mismo importe, en las dos pantallas donde el cliente
+transfiere (anticipo y complemento por modificación de precio).
+
+Los bytes del QR solo salen por una ruta propia que exige sesión. Las
+instrucciones de pago únicamente dicen si existe (`tieneQr`), nunca la imagen.
+
+### 9.3 Qué roles necesitan foto
+
+| Rol | Foto |
+| :-- | :-- |
+| Cliente | Opcional |
+| Trabajador | Opcional |
+| Administración | Obligatoria |
+| Superadministración | Obligatoria |
+
+La regla vive en `CORE/foto-perfil.ts`, en una sola lista. El repositorio solo
+trae de la base los roles que la persona tiene; quién necesita foto lo decide
+CORE. Se sostiene en dos sitios: la API se niega a dejar sin foto a quien la
+tiene obligatoria (reemplazarla sí puede) y la pantalla de perfil se lo avisa
+mientras falte. Si la persona no pone foto, la aplicación sigue mostrando sus
+iniciales y nada depende de que exista.
+
+Cada quien administra su propia foto: el puerto no recibe un actor aparte del
+usuario de la sesión, así que no hay forma de escribir en el perfil de otro.
+
+### 9.4 Validación de imágenes, en un solo sitio
+
+Lo que hace válida a una imagen estaba escrito para las evidencias de revisión.
+Ahora vive en `CORE/imagen-adjunta.ts` y lo comparten las evidencias, el QR y
+la foto de perfil. Comprueba la **firma de los bytes** (PNG y JPEG), no el tipo
+que declara el navegador, así que un PDF renombrado a `.png` no pasa. Las
+evidencias conservan lo suyo, que es el tope de tres por revisión.
+
+### 9.5 Lo que encontraron las pruebas
+
+Una prueba destapó que `guardar` y `guardarQr` no eran asíncronos. Al validar
+antes de devolver la promesa, un archivo inválido se lanzaba de forma síncrona
+y quien encadenara un `.catch()` sobre el resultado no se enteraba. Los métodos
+que validan pasaron a ser `async`.
+
+Las lecturas de la pantalla de pago toleran que la migración 25 todavía no esté
+aplicada: la pantalla abre y dice que falta configurar, en lugar de caerse. La
+lectura de la pantalla de edición **no** lo tolera, a propósito: devolver `null`
+allí haría que el controlador contestara «se requiere un superadministrador»,
+que mandaría a buscar el fallo donde no está.
+
+Estado: **154 de 154 pruebas, 0 fallos** (`npm test` en `backend/`), `tsc` sin
+errores y el frontend compilando. De esas, 19 son nuevas de este trabajo.
+
+### 9.6 Paleta
+
+El docente observó colores oscuros y chillones. El cambio fue en dos pasos.
+
+Primero el tono: los 77 morados de la hoja de estilos y los 90 azules fríos de
+los componentes se cambiaron uno a uno por su equivalente cálido **con la misma
+luminosidad**, de modo que ninguna relación de contraste se moviera. Verdes
+(éxito) y rojos (error) se conservan por ser semánticos.
+
+Después la luz: barra superior, cabecera, portada, pie y modal eran superficies
+oscuras con texto claro; ahora son superficies claras con tinta oscura. En ese
+paso apareció una barra superior escrita a mano que fijaba el color del texto
+sin fijar el del fondo: al aclarar la superficie habría quedado invisible.
+
+La comprobación se hizo **sobre la página ya renderizada**, recorriendo el DOM y
+midiendo cada texto contra su fondo real:
+
+| Vista | Textos bajo el mínimo | Bordes de control bajo 3:1 |
+| :-- | :-- | :-- |
+| Portada | 0 | 1 |
+| Panel de superadministración | 0 | 1 |
+| Mi perfil | 0 | 0 |
+
+El borde que queda es el de las tarjetas de categoría, que ya estaba así antes
+del cambio. Los del encabezado sí eran regresión de este trabajo (tenían
+contraste sobre el fondo oscuro y lo perdieron al aclararlo) y se corrigieron;
+el botón de contorno se delineaba con el color de acento, demasiado claro sobre
+blanco para leerse como un control, y pasó al color primario.
+
+### 9.7 Lo que falta para verlo funcionando
+
+La migración 25 tiene que aplicarse con un rol que pueda crear objetos
+(`ay_titular` no tiene `CREATE`), y el backend recompilado hay que reiniciarlo.
+Hasta entonces, la aplicación sigue en pie: las pantallas de pago abren y
+avisan de que falta configurar la cuenta.

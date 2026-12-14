@@ -23,6 +23,25 @@ declare module 'express-session' {
 
 const PgSession = connectPgSimple(session);
 
+/**
+ * Si la tabla de sesiones esta a mano. Cuando la libreria tiene que crearla
+ * tarda un momento, asi que se pregunta varias veces antes de darla por
+ * perdida; pocas, porque esto va antes de que el sitio acepte peticiones.
+ */
+async function tablaDeSesionesLista(db: DbService): Promise<string | null> {
+  let ultimoFallo = 'motivo desconocido';
+  for (let intento = 0; intento < 10; intento++) {
+    try {
+      await db.pool.query('SELECT 1 FROM arreglalo.sesion_http LIMIT 1');
+      return null;
+    } catch (error) {
+      ultimoFallo = error instanceof Error ? error.message : String(error);
+      await new Promise(seguir => setTimeout(seguir, 200));
+    }
+  }
+  return ultimoFallo;
+}
+
 async function iniciar(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const enProduccion = process.env.NODE_ENV === 'production';
@@ -56,19 +75,43 @@ async function iniciar(): Promise<void> {
       },
   };
 
-  if (enProduccion) {
-    // En producción, la migración de sesion_http y sus permisos se preparan
-    // antes de arrancar; el usuario de la aplicación no necesita CREATE en el esquema.
-    opcionesSesion.store = new PgSession({
-      pool: db.pool,
-      schemaName: 'arreglalo',
-      tableName: 'sesion_http',
-      createTableIfMissing: false,
-    });
+  // Las sesiones viven en PostgreSQL tambien en local. Antes el entorno local
+  // las guardaba en memoria, asi que cada reinicio de la API dejaba fuera a
+  // todos y el siguiente boton respondia "Inicia sesion para continuar" sin
+  // que nadie hubiera cerrado nada. Editando codigo eso pasa a cada rato, y
+  // parece un fallo de permisos cuando solo es el almacen que se vacio.
+  //
+  // En produccion la tabla la crea la migracion 12 y el usuario de la
+  // aplicacion no necesita CREATE en el esquema. En local, si el rol puede,
+  // la crea la propia libreria; si no puede, se cae al almacen en memoria,
+  // que es lo que habia antes.
+  const almacen = new PgSession({
+    pool: db.pool,
+    schemaName: 'arreglalo',
+    tableName: 'sesion_http',
+    createTableIfMissing: !enProduccion,
+  });
+
+  const fallo = await tablaDeSesionesLista(db);
+  if (fallo === null) {
+    opcionesSesion.store = almacen;
+  } else if (enProduccion) {
+    // Callar aqui seria lo peor: el sitio arrancaria y nadie podria entrar,
+    // y el error no diria nada de esta tabla.
+    throw new Error(
+      'Falta arreglalo.sesion_http. Ejecuta database/12_sesion_http.sql antes de ' +
+      'arrancar. PostgreSQL dijo: ' + fallo,
+    );
   } else {
-    // El almacén en memoria permite ejecutar el entorno local cuando el rol de
-    // PostgreSQL no tiene permisos para crear tablas dentro de arreglalo.
-    console.warn('Sesiones locales en memoria; configura el almacén PostgreSQL en producción.');
+    // El motivo importa: sin el, esto parece un problema de permisos cuando
+    // casi siempre es que la migracion 12 no se ejecuto en esta base.
+    console.warn(
+      'Sesiones en memoria. Cada reinicio de la API cerrara la sesion de todos, ' +
+      'y el siguiente boton dira "Inicia sesion para continuar" sin que nadie ' +
+      'haya cerrado nada. Para que dejen de perderse, ejecuta ' +
+      'database/12_sesion_http.sql sobre esta base con un rol que pueda crear ' +
+      'tablas en el esquema arreglalo. PostgreSQL dijo: ' + fallo,
+    );
   }
 
   app.getHttpAdapter().getInstance().disable('x-powered-by');

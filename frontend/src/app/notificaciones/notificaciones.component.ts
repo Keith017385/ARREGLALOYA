@@ -50,7 +50,8 @@ export class NotificacionesComponent implements OnChanges, OnDestroy {
       this.error = '';
       this.bandeja = datos;
     }, e => {
-      if (e.status === 401 || e.status === 403) this.limpiar();
+      // Sin sesión la campana se vacía y calla: no hay nada que reintentar.
+      if (e.status === 401 || e.status === 403) return this.limpiar();
       this.error = 'No se pudo actualizar la bandeja.';
     });
   }

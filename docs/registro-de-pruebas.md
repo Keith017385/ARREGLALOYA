@@ -196,7 +196,7 @@ sola columna.
 - **Instalación desde cero.** `database/probar-esquema.ps1` necesita la
   contraseña del rol `postgres` y no se ejecutó.
 - **Migraciones en bases compartidas.** Que la interfaz responda aquí no
-  acredita que las migraciones 21, 22 y 23 estén aplicadas en las bases de
+  acredita que las migraciones 22, 23 y 24 estén aplicadas en las bases de
   Edward y Rebeca.
 
 ## 7. Nota sobre el modo de demostración del anticipo
@@ -206,3 +206,77 @@ bandera que hace aparecer el aviso «MODO DEMOSTRACIÓN: datos ficticios. No
 realices transferencias reales» sobre las instrucciones bancarias. Se conserva
 a propósito, porque evita que alguien transfiera dinero a una cuenta inventada
 durante una prueba.
+
+## 8. Integración del PR #60 y el defecto de permisos que destapó
+
+El PR #60, *Notificaciones en tiempo real por usuario para reservas, pagos y
+soporte*, se fusionó a `main` mientras esta rama tenía sin confirmar la zona
+habitual, la revisión postservicio y la escala de 1 a 5. Los dos trabajos tocan
+los mismos archivos.
+
+### 8.1 Dos migraciones con el número 21
+
+`21_notificaciones.sql` llegó primero a `main`. Las tres migraciones de esta
+rama pasan a 22, 23 y 24, y con ellas el mensaje de error del cliente, el
+README y la documentación del flujo de revisión. Las cifras del esquema
+completo no eran las de ninguna de las dos ramas: se recontaron sobre el
+archivo fusionado y dan 70 tablas, 7 vistas, 38 funciones, 3 dominios, 123
+claves foráneas y 93 restricciones CHECK. El método de conteo se validó
+reproduciendo primero las cifras que cada rama declaraba por separado.
+
+### 8.2 El rol de la aplicación no tenía permiso sobre `notificacion`
+
+Es el hallazgo importante de esta corrida. Comprobado contra la base compartida
+con el rol de la API:
+
+```
+usuario: ay_titular
+lee_notificacion: false     escribe_notificacion: false
+tablas del esquema sin permiso de lectura: ['notificacion']
+```
+
+Era la única tabla del esquema sin permiso. La tabla pertenece a `ay_edu` y no
+a `postgres` como el resto, así que quien aplicó la migración la probó siendo
+su dueño y no pudo ver el fallo.
+
+El efecto no se limita a la campana. `arreglalo.notificar_operacion` no es
+SECURITY DEFINER (`prosecdef = false`), así que el disparador escribe el aviso
+con los permisos del rol que ejecuta la operación de negocio, dentro de su
+misma transacción. Con el rol de la API, en transacciones deshechas:
+
+```
+FALLA  queja_cliente (centro de ayuda) -> 42501 permiso denegado a la tabla notificacion
+FALLA  oferta del trabajador           -> 42501 permiso denegado a la tabla notificacion
+```
+
+Es decir: un cliente no podía abrir una consulta de ayuda y un trabajador no
+podía enviar una oferta. La migración ahora otorga SELECT, INSERT y UPDATE a
+`ay_titular`, con el mismo patrón guardado por `pg_roles` que ya usaba la
+migración de evidencias. En una base donde la tabla ya existía, el permiso debe
+aplicarlo el dueño o un superusuario; está documentado en
+[docs/notificaciones.md](notificaciones.md).
+
+### 8.3 Revisión del código fusionado
+
+El servicio de notificaciones dependía de `DbService` y llevaba el SQL dentro,
+saltándose la regla que el propio proyecto documenta en
+`casos-de-uso.providers.ts`: «Controller → Service → contrato CORE ← Repository
+PostgreSQL». Se separó en `CORE/notificaciones.ts` (contrato), 
+`INFRASTRUCTURE/postgres-notificaciones.repository.ts` (SQL y canal LISTEN, que
+necesita una sesión propia y no una del pool) y el servicio, que ahora solo
+traduce cambios a señales. Las consultas pasan por `falloDeConsulta`, así que
+un fallo de base registra el SQLSTATE en el servidor y devuelve 503 sin filtrar
+el error de PostgreSQL. La prueba de Edward se mantuvo, trasladada a la capa
+que ahora corresponde, y se añadieron tres: que el servicio delega en el
+contrato, que la bandeja no filtra el contador interno al cliente y que una
+base caída no expone el error.
+
+Se verificó que NestJS resuelve el grafo completo tras el cambio: el contrato
+de CORE queda ligado al repositorio PostgreSQL, la escucha LISTEN arranca y una
+señal dirigida al usuario 39 no llega al 40.
+
+El componente Angular no repite nada de `compartido/`: cierra el `EventSource`
+y las suscripciones al destruirse, entra en la zona de Angular, valida el
+módulo y el identificador antes de navegar y descarta la bandeja si la
+respuesta es de otro usuario. Solo se corrigió que al caducar la sesión vaciaba
+la campana y además mostraba un error de actualización.

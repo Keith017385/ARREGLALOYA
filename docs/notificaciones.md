@@ -4,7 +4,25 @@ La campana aparece para cuentas activas. Muestra el total sin leer y hasta 30 av
 
 ## Preparación
 
-En una base existente con las tablas de negocio instaladas, aplicar una vez database/21_notificaciones.sql como propietario antes de iniciar la nueva API. Para una base vacía usar database/00_esquema_completo.sql, que ya contiene la migración. Si el rol de la API es distinto del propietario, comprobar SELECT, INSERT y UPDATE de leida_en en arreglalo.notificacion y el acceso necesario a la secuencia. Los disparadores usan los permisos del rol que ejecuta la operación.
+En una base existente con las tablas de negocio instaladas, aplicar una vez database/21_notificaciones.sql como propietario antes de iniciar la nueva API. Para una base vacía usar database/00_esquema_completo.sql, que ya contiene la migración.
+
+La migración otorga a `ay_titular` SELECT, INSERT y UPDATE sobre arreglalo.notificacion. Ese permiso no es opcional: `notificar_operacion` no es SECURITY DEFINER, así que el disparador escribe con los permisos del rol que ejecuta la operación de negocio. Sin el permiso no falla solo la campana, falla la operación entera: un alta de oferta, de consulta de ayuda o de comprobante aborta con SQLSTATE 42501, porque el disparador forma parte de la misma transacción.
+
+En una base donde la primera versión de la migración ya se aplicó, la tabla existe sin el permiso. Volver a ejecutar la migración lo corrige, o aplicarlo suelto como propietario de la tabla o como superusuario:
+
+```sql
+GRANT SELECT, INSERT, UPDATE ON arreglalo.notificacion TO ay_titular;
+```
+
+Para comprobarlo con el rol de la API:
+
+```sql
+SELECT has_table_privilege('arreglalo.notificacion','SELECT')
+     , has_table_privilege('arreglalo.notificacion','INSERT')
+     , has_table_privilege('arreglalo.notificacion','UPDATE');
+```
+
+Si el rol de la API es distinto del propietario, comprobar también el acceso necesario a la secuencia.
 
 La API abre una conexión adicional de PostgreSQL para LISTEN por instancia de NestJS. Usar una conexión estable de sesión. El proxy HTTP debe dejar pasar text/event-stream sin almacenar la respuesta completa en un búfer y permitir el pulso cada 20 segundos.
 

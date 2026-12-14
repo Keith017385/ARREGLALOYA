@@ -419,9 +419,45 @@ contraste sobre el fondo oscuro y lo perdieron al aclararlo) y se corrigieron;
 el botón de contorno se delineaba con el color de acento, demasiado claro sobre
 blanco para leerse como un control, y pasó al color primario.
 
-### 9.7 Lo que falta para verlo funcionando
+### 9.7 Prueba contra la base real
 
-La migración 25 tiene que aplicarse con un rol que pueda crear objetos
-(`ay_titular` no tiene `CREATE`), y el backend recompilado hay que reiniciarlo.
-Hasta entonces, la aplicación sigue en pie: las pantallas de pago abren y
-avisan de que falta configurar la cuenta.
+Aplicada la migración 25, se levantó el backend nuevo en un puerto aparte
+(3199) para no interrumpir el que estaba en marcha, y se recorrió el circuito
+entero contra la base de verdad, con las tres cuentas de prueba.
+
+| # | Qué se probó | Resultado |
+| :-- | :-- | :-- |
+| 1 | Sesión de superadministración, cliente y administración | 200 las tres |
+| 2 | Superadministración lee la cuenta | Devuelve los tres datos y `tieneQr` |
+| 3 | Un cliente abre la pantalla de edición | **403** |
+| 4 | Un cliente guarda con un cuerpo válido | **403**, y la cuenta no cambió |
+| 5 | Superadministración guarda los tres datos | 200, quedan guardados |
+| 6 | Banco de 1 carácter / sin banco / cuenta de 2 cifras | 400 con el motivo exacto |
+| 7 | Subir el QR | 200, `tieneQr` pasa a `true` |
+| 8 | Subir un PDF renombrado a `.png` | **400**, «debe ser una imagen PNG o JPG válida» |
+| 9 | Descargar el QR | 200 `image/png`, **byte a byte idéntico** al subido |
+| 10 | El QR con sesión de cliente | 200 |
+| 11 | El QR sin sesión | **401** |
+| 12 | Instrucciones de pago del cliente | `configurado: true`, `tieneQr: true`, **sin bytes de la imagen** |
+| 13 | Foto de un cliente: estado, subir, ver, quitar | Opcional; el ciclo completo funciona |
+| 14 | Foto de administración: estado | `obligatoria: true` |
+| 15 | Administración intenta quedarse sin foto | **400**, «puedes reemplazarla, pero no dejar el perfil sin foto» |
+| 16 | Un PDF como foto de perfil | 400 |
+| 17 | Estado y foto ajena sin sesión | 401 las dos |
+
+Punto 12, que era el que más importaba: la pantalla de pago sabe que hay un QR
+pero nunca recibe la imagen. Los bytes solo salen por su ruta, y esa exige
+sesión.
+
+### 9.8 Un detalle de orden, sin consecuencia
+
+Cuando un cliente intenta guardar la cuenta **con datos inválidos**, la
+respuesta es 400 y no 403: la validación del formulario corre antes que la
+comprobación de permiso, porque el permiso se resuelve dentro de la propia
+consulta SQL, que es la convención del proyecto.
+
+No deja pasar nada: con datos válidos la respuesta es 403 y la cuenta no se
+toca (punto 4 de la tabla). Lo único que cambia es qué error ve alguien que no
+tenía por qué llegar ahí, y ese error no revela nada: dice cuántos caracteres
+admite un campo. Se deja documentado en lugar de añadir una consulta por
+escritura para reordenarlo.

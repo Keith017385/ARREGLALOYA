@@ -345,8 +345,8 @@
   </section>
   <section class="page-shell editorial-page" *ngIf="vista === 'solicitud'">
     <header class="brand-masthead">
-      <span class="eyebrow">{{ tipoOperacion === 'cancelacion-trabajador' ? 'ÁREA DEL TRABAJADOR' : 'SEGUIMIENTO' }}</span>
-      <h1>{{ tipoOperacion === 'cancelacion-trabajador' ? 'Mis servicios' : 'Mis solicitudes' }}</h1>
+      <span class="eyebrow">{{ operacionTrabajador ? 'ÁREA DEL TRABAJADOR' : 'SEGUIMIENTO' }}</span>
+      <h1>{{ operacionTrabajador ? 'Mis servicios' : 'Mis solicitudes' }}</h1>
     </header>
     <app-solicitudes *ngIf="cuenta && !tipoOperacion"
       [categoriaInicial]="categoriaSeleccionada"
@@ -359,7 +359,7 @@
       <button class="btn" (click)="solicitar()">Iniciar sesión</button>
     </div>
     <button *ngIf="tipoOperacion" class="btn btn-outline" type="button" (click)="volverDeOperacion()">
-      {{ tipoOperacion === 'cancelacion-trabajador' || (tipoOperacion === 'modificacion' && tieneRol('trabajador') && !tieneRol('cliente')) ? 'Volver a mis servicios' : 'Volver a mis solicitudes' }}
+      {{ operacionTrabajador ? 'Volver a mis servicios' : 'Volver a mis solicitudes' }}
     </button>
     <app-modificacion-precio-conectada *ngIf="cuenta && tipoOperacion === 'modificacion'" [reservaId]="reservaIdOperacion"></app-modificacion-precio-conectada>
     <app-finalizacion-servicio *ngIf="tipoOperacion === 'finalizacion'" [reservaId]="reservaIdOperacion" [rol]="rolFinalizacion"></app-finalizacion-servicio>

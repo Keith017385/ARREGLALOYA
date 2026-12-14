@@ -171,6 +171,8 @@ export class SolicitudesComponent implements OnInit {
   }
 
   private consultaActual = 0;
+  private avisoInicial = new URLSearchParams(window.location.search).get('aviso');
+
   consultarOfertas(solicitudId: string, aceptada = ''): void {
     const consulta = ++this.consultaActual;
     this.solicitudElegida = solicitudId;
@@ -345,7 +347,14 @@ export class SolicitudesComponent implements OnInit {
     this.cargandoSolicitudes = true;
     this.errorSolicitudes = '';
     this.http.get<Solicitud[]>('/api/solicitudes').subscribe(
-      datos => { this.solicitudes = datos; this.cargandoSolicitudes = false; },
+      datos => {
+        this.solicitudes = datos;
+        this.cargandoSolicitudes = false;
+        const id = this.avisoInicial;
+        this.avisoInicial = null;
+        if (id && datos.some(item => String(item.id) === id) &&
+            new URLSearchParams(window.location.search).get('vista') === 'solicitud') this.consultarOfertas(id);
+      },
       () => {
         this.cargandoSolicitudes = false;
         this.errorSolicitudes = 'No pudimos actualizar tus solicitudes. Puedes volver a consultar.';

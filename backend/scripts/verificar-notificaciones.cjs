@@ -14,16 +14,16 @@ async function verificar() {
     const { rows: [fila] } = await db.query(
       "INSERT INTO arreglalo.queja_cliente(cliente_id,categoria,descripcion) VALUES ($1,'cuenta','Solicitud local de ayuda') RETURNING queja_id", [cliente]);
     const buscar = id => db.query(
-      "SELECT notificacion_id FROM arreglalo.notificacion WHERE usuario_id=$1 AND tipo='queja_cliente' AND mensaje LIKE $2",
-      [id, '%#' + fila.queja_id + ' %']);
-    assert.equal((await buscar(admin)).rowCount, 1);
+      "SELECT modulo,recurso_id FROM arreglalo.notificacion WHERE usuario_id=$1 AND tipo='queja_cliente' AND recurso_id=$2",
+      [id, fila.queja_id]);
+    assert.deepEqual((await buscar(admin)).rows.map(r => r.modulo), ['quejas-clientes']);
     assert.equal((await buscar(cliente)).rowCount, 0);
     const responder = () => db.query(
       "UPDATE arreglalo.queja_cliente SET estado='cerrada', respuesta='Consulta resuelta', respondida_por_id=$1, respondida_en=now() WHERE queja_id=$2",
       [admin, fila.queja_id]);
     await responder();
     await responder();
-    assert.equal((await buscar(cliente)).rowCount, 1);
+    assert.deepEqual((await buscar(cliente)).rows.map(r => r.modulo), ['centro-ayuda']);
     await db.query('ROLLBACK');
     assert.equal((await buscar(cliente)).rowCount, 0);
     assert.equal((await buscar(admin)).rowCount, 0);

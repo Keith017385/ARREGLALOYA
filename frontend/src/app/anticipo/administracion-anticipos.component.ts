@@ -100,22 +100,22 @@ interface EventoHistorialAnticipo {
   styles: [`
     .queue-heading, .review-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
     .queue-heading { margin-bottom: 1.25rem; }
-    .eyebrow { color: #65457f; font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
-    h1, h2 { color: #173d59; margin: .35rem 0; }
-    p { color: #536d7d; }
-    .advance-review, .empty, .history-panel { margin: 1rem 0; padding: 1.25rem; border: 1px solid #cbdbe3; border-radius: 16px; background: #fff; box-shadow: 0 6px 20px rgba(25, 58, 79, .08); }
-    .history-row { display: grid; gap: .25rem; padding: .8rem 0; border-top: 1px solid #e4edf1; color: #536d7d; }
-    .history-row strong { color: #173d59; }
-    .amount { padding: .55rem .75rem; border-radius: 10px; color: #533b72; background: #f1ebf7; white-space: nowrap; }
+    .eyebrow { color: #7a5636; font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
+    h1, h2 { color: #3b2c20; margin: .35rem 0; }
+    p { color: #6b5745; }
+    .advance-review, .empty, .history-panel { margin: 1rem 0; padding: 1.25rem; border: 1px solid #e1d4c2; border-radius: 16px; background: #fff; box-shadow: 0 6px 20px rgba(25, 58, 79, .08); }
+    .history-row { display: grid; gap: .25rem; padding: .8rem 0; border-top: 1px solid #f0e7d8; color: #6b5745; }
+    .history-row strong { color: #3b2c20; }
+    .amount { padding: .55rem .75rem; border-radius: 10px; color: #66462c; background: #f4ecdd; white-space: nowrap; }
     dl { display: grid; gap: .45rem; margin: 1rem 0; }
     dl div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: .5rem; }
-    dt { color: #687b89; } dd { margin: 0; color: #173d59; font-weight: 600; overflow-wrap: anywhere; }
+    dt { color: #7d6a56; } dd { margin: 0; color: #3b2c20; font-weight: 600; overflow-wrap: anywhere; }
     form { display: grid; gap: .65rem; margin-top: 1rem; }
-    label { display: grid; gap: .35rem; color: #28465d; font-weight: 600; }
-    textarea { resize: vertical; padding: .65rem; border: 1px solid #c8d7df; border-radius: 9px; font: inherit; }
+    label { display: grid; gap: .35rem; color: #463526; font-weight: 600; }
+    textarea { resize: vertical; padding: .65rem; border: 1px solid #ded0bd; border-radius: 9px; font: inherit; }
     .helper { margin: 0; font-size: .9rem; }
     .review-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
-    input { padding: .65rem; border: 1px solid #c8d7df; border-radius: 9px; font: inherit; }
+    input { padding: .65rem; border: 1px solid #ded0bd; border-radius: 9px; font: inherit; }
     .history-search { margin: .8rem 0; }
     .reject { color: #9e334f; }
     .feedback { padding: .8rem 1rem; border-radius: 10px; }

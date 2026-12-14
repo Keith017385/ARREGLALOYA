@@ -78,6 +78,8 @@
         <button *ngFor="let seccion of seccionesPorPanel['panel-superadministracion']" [class.active]="vista === 'panel-superadministracion' && moduloAdministrativo === seccion.vista" [attr.aria-current]="vista === 'panel-superadministracion' && moduloAdministrativo === seccion.vista ? 'page' : null" (click)="navegar(seccion.vista)">{{ seccion.navTitulo || seccion.titulo }}</button>
       </ng-container>
     </nav>
+    <app-notificaciones *ngIf="cuenta && cuenta.estado === 'activo'" [usuario]="cuenta.usuarioId"
+      (abrir)="menuAbierto = false"></app-notificaciones>
     <div class="account-actions" *ngIf="cuenta">
       <button class="btn btn-outline small" (click)="abrirMiPerfil()">Mi perfil</button>
       <button class="btn btn-outline small" (click)="cerrarSesion()">Cerrar sesión</button>
@@ -343,8 +345,8 @@
   </section>
   <section class="page-shell editorial-page" *ngIf="vista === 'solicitud'">
     <header class="brand-masthead">
-      <span class="eyebrow">{{ tipoOperacion === 'cancelacion-trabajador' ? 'ÁREA DEL TRABAJADOR' : 'SEGUIMIENTO' }}</span>
-      <h1>{{ tipoOperacion === 'cancelacion-trabajador' ? 'Mis servicios' : 'Mis solicitudes' }}</h1>
+      <span class="eyebrow">{{ operacionTrabajador ? 'ÁREA DEL TRABAJADOR' : 'SEGUIMIENTO' }}</span>
+      <h1>{{ operacionTrabajador ? 'Mis servicios' : 'Mis solicitudes' }}</h1>
     </header>
     <app-solicitudes *ngIf="cuenta && !tipoOperacion"
       [categoriaInicial]="categoriaSeleccionada"
@@ -357,7 +359,7 @@
       <button class="btn" (click)="solicitar()">Iniciar sesión</button>
     </div>
     <button *ngIf="tipoOperacion" class="btn btn-outline" type="button" (click)="volverDeOperacion()">
-      {{ tipoOperacion === 'cancelacion-trabajador' || (tipoOperacion === 'modificacion' && tieneRol('trabajador') && !tieneRol('cliente')) ? 'Volver a mis servicios' : 'Volver a mis solicitudes' }}
+      {{ operacionTrabajador ? 'Volver a mis servicios' : 'Volver a mis solicitudes' }}
     </button>
     <app-modificacion-precio-conectada *ngIf="cuenta && tipoOperacion === 'modificacion'" [reservaId]="reservaIdOperacion"></app-modificacion-precio-conectada>
     <app-finalizacion-servicio *ngIf="tipoOperacion === 'finalizacion'" [reservaId]="reservaIdOperacion" [rol]="rolFinalizacion"></app-finalizacion-servicio>

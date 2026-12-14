@@ -51,7 +51,7 @@ import { QuejaCliente, ReservaTrabajadorQueja, SoporteClienteApiService } from '
         <h2 id="support-history-title">Mis consultas</h2>
         <p *ngIf="cargando" role="status">Cargando tus consultas…</p>
         <p *ngIf="!cargando && quejas.length === 0">Todavía no enviaste una queja.</p>
-        <article *ngFor="let queja of quejas">
+        <article *ngFor="let queja of quejas" tabindex="-1" [id]="'aviso-centro-ayuda-' + queja.id">
           <div class="history-heading"><strong>Queja #{{ queja.id }} · {{ etiquetaEstado(queja.estado) }}</strong>
             <time>{{ queja.presentadaEn | date:'dd/MM/yyyy HH:mm':'-0400' }}</time></div>
           <p>{{ etiquetaCategoria(queja.categoria) }}<span *ngIf="queja.trabajadorNombre"> · {{ queja.trabajadorNombre }}</span><span *ngIf="queja.reservaId"> · Reserva #{{ queja.reservaId }}</span></p>

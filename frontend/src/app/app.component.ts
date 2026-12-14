@@ -314,7 +314,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (['avisosCancelacion', 'revisionPagos', 'incidentes', 'revisionesAsistencia', 'candidatosAsistencia']
       .some(clave => parametros.get(clave) === '1')) { return true; }
 
-    const pantallas = ['perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
+    const pantallas = ['solicitud', 'perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
       'moderacion-opiniones', 'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
     return !!pantalla && pantallas.includes(pantalla);
@@ -365,10 +365,14 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     } else if (parametros.get('candidatosAsistencia') === '1') {
       this.navegar('candidatos-asistencia');
     }
-    const pantallas = ['perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
+    const pantallas = ['solicitud', 'perfil-trabajador', 'mis-servicios', 'solicitudes-trabajador', 'cuenta-trabajador', 'desembolso-trabajador',
       'moderacion-opiniones', 'documentacion-trabajador', 'gestion-reclamos', 'aprobacion-desembolsos', 'mis-anticipos', 'verificar-anticipos', 'centro-ayuda', 'quejas-clientes'];
     const pantalla = parametros.get('vista');
-    if (pantalla && pantallas.includes(pantalla)) { this.navegar(pantalla); }
+    if (pantalla && pantallas.includes(pantalla)) {
+      const id = parametros.get('aviso');
+      if (id && /^[1-9][0-9]{0,18}$/.test(id)) this.focoAviso = 'aviso-' + pantalla + '-' + id;
+      this.navegar(pantalla);
+    }
     this.cargar();
   }
   abrirOperacion(operacion: string): void {
@@ -381,30 +385,53 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.tipoOperacion = operacion;
   }
 
+  /**
+   * Una operación es del trabajador cuando la abrió desde su panel. Al volver
+   * se le devuelve allí, no a las solicitudes del cliente.
+   */
+  get operacionTrabajador(): boolean {
+    return this.tipoOperacion === 'cancelacion-trabajador'
+      || (this.tipoOperacion === 'finalizacion' && this.rolFinalizacion === 'trabajador')
+      || (['modificacion', 'pago'].includes(this.tipoOperacion) && this.tieneRol('trabajador') && !this.tieneRol('cliente'));
+  }
+
+  /** Parámetro de la URL que abrió cada operación, para retirarlo al volver. */
+  private static readonly CLAVE_DE_OPERACION: { [operacion: string]: string } = {
+    pago: 'reserva',
+    modificacion: 'modificarReserva',
+    cancelacion: 'cancelarReserva',
+    'cancelacion-trabajador': 'cancelarServicio',
+    finalizacion: 'finalizarReserva',
+  };
+
   volverDeOperacion(): void {
-    const eraModificacion = this.tipoOperacion === 'modificacion';
-    const eraCancelacionTrabajador = this.tipoOperacion === 'cancelacion-trabajador';
-    const eraFinalizacionTrabajador = this.tipoOperacion === 'finalizacion' && this.rolFinalizacion === 'trabajador';
-    const eraTrabajador = eraCancelacionTrabajador || eraFinalizacionTrabajador || (eraModificacion && this.tieneRol('trabajador') && !this.tieneRol('cliente'));
-    const eraCancelacion = eraCancelacionTrabajador || this.tipoOperacion === 'cancelacion';
+    const operacion = this.tipoOperacion;
+    const eraTrabajador = this.operacionTrabajador;
+    const eraFinalizacionTrabajador = operacion === 'finalizacion' && this.rolFinalizacion === 'trabajador';
+    const clave = AppComponent.CLAVE_DE_OPERACION[operacion];
     this.tipoOperacion = '';
-    if (eraCancelacion || eraModificacion || eraFinalizacionTrabajador) {
+    // La finalización solo limpia la URL cuando la abrió el trabajador: el
+    // cliente sigue con su parámetro para poder recargar la misma pantalla.
+    if (clave && (operacion !== 'finalizacion' || eraFinalizacionTrabajador)) {
       const url = new URL(window.location.href);
-      const claveOperacion = eraModificacion
-        ? 'modificarReserva'
-        : eraCancelacionTrabajador
-          ? 'cancelarServicio'
-          : eraCancelacion
-            ? 'cancelarReserva'
-            : 'finalizarReserva';
-      url.searchParams.delete(claveOperacion);
+      url.searchParams.delete(clave);
       if (eraFinalizacionTrabajador) url.searchParams.delete('rol');
       window.history.replaceState(null, '', url.toString());
     }
     if (eraTrabajador) this.navegar('solicitudes-trabajador');
   }
 
+  private focoAviso = '';
+
   ngAfterViewChecked(): void {
+    const destino = this.focoAviso && document.getElementById(this.focoAviso);
+    if (destino) {
+      this.focoAviso = '';
+      requestAnimationFrame(() => {
+        destino.focus({ preventScroll: true });
+        destino.scrollIntoView({ block: 'center' });
+      });
+    }
     const video = this.fastenerVideo?.nativeElement;
     const canvas = this.fastenerCanvas?.nativeElement;
     if (this.vista !== 'inicio' || !video || !canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

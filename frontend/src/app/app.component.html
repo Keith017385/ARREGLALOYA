@@ -443,7 +443,10 @@
         <app-administracion-anticipos *ngSwitchCase="'verificar-anticipos'"></app-administracion-anticipos>
         <app-devoluciones *ngSwitchCase="'gestion-devoluciones'" modo="administracion"></app-devoluciones>
         <app-devoluciones *ngSwitchCase="'gestion-devoluciones-super'" modo="superadministracion"></app-devoluciones>
-        <app-incidentes-sanciones *ngSwitchCase="'incidentes'"></app-incidentes-sanciones>
+        <ng-container *ngSwitchCase="'incidentes'">
+          <app-incidentes-sanciones></app-incidentes-sanciones>
+          <app-multas></app-multas>
+        </ng-container>
         <app-aprobacion-desembolsos *ngSwitchCase="'aprobacion-desembolsos'"></app-aprobacion-desembolsos>
         <app-revision-apelaciones *ngSwitchCase="'apelaciones-administracion'"></app-revision-apelaciones>
         <app-gestion-revision-asistencia *ngSwitchCase="'revisiones-asistencia'"></app-gestion-revision-asistencia>
@@ -496,6 +499,7 @@
   </section>
   <section class="page-shell" *ngIf="vista === 'desembolso-trabajador' && cuenta && acceso(vista)">
     <app-desembolso-trabajador></app-desembolso-trabajador>
+    <app-multas [personal]="true"></app-multas>
   </section>
   <section class="page-shell" *ngIf="vista === 'apelaciones-trabajador' && cuenta && acceso(vista)"><app-mis-apelaciones></app-mis-apelaciones></section>
   <section class="page-shell" *ngIf="(vista.indexOf('panel-') === 0 || ['perfil-trabajador','mis-servicios','documentos-trabajador','solicitudes-trabajador','cuenta-trabajador','desembolso-trabajador','moderacion-opiniones', 'documentacion-trabajador','quejas-clientes','centro-ayuda','gestion-reclamos','revision-pagos','incidentes','revisiones-asistencia','candidatos-asistencia','aprobacion-desembolsos','apelaciones-trabajador','apelaciones-administracion','mis-anticipos','verificar-anticipos','mis-devoluciones','responder-devoluciones','gestion-devoluciones','gestion-devoluciones-super','cuenta-transferencia'].includes(vista)) && !acceso(vista)">

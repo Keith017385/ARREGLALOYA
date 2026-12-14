@@ -53,6 +53,9 @@ function traducirError(error: unknown): never {
     throw error;
   }
 
+  if ((error as { code?: string }).code === '23505') {
+    throw new ConflictException('El participante ya fue sancionado por este incidente.');
+  }
   switch (error.message) {
     case 'Se requiere un administrador activo.':
       throw new ForbiddenException(error.message);
@@ -145,7 +148,8 @@ export class IncidentesSancionesController {
     validarId(incidenteId, 'incidente');
     const usuarioId = validarId(cuerpo?.usuarioId, 'usuario');
     const inicio = leerFecha(cuerpo?.inicio, 'el inicio');
-    const fin = leerFecha(cuerpo?.fin, 'el fin');
+    // PostgreSQL calcula la duración definitiva al bloquear al participante.
+    const fin = new Date(inicio.getTime() + 86400000);
 
     try {
       return await this.servicio.registrarSancion(

@@ -63,6 +63,11 @@ sobre el esquema `arreglalo`. No necesita crear tablas.
 
 Crear un **App Service** Linux con **Node 22 LTS**.
 
+**Apunta el nombre que le pongas.** Tiene que coincidir con lo que busca el
+workflow, y el nombre se elige aquí, en este paso. Si no es exactamente
+`arreglaloya`, hay que decírselo en el paso 5 — no hace falta tocar ningún
+archivo.
+
 En *Configuration > General settings*, poner como **Startup Command**:
 
 ```
@@ -116,9 +121,14 @@ contenido completo del archivo.
 Ese archivo lleva credenciales: **no se guarda en el repositorio**. Una vez
 pegado en GitHub, se borra del disco.
 
-Si el App Service no se llama `arreglaloya`, hay que cambiar `APP_SERVICE` en
-`.github/workflows/azure.yml`. Ese sí puede ir en el repositorio: el nombre
-sale en la URL del sitio, no es un secreto.
+Y si el App Service **no** se llama `arreglaloya`, hay que decirlo. En la
+misma pantalla, pestaña **Variables > New repository variable**, con nombre
+`AZURE_WEBAPP_NAME` y como valor el nombre real. El workflow la usa si está y
+si no cae en `arreglaloya`.
+
+Va como variable y no como secreto porque el nombre sale en la URL del sitio:
+no hay nada que esconder. Y va ahí y no dentro del workflow para que
+cambiarlo no obligue a tocar un archivo, abrir otra rama y fusionar de nuevo.
 
 ## 6. Desplegar
 

@@ -57,10 +57,11 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
   private camara: PerspectiveCamera | null = null;
   private entorno: Texture | null = null;
   private microRelieve: Texture | null = null;
+  private madera: Texture | null = null;
   private clave: DirectionalLight | null = null;
   /** Centro y alcance del grupo, en fraccion de la mitad visible. */
   private readonly centroDelGrupo = 0.4;
-  private readonly alcanceDelGrupo = 0.52;
+  private readonly alcanceDelGrupo = 0.58;
   private piezas: EscenaDePiezas | null = null;
   private campo: Group | null = null;
   private reloj = new Clock();
@@ -96,6 +97,7 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     // papel. Es el mismo motivo por el que un cerro lejano se ve mas palido.
     this.escena.fog = new Fog(0xf2ebde, 9.6, 16.5);
     this.microRelieve = this.cocinarMicroRelieve();
+    this.madera = this.cocinarMadera();
 
     this.camara = new PerspectiveCamera(32, 1, 0.1, 100);
     this.camara.position.set(0, 0, 8);
@@ -120,7 +122,7 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     this.escena.add(clave, relleno, contra, clave.target);
     this.clave = clave;
 
-    this.piezas = construirPiezas(10, 20261214, this.microRelieve);
+    this.piezas = construirPiezas(14, 20261214, this.microRelieve, this.madera);
     this.campo = this.piezas.grupo;
     this.campo.rotation.x = -0.08;
     this.escena.add(this.campo);
@@ -147,6 +149,7 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     if (this.piezas) { this.piezas.liberar(); this.piezas = null; }
     if (this.entorno) { this.entorno.dispose(); this.entorno = null; }
     if (this.microRelieve) { this.microRelieve.dispose(); this.microRelieve = null; }
+    if (this.madera) { this.madera.dispose(); this.madera = null; }
     if (this.renderizador) { this.renderizador.dispose(); this.renderizador = null; }
     this.escena = null;
     this.camara = null;
@@ -221,37 +224,58 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
  */
   private cocinarEntorno(renderizador: WebGLRenderer): Texture | null {
     const lienzo = document.createElement('canvas');
-    lienzo.width = 512;
-    lienzo.height = 256;
+    lienzo.width = 1024;
+    lienzo.height = 512;
     const pincel = lienzo.getContext('2d');
     if (!pincel) { return null; }
 
-    const cielo = pincel.createLinearGradient(0, 0, 0, 256);
-    cielo.addColorStop(0, '#dedcd7');
-    cielo.addColorStop(0.29, '#ffffff');
-    cielo.addColorStop(0.45, '#8f897f');
-    cielo.addColorStop(0.5, '#1d1a16');
-    cielo.addColorStop(0.68, '#100e0b');
-    cielo.addColorStop(0.87, '#322c25');
-    cielo.addColorStop(1, '#17130f');
+    // Un metal no tiene color propio: devuelve lo que tiene delante. Si el
+    // mundo que refleja es liso, cada cara plana sale de un color plano y la
+    // pieza parece de plastico. Por eso el estudio lleva paneles, huecos
+    // oscuros entre ellos y un horizonte duro: estructura a la que agarrarse.
+    const cielo = pincel.createLinearGradient(0, 0, 0, 512);
+    cielo.addColorStop(0, '#ffffff');
+    cielo.addColorStop(0.13, '#f4f1ea');
+    cielo.addColorStop(0.21, '#716a5e');
+    cielo.addColorStop(0.3, '#fcf9f2');
+    cielo.addColorStop(0.42, '#8d8579');
+    cielo.addColorStop(0.49, '#4a443d');
+    cielo.addColorStop(0.5, '#221d19');
+    cielo.addColorStop(0.63, '#3c342d');
+    cielo.addColorStop(0.73, '#6f6457');
+    cielo.addColorStop(0.85, '#2f2923');
+    cielo.addColorStop(1, '#554b42');
     pincel.fillStyle = cielo;
-    pincel.fillRect(0, 0, 512, 256);
+    pincel.fillRect(0, 0, 1024, 512);
 
-    // Tres focos, no un cielo liso: son ellos los que dejan la raya de brillo
-    // y el flanco en sombra que uno reconoce como metal.
     const difuminado = pincel as any;
     const antes = difuminado.filter;
-    try { difuminado.filter = 'blur(9px)'; } catch (sinFiltro) { /* sin desenfoque sigue valiendo */ }
+    try { difuminado.filter = 'blur(4px)'; } catch (sinFiltro) { /* sin desenfoque sigue valiendo */ }
+
+    // Paneles de luz, con sus huecos. El filo entre uno y otro es lo que deja
+    // la raya de brillo que uno reconoce como metal pulido.
     pincel.fillStyle = '#ffffff';
-    pincel.fillRect(48, 2, 180, 68);
-    pincel.fillStyle = '#fff0d6';
-    pincel.fillRect(312, 28, 140, 52);
+    pincel.fillRect(60, 10, 230, 86);
+    pincel.fillRect(430, 4, 200, 74);
+    pincel.fillStyle = '#fff2dc';
+    pincel.fillRect(760, 18, 180, 66);
     pincel.fillStyle = '#ffffff';
-    pincel.fillRect(0, 86, 512, 12);
-    // Banderas: sin algo oscuro arriba, el reflejo no tiene de que agarrarse.
-    pincel.fillStyle = '#28251f';
-    pincel.fillRect(248, 0, 36, 80);
-    pincel.fillRect(472, 8, 28, 68);
+    pincel.fillRect(0, 150, 1024, 16);
+    pincel.fillRect(0, 196, 1024, 7);
+
+    // Banderas: lo oscuro de arriba es tan necesario como la luz. Sin ello
+    // el reflejo no tiene contraste y la pieza se queda lavada.
+    pincel.fillStyle = '#4e4840';
+    pincel.fillRect(300, 0, 58, 128);
+    pincel.fillRect(650, 6, 44, 110);
+    pincel.fillStyle = '#39342d';
+    pincel.fillRect(960, 0, 40, 120);
+
+    // Rebote del suelo, en franjas: un ciclorama real no devuelve luz plana.
+    pincel.fillStyle = '#8c8072';
+    pincel.fillRect(0, 366, 1024, 20);
+    pincel.fillStyle = '#6a5f53';
+    pincel.fillRect(0, 404, 1024, 11);
     try { difuminado.filter = antes || 'none'; } catch (sinFiltro) { /* nada que restaurar */ }
 
     const textura = new CanvasTexture(lienzo);
@@ -295,6 +319,47 @@ export class Portada3dComponent implements AfterViewInit, OnDestroy {
     textura.wrapS = RepeatWrapping;
     textura.wrapT = RepeatWrapping;
     textura.repeat.set(3, 3);
+    return textura;
+  }
+
+  /**
+   * Veta de la madera.
+   *
+   * Un marron plano se lee como plastico pintado. La madera se reconoce por
+   * las lineas, y por que no son regulares: unas se juntan, otras se abren,
+   * y de vez en cuando aparece una mas oscura. En un cuerpo de revolucion la
+   * coordenada vertical de la textura corre a lo largo de la pieza, asi que
+   * las lineas van verticales para que la veta siga el mango.
+   */
+  private cocinarMadera(): Texture | null {
+    const lienzo = document.createElement('canvas');
+    lienzo.width = 256;
+    lienzo.height = 256;
+    const pincel = lienzo.getContext('2d');
+    if (!pincel) { return null; }
+    pincel.fillStyle = '#8a5c2e';
+    pincel.fillRect(0, 0, 256, 256);
+    for (let x = 0; x < 256; x += 1) {
+      const onda = Math.sin(x * 0.19) * 0.5 + Math.sin(x * 0.047 + 1.3) * 0.5;
+      const tono = 0.5 + onda * 0.28 + (Math.random() - 0.5) * 0.14;
+      const claro = Math.round(104 + tono * 72);
+      const medio = Math.round(62 + tono * 52);
+      const oscuro = Math.round(24 + tono * 34);
+      pincel.fillStyle = 'rgb(' + claro + ',' + medio + ',' + oscuro + ')';
+      pincel.fillRect(x, 0, 1, 256);
+    }
+    // Vetas marcadas, las que de verdad delatan que es madera.
+    for (let i = 0; i < 16; i++) {
+      const x = Math.random() * 256;
+      const ancho = 0.8 + Math.random() * 2.4;
+      pincel.fillStyle = 'rgba(46,26,10,' + (0.12 + Math.random() * 0.2).toFixed(2) + ')';
+      pincel.fillRect(x, 0, ancho, 256);
+    }
+    const textura = new CanvasTexture(lienzo);
+    textura.encoding = sRGBEncoding;
+    textura.wrapS = RepeatWrapping;
+    textura.wrapT = RepeatWrapping;
+    textura.repeat.set(2, 1);
     return textura;
   }
 

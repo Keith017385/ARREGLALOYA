@@ -1,6 +1,7 @@
 import {
   BufferGeometry,
   CatmullRomCurve3,
+  DoubleSide,
   ExtrudeGeometry,
   Group,
   LatheGeometry,
@@ -68,10 +69,10 @@ export interface EscenaDePiezas {
  * se leen como manchas pálidas.
  */
 const METALES = [
-  { color: 0xa87e36, metalness: 0.96, roughness: 0.34 },
-  { color: 0xa6abb2, metalness: 0.95, roughness: 0.26 },
-  { color: 0xa0522c, metalness: 0.94, roughness: 0.44 },
-  { color: 0x817d76, metalness: 0.91, roughness: 0.5 }
+  { color: 0xb08334, metalness: 0.97, roughness: 0.24 },
+  { color: 0xafb4bb, metalness: 0.96, roughness: 0.18 },
+  { color: 0xa85528, metalness: 0.95, roughness: 0.3 },
+  { color: 0x8b8781, metalness: 0.92, roughness: 0.36 }
 ];
 
 /**
@@ -79,10 +80,13 @@ const METALES = [
  * y madera contra el acero es parte de lo que hace que se lea como real.
  */
 const MANGOS = [
-  { color: 0x5a2316, roughness: 0.48 },
-  { color: 0x23211e, roughness: 0.64 },
-  { color: 0x6b4420, roughness: 0.56 }
+  { color: 0x4a150c, roughness: 0.44 },
+  { color: 0x1c1a18, roughness: 0.66 },
+  { color: 0x6f4520, roughness: 0.58 }
 ];
+
+/** Vidrio esmerilado de la bombilla: opaco, que aqui no hay refraccion. */
+const VIDRIO = { color: 0xf1e8d6, roughness: 0.3 };
 
 /** Sucesión reproducible: la misma composición en cada visita y en la defensa. */
 function azarEstable(semilla: number): () => number {
@@ -163,6 +167,9 @@ function rosca(radio: number, alto: number, vueltas: number, grueso: number, des
 interface Parte {
   geometria: BufferGeometry;
   mango?: boolean;
+  vidrio?: boolean;
+  /** Se ve por las dos caras: el interior de un tubo es una de ellas. */
+  hueco?: boolean;
 }
 
 interface Modelo {
@@ -183,6 +190,31 @@ interface Modelo {
    * la luz para que se lea como acero.
    */
   inclinacion?: number;
+  /** Agarre elegido a mano: el de una llana es de madera, no de goma negra. */
+  mangoIndice?: number;
+  /** Metal elegido a mano, cuando el acero no es lo que toca. */
+  metalIndice?: number;
+}
+
+/**
+ * Estria un cuerpo de revolucion: empuja cada vertice hacia fuera segun el
+ * angulo, dejando los lobulos del agarre. Un mango liso no existe; es
+ * justo lo que hacia que el destornillador pareciera un frasco.
+ */
+function estriar(geometria: BufferGeometry, lobulos: number, hondura: number): BufferGeometry {
+  const posicion = geometria.attributes.position as any;
+  for (let i = 0; i < posicion.count; i++) {
+    const x = posicion.getX(i);
+    const z = posicion.getZ(i);
+    const radio = Math.sqrt(x * x + z * z);
+    if (radio < 0.0005) { continue; }
+    const factor = 1 + hondura * Math.cos(Math.atan2(z, x) * lobulos);
+    posicion.setX(i, x * factor);
+    posicion.setZ(i, z * factor);
+  }
+  posicion.needsUpdate = true;
+  geometria.computeVertexNormals();
+  return geometria;
 }
 
 /** Perfil de agarre: barrigudo en el centro y con los extremos redondeados. */
@@ -207,6 +239,8 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
   const guardar = (g: BufferGeometry) => { geometrias.push(g); return g; };
   const metal = (g: BufferGeometry): Parte => ({ geometria: guardar(g) });
   const agarre = (g: BufferGeometry): Parte => ({ geometria: guardar(g), mango: true });
+  const cristal = (g: BufferGeometry): Parte => ({ geometria: guardar(g), vidrio: true });
+  const interior = (g: BufferGeometry): Parte => ({ geometria: guardar(g), hueco: true });
 
   // Perno: cabeza hexagonal biselada, vástago con el cuello redondeado y rosca.
   const cabezaPerno = prisma(hexagono(0.168), 0.105, 0.019, true);
@@ -221,7 +255,7 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
   const tuercaGeo = prisma(perforar(hexagono(0.178), 0.094), 0.138, 0.017, false);
 
   // Arandela: disco perforado y fino, con el canto matado.
-  const arandelaGeo = prisma(perforar(circulo(0.176), 0.083), 0.04, 0.0095, false);
+  const arandelaGeo = prisma(perforar(circulo(0.176), 0.083), 0.054, 0.014, false);
 
   // Tornillo: cabeza avellanada, cuello cónico, punta y rosca.
   const tornilloGeo = new LatheGeometry([
@@ -233,72 +267,135 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
   const hiloTornillo = rosca(0.0615, 0.31, 13, 0.008, 0.152);
 
   // --- Herramientas ---------------------------------------------------------
-  // Unas tuercas no dicen a que se dedica la casa. Estas tres si: la llana es
-  // albanileria, el destornillador electricidad, y el codo roscado plomeria.
-  // Se modelan con el mismo listan que los tornillos (chaflan, revolucion y
-  // rosca) para que no canten al lado de ellos.
+  // Unas tuercas no dicen a que se dedica la casa. Estas si: maceta y llana
+  // son albanileria, destornillador y bombilla electricidad, y codo y llave
+  // fija plomeria. Se modelan con el mismo listan que la tornilleria
+  // (chaflan, revolucion y rosca) para que no canten al lado de ella.
 
-  // Llana de albanil: hoja que se afila hacia la punta, puente y agarre encima.
+  // Llana de albanil: hoja que se afila, puente y agarre de madera con virola.
   const hojaLlana = new Shape();
-  hojaLlana.moveTo(-0.46, -0.21);
-  hojaLlana.quadraticCurveTo(-0.52, 0, -0.46, 0.21);
-  hojaLlana.lineTo(0.16, 0.135);
-  hojaLlana.quadraticCurveTo(0.5, 0.05, 0.5, 0);
-  hojaLlana.quadraticCurveTo(0.5, -0.05, 0.16, -0.135);
+  hojaLlana.moveTo(-0.44, -0.235);
+  hojaLlana.quadraticCurveTo(-0.53, 0, -0.44, 0.235);
+  hojaLlana.lineTo(0.1, 0.152);
+  hojaLlana.quadraticCurveTo(0.46, 0.058, 0.49, 0);
+  hojaLlana.quadraticCurveTo(0.46, -0.058, 0.1, -0.152);
   hojaLlana.closePath();
-  const llanaHoja = prisma(hojaLlana, 0.026, 0.009, false);
-  const puente = new LatheGeometry([
-    new Vector2(0, 0), new Vector2(0.034, 0.012), new Vector2(0.034, 0.16), new Vector2(0, 0.172)
+  const llanaHoja = prisma(hojaLlana, 0.034, 0.013, false);
+  const puenteLlana = new LatheGeometry([
+    new Vector2(0, 0), new Vector2(0.036, 0.014), new Vector2(0.03, 0.1), new Vector2(0.03, 0.15)
   ], 18);
-  puente.rotateX(Math.PI / 2);
-  puente.translate(-0.12, 0, 0.015);
-  const agarreLlana = mangoCilindrico(0.44, 0.075, 0.18);
+  puenteLlana.rotateX(Math.PI / 2);
+  puenteLlana.translate(-0.11, 0, 0.015);
+  const virolaLlana = new LatheGeometry([
+    new Vector2(0.034, 0.15), new Vector2(0.056, 0.165), new Vector2(0.056, 0.2), new Vector2(0.04, 0.21)
+  ], 20);
+  virolaLlana.rotateX(Math.PI / 2);
+  virolaLlana.translate(-0.11, 0, 0.015);
+  const agarreLlana = estriar(mangoCilindrico(0.42, 0.075, 0.16), 5, 0.07);
   agarreLlana.rotateZ(Math.PI / 2);
-  agarreLlana.translate(-0.12, 0, 0.215);
+  agarreLlana.translate(-0.11, 0, 0.245);
 
-  // Destornillador: agarre de goma, vastago de acero y punta plana de verdad.
-  const agarreDestor = mangoCilindrico(0.54, 0.135, 0.2);
-  agarreDestor.translate(0, 0.3, 0);
-  const cuelloDestor = new LatheGeometry([
-    new Vector2(0, 0.075), new Vector2(0.056, 0.06), new Vector2(0.042, 0.015), new Vector2(0.038, -0.02)
-  ], 22);
+  // Destornillador: agarre estriado, virola de laton, vastago y punta plana.
+  const agarreDestor = estriar(mangoCilindrico(0.5, 0.132, 0.2), 6, 0.115);
+  agarreDestor.translate(0, 0.33, 0);
+  const virolaDestor = new LatheGeometry([
+    new Vector2(0.044, 0.125), new Vector2(0.063, 0.106), new Vector2(0.063, 0.024), new Vector2(0.044, 0.006)
+  ], 24);
   const vastagoDestor = new LatheGeometry([
-    new Vector2(0.038, -0.02), new Vector2(0.038, -0.46), new Vector2(0.034, -0.5)
+    new Vector2(0, 0.062), new Vector2(0.036, 0.05), new Vector2(0.036, -0.46), new Vector2(0.032, -0.5)
   ], 22);
   const puntaDestor = new LatheGeometry([
-    new Vector2(0.034, -0.5), new Vector2(0.05, -0.57), new Vector2(0.05, -0.64), new Vector2(0, -0.645)
+    new Vector2(0.032, -0.5), new Vector2(0.048, -0.57), new Vector2(0.048, -0.645), new Vector2(0, -0.652)
   ], 20);
   puntaDestor.scale(1.5, 1, 0.4);
 
   // Codo de tuberia: cuarto de vuelta con sus dos collarines roscados.
-  const codo = new TorusGeometry(0.3, 0.092, 18, 26, Math.PI / 2);
-  const perfilCollar = [
-    new Vector2(0.092, 0), new Vector2(0.126, 0.008), new Vector2(0.126, 0.082), new Vector2(0.092, 0.09)
-  ];
-  const collarA = new LatheGeometry(perfilCollar, 26);
-  collarA.rotateX(Math.PI);
+  const codo = new TorusGeometry(0.3, 0.092, 18, 30, Math.PI / 2);
+  // Pared interior: le da fondo a la boca. Sin ella el tubo parece macizo.
+  const codoHueco = new TorusGeometry(0.3, 0.063, 14, 32, Math.PI / 2 + 0.34);
+  codoHueco.rotateZ(-0.17);
+  const collarA = new LatheGeometry([
+    new Vector2(0.063, -0.095), new Vector2(0.128, -0.086), new Vector2(0.128, -0.01), new Vector2(0.092, 0)
+  ], 28);
   collarA.translate(0.3, 0, 0);
-  const collarB = new LatheGeometry(perfilCollar, 26);
+  const collarB = new LatheGeometry([
+    new Vector2(0.063, 0.095), new Vector2(0.128, 0.086), new Vector2(0.128, 0.01), new Vector2(0.092, 0)
+  ], 28);
   collarB.rotateZ(Math.PI / 2);
   collarB.translate(0, 0.3, 0);
-  const hiloCodo = rosca(0.1, 0.07, 3, 0.011, -0.012);
+  const hiloCodo = rosca(0.102, 0.062, 2.6, 0.01, -0.018);
   hiloCodo.translate(0.3, 0, 0);
-  for (const g of [codo, collarA, collarB, hiloCodo]) { g.translate(-0.15, -0.15, 0); }
+  for (const g of [codo, codoHueco, collarA, collarB, hiloCodo]) { g.translate(-0.15, -0.15, 0); }
+
+  // Maceta de albanil: cabeza de acero con las caras abombadas y mango de madera.
+  const perfilMaceta = new Shape();
+  perfilMaceta.moveTo(-0.25, -0.12);
+  perfilMaceta.lineTo(0.25, -0.12);
+  perfilMaceta.quadraticCurveTo(0.3, 0, 0.25, 0.12);
+  perfilMaceta.lineTo(-0.25, 0.12);
+  perfilMaceta.quadraticCurveTo(-0.3, 0, -0.25, -0.12);
+  perfilMaceta.closePath();
+  const cabezaMaceta = prisma(perfilMaceta, 0.21, 0.017, false);
+  cabezaMaceta.translate(0, 0.33, 0);
+  const mangoMaceta = estriar(mangoCilindrico(0.66, 0.058, 0.1), 4, 0.03);
+  mangoMaceta.translate(0, -0.08, 0);
+
+  // Llave fija: barra con la boca abierta en un extremo.
+  const formaLlave = new Shape();
+  formaLlave.moveTo(-0.5, -0.048);
+  formaLlave.lineTo(0.06, -0.064);
+  formaLlave.lineTo(0.13, -0.114);
+  formaLlave.lineTo(0.37, -0.114);
+  formaLlave.lineTo(0.435, -0.07);
+  formaLlave.lineTo(0.3, -0.037);
+  formaLlave.lineTo(0.3, 0.037);
+  formaLlave.lineTo(0.435, 0.07);
+  formaLlave.lineTo(0.37, 0.114);
+  formaLlave.lineTo(0.13, 0.114);
+  formaLlave.lineTo(0.06, 0.064);
+  formaLlave.lineTo(-0.5, 0.048);
+  formaLlave.quadraticCurveTo(-0.57, 0, -0.5, -0.048);
+  formaLlave.closePath();
+  const llaveFija = prisma(formaLlave, 0.078, 0.019, false);
+
+  // Bombilla: ampolla esmerilada y casquillo de laton con su rosca.
+  const ampolla = new LatheGeometry([
+    new Vector2(0, 0.35), new Vector2(0.085, 0.335), new Vector2(0.153, 0.255),
+    new Vector2(0.176, 0.15), new Vector2(0.152, 0.048), new Vector2(0.1, -0.022),
+    new Vector2(0.084, -0.062)
+  ], 28);
+  const casquillo = new LatheGeometry([
+    new Vector2(0.084, -0.062), new Vector2(0.089, -0.1), new Vector2(0.089, -0.25),
+    new Vector2(0.062, -0.295), new Vector2(0, -0.302)
+  ], 24);
+  const hiloBombilla = rosca(0.095, 0.14, 4.5, 0.012, -0.105);
 
   return {
     geometrias,
     modelos: [
       {
-        partes: [metal(llanaHoja), metal(puente), agarre(agarreLlana)],
-        centrado: -0.08, escala: 0.78, herramienta: true, plano: true, inclinacion: -0.42
+        partes: [metal(llanaHoja), metal(puenteLlana), metal(virolaLlana), agarre(agarreLlana)],
+        centrado: -0.06, escala: 0.76, herramienta: true, plano: true, inclinacion: -0.42, mangoIndice: 2
       },
       {
-        partes: [agarre(agarreDestor), metal(cuelloDestor), metal(vastagoDestor), metal(puntaDestor)],
-        centrado: 0.1, escala: 0.85, herramienta: true
+        partes: [agarre(agarreDestor), metal(virolaDestor), metal(vastagoDestor), metal(puntaDestor)],
+        centrado: 0.08, escala: 0.84, herramienta: true, mangoIndice: 0
       },
       {
-        partes: [metal(codo), metal(collarA), metal(collarB), metal(hiloCodo)],
-        centrado: 0, escala: 1.05, herramienta: true
+        partes: [metal(codo), interior(codoHueco), metal(collarA), metal(collarB), metal(hiloCodo)],
+        centrado: 0, escala: 1.02, herramienta: true
+      },
+      {
+        partes: [metal(cabezaMaceta), agarre(mangoMaceta)],
+        centrado: -0.06, escala: 0.8, herramienta: true, mangoIndice: 2
+      },
+      {
+        partes: [metal(llaveFija)],
+        centrado: 0, escala: 0.88, herramienta: true, plano: true
+      },
+      {
+        partes: [cristal(ampolla), metal(casquillo), metal(hiloBombilla)],
+        centrado: 0, escala: 0.86, herramienta: true, metalIndice: 0
       },
       { partes: [metal(cabezaPerno), metal(vastago), metal(hiloPerno)], centrado: 0.22, escala: 1 },
       { partes: [metal(tuercaGeo)], centrado: 0, escala: 1, plano: true },
@@ -316,7 +413,7 @@ function catalogoDeModelos(): { modelos: Modelo[]; geometrias: BufferGeometry[] 
  * el temblor dentro de cada celda evita que se note la rejilla.
  */
 function repartir(azar: () => number, anchoX: number, altoY: number): Array<{ x: number; y: number }> {
-  const columnas = 4;
+  const columnas = 5;
   const filas = 3;
   const celdas: Array<{ x: number; y: number }> = [];
   for (let f = 0; f < filas; f++) {
@@ -324,15 +421,15 @@ function repartir(azar: () => number, anchoX: number, altoY: number): Array<{ x:
       const centroX = ((c + 0.5) / columnas - 0.5) * 2 * anchoX;
       const centroY = ((f + 0.5) / filas - 0.5) * 2 * altoY;
       celdas.push({
-        x: centroX + entre(azar, -0.3, 0.3) * (anchoX / columnas),
-        y: centroY + entre(azar, -0.32, 0.32) * (altoY / filas)
+        x: centroX + entre(azar, -0.2, 0.2) * (anchoX / columnas),
+        y: centroY + entre(azar, -0.22, 0.22) * (altoY / filas)
       });
     }
   }
   return celdas;
 }
 
-export function construirPiezas(cantidad = 10, semilla = 20261214, microRelieve?: Texture | null): EscenaDePiezas {
+export function construirPiezas(cantidad = 14, semilla = 20261214, microRelieve?: Texture | null, madera?: Texture | null): EscenaDePiezas {
   const azar = azarEstable(semilla);
   const { modelos, geometrias } = catalogoDeModelos();
   const materiales = METALES.map(receta => new MeshStandardMaterial({
@@ -340,15 +437,34 @@ export function construirPiezas(cantidad = 10, semilla = 20261214, microRelieve?
     metalness: receta.metalness,
     roughness: receta.roughness,
     roughnessMap: microRelieve || null,
-    envMapIntensity: 1.85
+    envMapIntensity: 2.0
   }));
-  const mangos = MANGOS.map(receta => new MeshStandardMaterial({
-    color: receta.color,
+  const vidrio = new MeshStandardMaterial({
+    color: VIDRIO.color,
+    metalness: 0.0,
+    roughness: VIDRIO.roughness,
+    emissive: 0xffdca8,
+    emissiveIntensity: 0.3,
+    envMapIntensity: 1.3
+  });
+  const mangos = MANGOS.map((receta, indice) => new MeshStandardMaterial({
+    // El ultimo es la madera: lleva su veta, y entonces el color base sube a
+    // blanco para no teñirla dos veces.
+    color: indice === 2 && madera ? 0xffffff : receta.color,
+    map: indice === 2 ? madera || null : null,
     metalness: 0.02,
     roughness: receta.roughness,
     roughnessMap: microRelieve || null,
     envMapIntensity: 0.42
   }));
+  const metalHueco = new MeshStandardMaterial({
+    color: 0x322f2b,
+    metalness: 0.55,
+    roughness: 0.78,
+    roughnessMap: microRelieve || null,
+    envMapIntensity: 0.3,
+    side: DoubleSide
+  });
 
   // Las herramientas van primero y siempre: son las que explican a que se
   // dedica la casa. La tornilleria rellena lo que quede.
@@ -361,7 +477,7 @@ export function construirPiezas(cantidad = 10, semilla = 20261214, microRelieve?
   // tres bien separadas y fuera de la ultima columna, que es la que se corta
   // contra el borde: una herramienta a medias no explica nada.
   const celdas = repartir(azar, 1, 1.76);
-  const paraHerramientas = [1, 6, 8];
+  const paraHerramientas = [1, 3, 5, 7, 11, 13];
   const libres: number[] = [];
   for (let c = 0; c < celdas.length; c++) {
     if (paraHerramientas.indexOf(c) < 0) { libres.push(c); }
@@ -393,12 +509,17 @@ export function construirPiezas(cantidad = 10, semilla = 20261214, microRelieve?
     const modelo = i < herramientas.length
       ? herramientas[i]
       : tornilleria[(i - herramientas.length) % tornilleria.length];
-    const material = modelo.herramienta ? materiales[1] : materiales[turnos[i]];
-    const mango = mangos[turnos[i] % mangos.length];
+    const material = modelo.herramienta
+      ? materiales[modelo.metalIndice === undefined ? 1 : modelo.metalIndice]
+      : materiales[turnos[i]];
+    const mango = mangos[modelo.mangoIndice === undefined ? turnos[i] % mangos.length : modelo.mangoIndice];
 
     const interior = new Group();
     for (const parte of modelo.partes) {
-      const malla = new Mesh(parte.geometria, parte.mango ? mango : material);
+      const malla = new Mesh(
+        parte.geometria,
+        parte.hueco ? metalHueco : parte.vidrio ? vidrio : parte.mango ? mango : material
+      );
       malla.castShadow = true;
       malla.receiveShadow = true;
       interior.add(malla);
@@ -419,7 +540,7 @@ export function construirPiezas(cantidad = 10, semilla = 20261214, microRelieve?
     const poseY = modelo.plano ? entre(azar, -abanico, abanico) : entre(azar, 0, Math.PI * 2);
     const poseZ = entre(azar, -abanico, abanico);
     objeto.rotation.set(poseX, poseY, poseZ);
-    objeto.scale.setScalar(entre(azar, 1.18, 1.56) * modelo.escala);
+    objeto.scale.setScalar(entre(azar, 0.9, 1.16) * modelo.escala);
 
     grupo.add(objeto);
     piezas.push({
@@ -447,6 +568,8 @@ export function construirPiezas(cantidad = 10, semilla = 20261214, microRelieve?
       geometrias.forEach(geometria => geometria.dispose());
       materiales.forEach(material => material.dispose());
       mangos.forEach(material => material.dispose());
+      vidrio.dispose();
+      metalHueco.dispose();
     }
   };
 }

@@ -54,6 +54,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   private consultaTrabajadores?: Subscription;
   cargando = false; error = ''; filtros = false; categoriaActiva = '';
   seleccion = 'Plomería'; modal = ''; menuAbierto = false;
+  sugerenciasAbiertas = false; sugerenciaActiva = -1;
   private categoriaIdActiva = '';
   trabajador: TrabajadorCatalogo = { id: '', nombre: '', zonaId: '', zona: '', opiniones: 0, puntuacion: null, trabajosCompletados: 0 };
   trabajadorElegido: TrabajadorCatalogo | null = null;
@@ -636,6 +637,42 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.cargar();
   }
   filtrar(categoria: string) { this.filtros = false; this.categoriaActiva = categoria; this.q = categoria; this.cargar(); }
+  alEscribir(texto: string): void {
+    this.q = texto;
+    this.sugerenciaActiva = -1;
+    this.sugerenciasAbiertas = true;
+  }
+  get sugerencias(): Categoria[] {
+    const texto = this.sinTildes(this.q.trim());
+    if (!texto) { return this.catalogoCompleto; }
+    return this.catalogoCompleto.filter(opcion => this.sinTildes(opcion.nombre).indexOf(texto) >= 0);
+  }
+  get sugerenciasVisibles(): boolean {
+    return this.sugerenciasAbiertas && this.sugerencias.length > 0;
+  }
+  moverSugerencia(paso: number, evento: Event): void {
+    const total = this.sugerencias.length;
+    if (!total) { return; }
+    evento.preventDefault();
+    this.sugerenciasAbiertas = true;
+    const siguiente = this.sugerenciaActiva + paso;
+    this.sugerenciaActiva = siguiente < 0 ? total - 1 : siguiente >= total ? 0 : siguiente;
+  }
+  confirmarSugerencia(evento: Event): void {
+    const opcion = this.sugerenciasVisibles ? this.sugerencias[this.sugerenciaActiva] : null;
+    if (!opcion) { return; }
+    evento.preventDefault();
+    this.elegirSugerencia(opcion.nombre);
+  }
+  elegirSugerencia(nombre: string): void {
+    this.q = nombre;
+    this.sugerenciasAbiertas = false;
+    this.sugerenciaActiva = -1;
+    this.buscar();
+  }
+  private sinTildes(texto: string): string {
+    return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  }
   elegir(categoria: Categoria) {
     this.seleccion = categoria.nombre;
     this.categoriaIdActiva = categoria.id;

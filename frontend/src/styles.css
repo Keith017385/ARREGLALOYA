@@ -1683,9 +1683,22 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--primary); }
 .home-search { display: block; width: 100%; max-width: 650px; padding: 0; border: 0; background: transparent; }
 .home-search > label { display: inline-block; margin-bottom: 7px; font-size: .875rem; color: var(--ink); font-weight: 700; }
 .home-search-row { display: flex; gap: 8px; min-width: 0; }
-.home-search-row > input {
-  flex: 1 1 0; min-width: 0; min-height: 46px; padding: 10px 12px;
+.home-search-row .search-field { position: relative; flex: 1 1 0; min-width: 0; }
+.home-search-row .search-field input {
+  width: 100%; min-width: 0; min-height: 46px; padding: 10px 12px;
   border: 1px solid var(--palette-navy); border-radius: 7px; background: var(--surface); font-size: 1rem;
+}
+.search-suggestions {
+  position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0;
+  margin: 0; padding: 4px; list-style: none; max-height: 232px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 7px;
+  box-shadow: 0 12px 28px rgba(63, 42, 32, .16);
+}
+.search-suggestions li {
+  padding: 10px 12px; border-radius: 5px; cursor: pointer; color: var(--ink); font-size: .95rem;
+}
+.search-suggestions li:hover, .search-suggestions li.active {
+  background: var(--secondary-container); color: var(--primary);
 }
 .home-search-row > .btn { box-shadow: none; min-height: 46px; }
 .home-directory { max-width: 1186px; margin: 0 auto; padding: 12px 22px 20px; }
@@ -2365,7 +2378,7 @@ footer.site-footer > small { grid-column: 3; grid-row: 2; justify-self: end; whi
   color: inherit;
 }
 .home-entry .home-assurance svg { color: var(--brand-lilac); }
-.home-entry .home-search-row > input:focus-visible {
+.home-entry .home-search-row input:focus-visible {
   outline: 3px solid var(--brand-lilac);
   outline-offset: 3px;
 }

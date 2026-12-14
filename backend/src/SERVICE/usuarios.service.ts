@@ -40,6 +40,8 @@ import{DatosRegistro, PerfilUsuario} from '../CORE/usuarios/usuario';
         telefono: perfil.telefono,
         correoContacto: perfil.correoContacto,
         direccion: perfil.direccion,
+        zonaId: perfil.zonaId,
+        zonaNombre: perfil.zonaNombre,
     }
 
   }
@@ -60,11 +62,19 @@ import{DatosRegistro, PerfilUsuario} from '../CORE/usuarios/usuario';
     if (correoContacto && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoContacto)) {
       throw new BadRequestException('El correo de contacto no es válido.');
     }
+    const zonaId = opcional(datos.zonaId, 19);
+    if (zonaId && (!/^[1-9][0-9]{0,18}$/.test(zonaId) || BigInt(zonaId) > 9223372036854775807n)) {
+      throw new BadRequestException('Selecciona una zona válida.');
+    }
+    if (zonaId && !(await this.usuariosRepository.zonasRegistro()).some(zona => zona.id === zonaId)) {
+      throw new BadRequestException('La zona seleccionada no está disponible.');
+    }
     const cambios = {
       nombre: datos.nombre.trim(),
       telefono: opcional(datos.telefono, 30),
       direccion: opcional(datos.direccion, 500),
       correoContacto,
+      zonaId,
     };
     if (!await this.usuariosRepository.editarPerfil(usuarioId, cambios)) {
       throw new NotFoundException('Perfil activo no encontrado.');

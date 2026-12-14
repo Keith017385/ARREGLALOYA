@@ -12,6 +12,7 @@ interface TrabajadorCatalogo {
   zona: string;
   opiniones: number;
   puntuacion: string | null;
+  trabajosCompletados: number;
 }
 interface TrabajadorConocido extends TrabajadorCatalogo {
   reservasCompartidas: number;
@@ -28,10 +29,12 @@ interface PerfilCuenta {
   telefono: string | null;
   correoContacto: string | null;
   direccion: string | null;
+  zonaId: string | null;
+  zonaNombre: string | null;
 }
 
 interface ZonaRegistro { id: string; nombre: string; }
-interface SeccionPanel { vista: string; titulo: string; detalle: string; navTitulo?: string; }
+interface SeccionPanel { vista: string; titulo: string; detalle: string; navTitulo?: string; sinPendientes?: boolean; }
 interface CredencialesCuenta {
   nombre: string;
   identificadorAcceso: string;
@@ -52,7 +55,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   cargando = false; error = ''; filtros = false; categoriaActiva = '';
   seleccion = 'Plomería'; modal = ''; menuAbierto = false;
   private categoriaIdActiva = '';
-  trabajador: TrabajadorCatalogo = { id: '', nombre: '', zonaId: '', zona: '', opiniones: 0, puntuacion: null };
+  trabajador: TrabajadorCatalogo = { id: '', nombre: '', zonaId: '', zona: '', opiniones: 0, puntuacion: null, trabajosCompletados: 0 };
   trabajadorElegido: TrabajadorCatalogo | null = null;
   trabajadores: TrabajadorCatalogo[] = [];
   trabajadoresCargando = false;
@@ -65,6 +68,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   // Vistas de casos de uso: cada API valida permisos en el servidor.
   tipoOperacion = '';
   reservaIdOperacion = '';
+  reservaRevisionInicial = '';
   reservaIdConsulta = '';
   calificacionIdParaOpinion = '';
   rolFinalizacion: 'cliente' | 'trabajador' = 'cliente';
@@ -72,7 +76,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   cuenta: PerfilCuenta | null = null;
   private destinoInicialEspecifico = false;
-  datosPerfil = { nombre: '', telefono: '', correoContacto: '', direccion: '' };
+  datosPerfil = { nombre: '', telefono: '', correoContacto: '', direccion: '', zonaId: '' };
   credenciales: CredencialesCuenta = {
     nombre: '', identificadorAcceso: '', contrasena: '', rol: 'cliente', zonaId: '', telefono: '', correoContacto: '', direccion: '',
   };
@@ -104,6 +108,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       { vista: 'gestion-devoluciones-super', titulo: 'Devoluciones escaladas', navTitulo: 'Devoluciones', detalle: 'Revisa el mismo expediente e historial que Administración escaló.' },
       { vista: 'revisiones-asistencia', titulo: 'Revisión de casos escalados', navTitulo: 'Revisiones', detalle: 'Resuelve revisiones excepcionales de asistencia.' },
       { vista: 'candidatos-asistencia', titulo: 'Casos para escalar', navTitulo: 'Escalamientos', detalle: 'Supervisa casos que requieren intervención global.' },
+      { vista: 'cuenta-transferencia', titulo: 'Cuenta de transferencia', navTitulo: 'Cuenta', detalle: 'Edita los datos y el QR con que los clientes pagan el anticipo.', sinPendientes: true },
     ],
   };
   readonly seccionesTrabajador: SeccionPanel[] = [
@@ -143,10 +148,25 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   abrirPerfil(): void {
     if (!this.cuenta) return;
-    const { nombre, telefono, correoContacto, direccion } = this.cuenta;
-    this.datosPerfil = { nombre, telefono: telefono || '', correoContacto: correoContacto || '', direccion: direccion || '' };
+    const { nombre, telefono, correoContacto, direccion, zonaId } = this.cuenta;
+    this.datosPerfil = { nombre, telefono: telefono || '', correoContacto: correoContacto || '', direccion: direccion || '', zonaId: zonaId || '' };
     this.errorCuenta = '';
     this.modal = 'editar-perfil';
+    if (this.tieneRol('cliente') && !this.tieneRol('trabajador') && !this.zonasRegistro.length && !this.cargandoZonasRegistro) {
+      this.cargandoZonasRegistro = true;
+      this.errorZonasRegistro = '';
+      this.http.get<ZonaRegistro[]>('/api/usuarios/zonas').subscribe(
+        zonas => {
+          this.zonasRegistro = zonas || [];
+          this.cargandoZonasRegistro = false;
+          if (!this.zonasRegistro.length) this.errorZonasRegistro = 'No hay zonas disponibles.';
+        },
+        () => {
+          this.cargandoZonasRegistro = false;
+          this.errorZonasRegistro = 'No pudimos cargar las zonas. Intenta de nuevo.';
+        }
+      );
+    }
   }
 
   guardarPerfil(): void {
@@ -284,7 +304,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
 
   private tieneDestinoInicial(parametros: URLSearchParams): boolean {
     const clavesReserva = ['reserva', 'calificarReserva', 'reclamoReserva', 'asistenciaReserva',
-      'cancelarReserva', 'cancelarServicio', 'modificarReserva', 'finalizarReserva'];
+      'cancelarReserva', 'cancelarServicio', 'modificarReserva', 'finalizarReserva', 'revisionReserva'];
     if (clavesReserva.some(clave => {
       const id = parametros.get(clave);
       return !!id && /^[1-9][0-9]{0,18}$/.test(id);
@@ -304,6 +324,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
   ngOnInit(): void {
     const parametros = new URLSearchParams(window.location.search);
     this.destinoInicialEspecifico = this.tieneDestinoInicial(parametros);
+    const reservaRevision = parametros.get('revisionReserva');
+    this.reservaRevisionInicial = reservaRevision && /^[1-9][0-9]{0,18}$/.test(reservaRevision) ? reservaRevision : '';
+    if (this.reservaRevisionInicial) this.navegar('solicitud');
     this.cargarCuenta(true);
     const casosReserva: Array<[string, string]> = [
       ['reserva', 'pago'],
@@ -363,21 +386,37 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.tipoOperacion = operacion;
   }
 
+  /**
+   * Una operación es del trabajador cuando la abrió desde su panel. Al volver
+   * se le devuelve allí, no a las solicitudes del cliente.
+   */
   get operacionTrabajador(): boolean {
-    return this.tipoOperacion === 'cancelacion-trabajador' ||
-      (['modificacion', 'pago'].includes(this.tipoOperacion) && this.tieneRol('trabajador') && !this.tieneRol('cliente'));
+    return this.tipoOperacion === 'cancelacion-trabajador'
+      || (this.tipoOperacion === 'finalizacion' && this.rolFinalizacion === 'trabajador')
+      || (['modificacion', 'pago'].includes(this.tipoOperacion) && this.tieneRol('trabajador') && !this.tieneRol('cliente'));
   }
 
+  /** Parámetro de la URL que abrió cada operación, para retirarlo al volver. */
+  private static readonly CLAVE_DE_OPERACION: { [operacion: string]: string } = {
+    pago: 'reserva',
+    modificacion: 'modificarReserva',
+    cancelacion: 'cancelarReserva',
+    'cancelacion-trabajador': 'cancelarServicio',
+    finalizacion: 'finalizarReserva',
+  };
+
   volverDeOperacion(): void {
-    const eraPago = this.tipoOperacion === 'pago';
-    const eraModificacion = this.tipoOperacion === 'modificacion';
-    const eraCancelacionTrabajador = this.tipoOperacion === 'cancelacion-trabajador';
+    const operacion = this.tipoOperacion;
     const eraTrabajador = this.operacionTrabajador;
-    const eraCancelacion = eraCancelacionTrabajador || this.tipoOperacion === 'cancelacion';
+    const eraFinalizacionTrabajador = operacion === 'finalizacion' && this.rolFinalizacion === 'trabajador';
+    const clave = AppComponent.CLAVE_DE_OPERACION[operacion];
     this.tipoOperacion = '';
-    if (eraPago || eraCancelacion || eraModificacion) {
+    // La finalización solo limpia la URL cuando la abrió el trabajador: el
+    // cliente sigue con su parámetro para poder recargar la misma pantalla.
+    if (clave && (operacion !== 'finalizacion' || eraFinalizacionTrabajador)) {
       const url = new URL(window.location.href);
-      url.searchParams.delete(eraPago ? 'reserva' : eraModificacion ? 'modificarReserva' : (eraCancelacionTrabajador ? 'cancelarServicio' : 'cancelarReserva'));
+      url.searchParams.delete(clave);
+      if (eraFinalizacionTrabajador) url.searchParams.delete('rol');
       window.history.replaceState(null, '', url.toString());
     }
     if (eraTrabajador) this.navegar('solicitudes-trabajador');
@@ -516,6 +555,12 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
     if (this.areaAdministrativa) { this.cargarResumenAdministrativo(this.areaAdministrativa); }
     if (vista === 'inicio' && (this.q || this.consultaAplicada)) { this.filtrar(''); }
+  }
+
+  regresarAPagos(): void {
+    this.tipoOperacion = '';
+    this.navegar('mis-anticipos');
+    window.history.replaceState({}, '', window.location.pathname + '?vista=mis-anticipos');
   }
 
   private obtenerCantidadPendiente(ruta: string, params?: { [param: string]: string }, filtrar?: (fila: any) => boolean): Observable<number | null> {
@@ -694,7 +739,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (vista === 'panel-administracion' || ['moderacion-opiniones', 'documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos', 'gestion-devoluciones'].includes(vista)) {
       return this.tieneRol('administrador');
     }
-    if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia', 'gestion-devoluciones-super'].includes(vista)) {
+    if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia', 'gestion-devoluciones-super', 'cuenta-transferencia'].includes(vista)) {
       return this.tieneRol('superadministrador');
     }
     return false;

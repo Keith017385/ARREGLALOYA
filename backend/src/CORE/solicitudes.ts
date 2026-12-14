@@ -1,3 +1,4 @@
+import { EvidenciaRevision } from './evidencia-revision';
 export interface ServicioSolicitado {
   categoriaId: string;
   descripcion: string;
@@ -13,6 +14,7 @@ export interface NuevaSolicitud {
 
 export interface SolicitudPublicada extends NuevaSolicitud {
   id: string;
+  reservaOrigenId?: string | null;
   creadaEn: Date;
   estado: string;
 }
@@ -32,4 +34,5 @@ export abstract class SolicitudesRepository {
   abstract modificar(usuarioId: string, solicitudId: string, cambios: CambiosSolicitud): Promise<boolean>;
   abstract historial(usuarioId: string, solicitudId: string): Promise<EventoSolicitud[] | null>;
   abstract publicar(usuarioId: string, datos: NuevaSolicitud): Promise<string>;
+  abstract publicarRevision(usuarioId: string, reservaId: string, descripcion: string, evidencias: EvidenciaRevision[]): Promise<string>;
 }

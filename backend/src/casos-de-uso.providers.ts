@@ -54,6 +54,7 @@ import { PostgresDocumentoVerificacionRepository } from './INFRASTRUCTURE/postgr
 import { DocumentoVerificacionRepository } from './CORE/documento-verificacion';
 import { SolicitudDisponibleService } from './SERVICE/solicitud-disponible.service';
 import { PostgresSolicitudDisponibleRepository } from './INFRASTRUCTURE/postgres-solicitud-disponible.repository';
+import { SolicitudDisponibleRepository } from './CORE/solicitud-disponible';
 import { CuentaTrabajadorService } from './SERVICE/cuenta-trabajador.service';
 import { PostgresCuentaTrabajadorRepository } from './INFRASTRUCTURE/postgres-cuenta-trabajador.repository';
 import { CuentaTrabajadorRepository } from './CORE/cuenta-trabajador';
@@ -87,6 +88,7 @@ import { PostgresSolicitudDesembolsoRepository } from './INFRASTRUCTURE/postgres
 
 import { OfertasTrabajadorRepository } from './CORE/ofertas-trabajador';
 import { PostgresOfertasTrabajadorRepository } from './INFRASTRUCTURE/postgres-ofertas-trabajador.repository';
+import { OfertasTrabajadorService } from './SERVICE/ofertas-trabajador.service';
 
 import { AnticipoRepository } from './CORE/anticipo.repository';
 import { AnticipoService } from './SERVICE/anticipo.service';
@@ -96,6 +98,15 @@ import { PostgresApelacionSancionRepository } from './INFRASTRUCTURE/apelacion-s
 import { SoporteClienteService } from './SERVICE/soporte-cliente.service';
 import { PostgresSoporteClienteRepository } from './INFRASTRUCTURE/postgres-soporte-cliente.repository';
 import { SoporteClienteRepository } from './CORE/soporte-cliente.repository';
+import { CuentaTransferenciaRepository } from './CORE/cuenta-transferencia';
+import { FotoPerfilRepository } from './CORE/foto-perfil';
+import { FotoPerfilService } from './SERVICE/foto-perfil.service';
+import { PostgresFotoPerfilRepository } from './INFRASTRUCTURE/postgres-foto-perfil.repository';
+import { CuentaTransferenciaService } from './SERVICE/cuenta-transferencia.service';
+import { PostgresCuentaTransferenciaRepository } from './INFRASTRUCTURE/postgres-cuenta-transferencia.repository';
+import { NotificacionesRepository } from './CORE/notificaciones';
+import { NotificacionesService } from './SERVICE/notificaciones.service';
+import { PostgresNotificacionesRepository } from './INFRASTRUCTURE/postgres-notificaciones.repository';
 import { DevolucionService } from './SERVICE/devolucion/devolucion.service';
 import { PostgresDevolucionRepository } from './INFRASTRUCTURE/devolucion/postgres-devolucion.repository';
 
@@ -137,8 +148,9 @@ export const casosDeUsoProviders: Provider[] = [
   DocumentoVerificacionService,
   { provide: DocumentoVerificacionRepository, useClass: PostgresDocumentoVerificacionRepository },
   SolicitudDisponibleService,
+  { provide: SolicitudDisponibleRepository, useClass: PostgresSolicitudDisponibleRepository },
   { provide: OfertasTrabajadorRepository, useClass: PostgresOfertasTrabajadorRepository },
-  PostgresSolicitudDisponibleRepository,
+  OfertasTrabajadorService,
   CuentaTrabajadorService,
   { provide: CuentaTrabajadorRepository, useClass: PostgresCuentaTrabajadorRepository },
   desdePostgres(CancelacionTrabajadorService, (pool) => new CancelacionTrabajadorService(new PostgresCancelacionTrabajadorRepository(pool))),
@@ -225,8 +237,13 @@ export const casosDeUsoProviders: Provider[] = [
     useFactory: (
       consulta: PostgresComplementoAnticipoRepository,
       inicio: PostgresInicioComplementoAnticipoRepository,
-    ) => new ComplementoAnticipoService(consulta, inicio),
-    inject: [PostgresComplementoAnticipoRepository, PostgresInicioComplementoAnticipoRepository],
+      cuenta: CuentaTransferenciaService,
+    ) => new ComplementoAnticipoService(consulta, inicio, cuenta),
+    inject: [
+      PostgresComplementoAnticipoRepository,
+      PostgresInicioComplementoAnticipoRepository,
+      CuentaTransferenciaService,
+    ],
   },
   desdePostgres(PostgresAnticipoRepository, (pool) => new PostgresAnticipoRepository(pool)),
   {
@@ -236,8 +253,9 @@ export const casosDeUsoProviders: Provider[] = [
   },
   {
     provide: AnticipoService,
-    useFactory: (repo: AnticipoRepository) => new AnticipoService(repo),
-    inject: [AnticipoRepository],
+    useFactory: (repo: AnticipoRepository, cuenta: CuentaTransferenciaService) =>
+      new AnticipoService(repo, cuenta),
+    inject: [AnticipoRepository, CuentaTransferenciaService],
   },
   desdePostgres(
   ApelacionSancionService,
@@ -245,4 +263,16 @@ export const casosDeUsoProviders: Provider[] = [
     new PostgresApelacionSancionRepository(pool),
   ),
 ),
+  // Bandeja de avisos. El repositorio también sostiene la escucha LISTEN, por
+  // eso se registra con useClass: así recibe los ganchos de ciclo de vida.
+  NotificacionesService,
+  { provide: NotificacionesRepository, useClass: PostgresNotificacionesRepository },
+  // Cuenta que recibe los anticipos. Antes vivía en el .env; ahora la edita
+  // superadministración y el dato tiene un contrato propio en CORE.
+  CuentaTransferenciaService,
+  { provide: CuentaTransferenciaRepository, useClass: PostgresCuentaTransferenciaRepository },
+  // Foto de perfil. Opcional para cliente y trabajador; CORE decide qué roles
+  // la exigen, y el repositorio solo trae los roles de la base.
+  FotoPerfilService,
+  { provide: FotoPerfilRepository, useClass: PostgresFotoPerfilRepository },
 ];

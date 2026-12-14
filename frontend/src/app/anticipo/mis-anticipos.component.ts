@@ -41,17 +41,19 @@ interface AnticipoCliente {
         [href]="'?finalizarReserva=' + reserva.reservaId">Confirmar finalización del servicio</a>
       <a *ngIf="reserva.estadoReserva === 'finalizada'" class="btn btn-outline"
         [href]="'?calificarReserva=' + reserva.reservaId">Calificar el servicio</a>
+      <a *ngIf="reserva.estadoReserva === 'finalizada'" class="btn btn-outline"
+        [href]="'?revisionReserva=' + reserva.reservaId">Solicitar revisión o mantenimiento</a>
       <app-proceso-anticipo *ngIf="reservaAbierta === reserva.reservaId" [reservaId]="reserva.reservaId"></app-proceso-anticipo>
     </article>
   `,
   styles: [`
     .page-heading, .reservation-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
     .page-heading { margin-bottom: 1.25rem; }
-    .eyebrow { color: #65457f; font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
-    h1, h2 { color: #173d59; margin: .35rem 0; }
-    p { color: #536d7d; }
-    .reservation, .empty { margin: 1rem 0; padding: 1.25rem; border: 1px solid #cbdbe3; border-radius: 16px; background: #fff; box-shadow: 0 6px 20px rgba(25, 58, 79, .08); }
-    .amount { padding: .55rem .75rem; border-radius: 10px; color: #533b72; background: #f1ebf7; white-space: nowrap; }
+    .eyebrow { color: #7a5636; font-size: .72rem; font-weight: 700; letter-spacing: .1em; }
+    h1, h2 { color: #3b2c20; margin: .35rem 0; }
+    p { color: #6b5745; }
+    .reservation, .empty { margin: 1rem 0; padding: 1.25rem; border: 1px solid #e1d4c2; border-radius: 16px; background: #fff; box-shadow: 0 6px 20px rgba(25, 58, 79, .08); }
+    .amount { padding: .55rem .75rem; border-radius: 10px; color: #66462c; background: #f4ecdd; white-space: nowrap; }
     .notice { padding: .85rem 1rem; border-radius: 10px; }
     .error { color: #9e334f; background: #fff0f3; }
     @media (max-width: 580px) { .page-heading, .reservation-heading { flex-direction: column; } }

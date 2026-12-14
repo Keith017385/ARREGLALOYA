@@ -42,7 +42,7 @@ import { HttpClient } from '@angular/common/http';
  <button class="btn" *ngIf="hayMas" [disabled]="ocupado" (click)="cargar(estado, true)">Ver más reportes</button>
  </ng-container>
  </section>`,
- styles: ['section {overflow-wrap:anywhere} .filtros {display:flex;align-items:center;gap:1rem;flex-wrap:wrap} .filtros label {flex:1 1 14rem} select,textarea {padding:.65rem;border:1px solid #806b99;border-radius:.6rem;background:white;color:#241835;font:inherit} article {background:white;border:1px solid #e2dbea;border-radius:1rem;margin:1rem 0} small {color:#574b68} select,textarea {min-width:0;width:100%;box-sizing:border-box} button,select {min-height:44px} article {padding: 1rem; border-bottom: 1px solid #ddd} label {display: grid; margin: 1rem 0} textarea {min-height: 5rem; font: inherit}']
+ styles: ['section {overflow-wrap:anywhere} .filtros {display:flex;align-items:center;gap:1rem;flex-wrap:wrap} .filtros label {flex:1 1 14rem} select,textarea {padding:.65rem;border:1px solid #93775c;border-radius:.6rem;background:white;color:#2e231a;font:inherit} article {background:white;border:1px solid #e9ddcb;border-radius:1rem;margin:1rem 0} small {color:#675543} select,textarea {min-width:0;width:100%;box-sizing:border-box} button,select {min-height:44px} article {padding: 1rem; border-bottom: 1px solid #ddd} label {display: grid; margin: 1rem 0} textarea {min-height: 5rem; font: inherit}']
 })
 export class ModeracionOpinionesComponent implements OnInit {
  @Input() calificacionId = '';

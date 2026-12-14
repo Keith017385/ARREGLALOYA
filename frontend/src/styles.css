@@ -2506,3 +2506,23 @@ footer.site-footer > small { grid-column: 3; grid-row: 2; justify-self: end; whi
   border-radius: .5rem;
   padding: .5rem;
 }
+
+/* Foto de perfil: la imagen al lado de sus controles, en columna si no cabe. */
+.profile-photo {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.profile-photo-controls { flex: 1 1 18rem; min-width: 0; }
+.profile-photo-image,
+.profile-photo-placeholder {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+}
+.profile-photo-image { border: 1px solid var(--line, rgba(0, 0, 0, .12)); background: #fff; }
+.profile-photo-placeholder { display: grid; place-items: center; font-size: 1.75rem; }

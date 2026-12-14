@@ -27,7 +27,7 @@ export class CuentaTransferenciaService {
     return this.repo.leerParaEdicion(actorId);
   }
 
-  guardar(actorId: string, entrada: unknown): Promise<CuentaTransferencia | null> {
+  async guardar(actorId: string, entrada: unknown): Promise<CuentaTransferencia | null> {
     return this.repo.guardar(actorId, prepararDatosCuenta(entrada));
   }
 
@@ -35,7 +35,7 @@ export class CuentaTransferenciaService {
     return this.repo.leerQr();
   }
 
-  guardarQr(actorId: string, archivo: ArchivoAdjunto): Promise<CuentaTransferencia | null> {
+  async guardarQr(actorId: string, archivo: ArchivoAdjunto): Promise<CuentaTransferencia | null> {
     return this.repo.guardarQr(actorId, prepararImagen(archivo));
   }
 

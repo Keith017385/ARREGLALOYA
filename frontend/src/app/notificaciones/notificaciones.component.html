@@ -1,0 +1,28 @@
+<button #boton class="campana" type="button" (click)="alternar()" [attr.aria-expanded]="abierta"
+        [attr.aria-label]="'Notificaciones' + (bandeja ? ', ' + bandeja.pendientes + ' sin leer' : '')">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+    <path d="M5 10a7 7 0 0 1 14 0c0 4 2 5 2 7H3c0-2 2-3 2-7M9.5 20a3 3 0 0 0 5 0M12 2v1"/>
+  </svg>
+  <span *ngIf="bandeja && bandeja.pendientes">{{ bandeja.pendientes > 99 ? '99+' : bandeja.pendientes }}</span>
+</button>
+<section *ngIf="abierta" aria-label="Bandeja de notificaciones">
+  <div class="cabecera">
+    <div><h2>Notificaciones</h2>
+      <small [class.enlinea]="conectada">{{ conectada ? 'En tiempo real' : 'Sin conexión en vivo' }}</small>
+    </div>
+    <button type="button" (click)="cerrar()" aria-label="Cerrar notificaciones">×</button>
+  </div>
+  <p *ngIf="error" role="alert">{{ error }} <button type="button" (click)="actualizar()">Actualizar</button></p>
+  <p *ngIf="!bandeja && !error" role="status">Cargando avisos…</p>
+  <ng-container *ngIf="bandeja">
+    <p *ngIf="!bandeja.avisos.length">Todavía no tienes notificaciones.</p>
+    <article *ngFor="let aviso of bandeja.avisos" [class.nueva]="!aviso.leida">
+      <strong>{{ aviso.mensaje }}</strong>
+      <div class="detalle">
+        <time [attr.datetime]="aviso.creadaEn">{{ aviso.creadaEn | date:'dd/MM/yy · HH:mm' }}</time>
+        <button *ngIf="!aviso.leida" type="button" [disabled]="leyendo" (click)="leer(aviso.id)">Marcar como leída</button>
+        <span *ngIf="aviso.leida">Leída</span>
+      </div>
+    </article>
+  </ng-container>
+</section>

@@ -111,10 +111,11 @@ async function iniciar(): Promise<void> {
   // FRONTEND_DIST: ahi sirve Angular por su cuenta con el proxy.
   const carpetaWeb = process.env.FRONTEND_DIST;
   if (carpetaWeb && existsSync(join(carpetaWeb, 'index.html'))) {
-    // Sin cache: este build de Angular no le pone hash al nombre de los
-    // archivos, asi que main.js se llama igual en todas las versiones. Si el
-    // navegador se guardara el viejo, cada despliegue tardaria en verse y
-    // podria mezclar codigo de dos versiones.
+    // Sin cache, a proposito. El build de produccion le pone hash al nombre
+    // de cada archivo y se podria cachear a lo bruto, pero el build normal no,
+    // y ahi un archivo viejo guardado taparia el despliegue nuevo o mezclaria
+    // codigo de dos versiones. Con etag el navegador pregunta y casi siempre
+    // recibe un 304, que para lo que ahorraria no vale el riesgo.
     app.useStaticAssets(carpetaWeb, { index: false, etag: true, maxAge: 0 });
     // Angular resuelve sus propias rutas, asi que cualquier GET que no sea de
     // la API ni un archivo que exista devuelve index.html y decide el

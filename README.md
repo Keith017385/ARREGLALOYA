@@ -32,9 +32,9 @@ psql -d ARREGLALOYA -v ON_ERROR_STOP=1 -f database/00_esquema_completo.sql
 ```
 
 [`00_esquema_completo.sql`](database/00_esquema_completo.sql) crea el esquema `arreglalo`
-con 68 tablas, 7 vistas, 36 funciones y disparadores, 3 dominios de dinero,
-119 claves foráneas y 90 restricciones CHECK. Incluye todas las migraciones
-hasta la 20 y no contiene datos: ninguna cuenta, contraseña ni registro de prueba.
+con 69 tablas, 7 vistas, 38 funciones y disparadores, 3 dominios de dinero,
+120 claves foráneas y 90 restricciones CHECK. Incluye todas las migraciones
+hasta la 21 y no contiene datos: ninguna cuenta, contraseña ni registro de prueba.
 
 Después, otorga al usuario de la aplicación permisos de lectura y escritura sobre
 las tablas y secuencias del esquema, sin permiso `CREATE`, y comprueba la conexión
@@ -61,6 +61,7 @@ anterior, en este orden:
 - `17_verificacion_perfil_y_soporte_cliente.sql`
 - `19_cancelacion_anticipo_revision.sql` para E13. Requiere 14 y 16. La numeración reserva 18 para moderación. Revisar [instalación, permisos y prueba](docs/cancelacion-anticipo.md).
 - `20_solicitudes_devolucion.sql`
+- `21_notificaciones.sql` · [Notificaciones en tiempo real y prueba con dos sesiones](docs/notificaciones.md)
 
 La migración 20 agrega «Mis devoluciones», la respuesta del trabajador y el historial. El plazo de respuesta es de tres días hábiles; al vencer, se registra «sin respuesta», pero Administración debe fundamentar la decisión con la evidencia disponible. Una devolución aprobada no se marca como ejecutada sin comprobante. La migración 18 queda reservada para moderación de opiniones y la 19 implementa E13.
 

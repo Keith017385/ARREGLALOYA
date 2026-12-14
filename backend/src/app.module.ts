@@ -1,3 +1,7 @@
+import { RepositorioMultas } from './CORE/multas';
+import { MultasService } from './SERVICE/multas.service';
+import { MultasRepository } from './INFRASTRUCTURE/multas.repository';
+import { MultasController } from './API/multas.controller';
 import { ModeracionOpinionesController } from './API/moderacion-opiniones.controller';
 import { NotificacionesController } from './API/notificaciones.controller';
 import {
@@ -56,6 +60,7 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
     FotoPerfilController,
     CuentaTransferenciaController,
     CuentaTransferenciaPublicaController,
+    MultasController,
     NotificacionesController,
     ModeracionOpinionesController,
     CategoriasController,
@@ -89,6 +94,6 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
     SoporteClienteController,
     DevolucionController,
   ],
-  providers: [ModeracionOpinionesService, ...casosDeUsoProviders, PropietarioTrabajadorGuard],
+  providers: [MultasService, { provide: RepositorioMultas, useClass: MultasRepository }, ModeracionOpinionesService, ...casosDeUsoProviders, PropietarioTrabajadorGuard],
 })
 export class AppModule {}

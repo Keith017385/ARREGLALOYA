@@ -76,9 +76,10 @@ El despliegue solo se lanza desde la pestaña Actions del repositorio, y eso
 **ya está limitado a quien tenga permiso de escritura** en el repositorio: el
 grupo. Un visitante no puede lanzarlo aunque vea el código.
 
-El perfil de publicación vive como secreto del repositorio. GitHub no lo
-muestra una vez guardado, ni siquiera a quien lo guardó, y lo oculta en los
-registros de ejecución.
+La entrada en Azure va por **identidad federada**, no por contraseña ni por
+perfil de publicación: no hay ninguna credencial guardada que robar ni que
+rotar. GitHub pide un testigo de corta vida en cada ejecución y Azure lo acepta
+solo si viene de la rama `main` de este repositorio.
 
 ## 3. La base de datos
 
@@ -215,17 +216,42 @@ sin pasar por ningún archivo:
 Si se cambia, todas las sesiones abiertas se cierran. No es grave, pero no
 conviene hacerlo en mitad de una demostración.
 
-## 6. El secreto de GitHub
+## 6. La identidad de GitHub
 
-En el portal, en el App Service: *Overview > Download publish profile*. Se
-descarga un `.PublishSettings`.
+Al principio esto era un perfil de publicación guardado como secreto. Dejó de
+funcionar: Azure tiene **desactivada la publicación básica** en esta
+suscripción, `scm` y `ftp` con `allow` en `false`, y sin ella el perfil
+devuelve **401**. Reactivarla seria debilitar una protección, así que la
+entrada pasó a identidad federada, que además no guarda ninguna credencial.
 
-En GitHub: *Settings > Secrets and variables > Actions > New repository
-secret*, con nombre **`AZURE_WEBAPP_PUBLISH_PROFILE`**, y como valor el
-contenido completo del archivo.
+Se monta una vez, con la CLI:
 
-Ese archivo lleva credenciales: **no se guarda en el repositorio**. Una vez
-pegado en GitHub, se borra del disco.
+```bash
+# 1. Registro de aplicación y su principal de servicio
+az ad app create --display-name "arreglaloya-despliegue-github" \
+  --sign-in-audience AzureADMyOrg
+az ad sp create --id <appId>
+
+# 2. Credencial federada atada a la rama main de este repositorio
+#    subject: repo:Keith017385/ARREGLALOYA:ref:refs/heads/main
+#    issuer:  https://token.actions.githubusercontent.com
+#    audience: api://AzureADTokenExchange
+az ad app federated-credential create --id <appId> --parameters credencial.json
+
+# 3. Permiso minimo: solo sobre esta aplicacion, no sobre la suscripcion
+az role assignment create --assignee-object-id <objectId del sp> \
+  --assignee-principal-type ServicePrincipal \
+  --role "Website Contributor" \
+  --scope "<id del App Service>"
+```
+
+En GitHub, *Settings > Secrets and variables > Actions*, tres secretos con los
+identificadores: **`AZURE_CLIENT_ID`**, **`AZURE_TENANT_ID`** y
+**`AZURE_SUBSCRIPTION_ID`**. No son secretos de verdad —salen en el portal—,
+pero van ahí por convención y para no ensuciar el registro del flujo.
+
+El flujo necesita además el permiso `id-token: write`, que es lo que le deja
+pedir el testigo. Sin eso, `azure/login` falla antes de intentar nada.
 
 Y si el App Service **no** se llama `arreglaloya`, hay que decirlo. En la
 misma pantalla, pestaña **Variables > New repository variable**, con nombre

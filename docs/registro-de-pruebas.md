@@ -488,3 +488,194 @@ Estado en que quedó la base para la defensa: la cuenta con datos ficticios de
 demostración, sin QR cargado (su estado por defecto), el cliente de prueba con
 foto y las cuentas de administración y superadministración sin ella, para poder
 demostrar en vivo el aviso de rol obligatorio y la subida.
+
+## 10. Corrida del 15 de diciembre de 2026: recorrido por roles y primera instalación desde cero
+
+**Fecha de la corrida:** 15 de diciembre de 2026
+**Base de código:** rama `fix/regla-financiera-vigente`, cortada de `origin/main` en `fc6eac4`
+
+Esta corrida tenía dos objetivos: recorrer los cuatro roles dejando constancia
+de qué caso se probó con qué cuenta, y comprobar el despliegue en Azure. El
+segundo destapó un defecto que llevaba un mes escondido y que esta sección
+documenta antes que el recorrido, porque lo condiciona.
+
+### 10.1 Entorno
+
+| Pieza | Versión / estado |
+| :-- | :-- |
+| Backend | Node.js, proceso levantado a las 23:11 del 14/12; fuente más reciente de las 22:28, así que sirve el código actual |
+| Frontend | Angular, `ng serve` en `127.0.0.1:4200` |
+| Base de desarrollo | PostgreSQL en `100.109.15.12`, compartida por el equipo vía Tailscale |
+| Base de producción | PostgreSQL de Azure, `arreglaloya-pg-mx`, alcanzable solo desde el App Service |
+| Navegador | Panel integrado, 939 × 734 y 375 × 812 |
+
+Las cuentas usadas son las de prueba del equipo. Sus contraseñas no figuran en
+el repositorio ni en esta documentación.
+
+### 10.2 Comprobaciones automáticas
+
+| Comprobación | Orden | Resultado |
+| :-- | :-- | :-- |
+| Tipos del backend | `npx tsc --noEmit` | Sin errores |
+| Pruebas del backend | `npm test` en `backend` | 160 de 160 |
+| Compilación del frontend | `npm run build` en `frontend` | Sin errores, 33.6 s |
+| Escala de calificación en Azure | `node scripts/comprobar-escala.cjs` en el App Service | Restricción 1 a 5 puesta y **validada**; 0 calificaciones fuera de escala |
+
+Sobre la última fila: la base de Azure nació de `00_esquema_completo.sql`, así
+que trae la restricción estricta ya validada. La migración 22, que en la base
+compartida tuvo que entrar como `NOT VALID` para conservar dos calificaciones
+antiguas de 4.5, allá no hace falta.
+
+### 10.3 El defecto que solo aparece en una instalación desde cero
+
+Al cotizar, el trabajador recibía en Azure «No existe una regla financiera
+vigente.». El mensaje es correcto y el código también: `arreglalo.cotizacion`
+toma el `regla_id` de `arreglalo.regla_financiera`, y esa tabla estaba vacía.
+
+Ningún archivo de `database/` la llenaba. El esquema crea la tabla y nadie
+inserta la fila. En la base compartida existe desde el 9 de noviembre, puesta a
+mano, así que el hueco nunca se notó: las 24 cotizaciones del entorno de
+desarrollo se emitieron sin que nadie reparara en que ese dato no estaba
+guardado en el repositorio.
+
+**Alcance.** La cotización es el eslabón del que cuelga el resto del flujo, y
+los contadores de la base de Azure lo reflejaban con exactitud:
+
+| Caso | Rol | Estado antes de la corrección |
+| :-- | :-- | :-- |
+| Registrar visita y preparar cotización | Trabajador | Bloqueado |
+| Revisar y aceptar la cotización | Cliente | Inalcanzable: no se emitía ninguna |
+| Reservar y pagar el anticipo | Cliente | Inalcanzable · 0 reservas |
+| Calificar el servicio | Cliente | Inalcanzable · 0 calificaciones |
+
+**Corrección.** `database/30_regla_financiera_vigente.sql`, añadida a la lista
+de `migrar.cjs`. Inserta la fila solo si la tabla está vacía; si ya hay una
+regla registrada, la respeta y lo dice por aviso. Las tres tasas no se eligen
+en la migración: el propio esquema las fija por restricción (anticipo 0.25,
+comisión 0.05, urgencia 0.10).
+
+Probada en las dos bases. En la compartida avisó «Ya había 1 regla(s)
+registrada(s); no se modifica ninguna» y no tocó nada. En Azure insertó la
+fila, y la consulta que hace el repositorio al cotizar pasó a devolver
+`regla_id=1`.
+
+### 10.4 Comparación completa de las dos bases
+
+Para descartar que faltaran más datos de configuración se contaron las filas de
+las **76 tablas** en ambas bases, en vez de esperar a que cada hueco se
+manifestara como un error.
+
+| Tabla de configuración | Compartida | Azure |
+| :-- | :-- | :-- |
+| `rol` | 4 | 4 |
+| `categoria` | 4, mismos nombres | 4 |
+| `regla_financiera` | 1 | 0 → **1** tras la corrección |
+| `zona` | 6 | 5, con otros códigos |
+
+`regla_financiera` era el único hueco real. Las otras 34 tablas vacías en Azure
+son actividad —reservas, cotizaciones, sanciones—, no configuración ausente.
+
+Sobre `zona`: los códigos difieren (`CENTRAL`, `NORTE`… frente a `CBBA-C`,
+`CBBA-N`…). No es un defecto. Ningún código de zona está escrito a mano en el
+programa; el backend trabaja siempre con `zona_id` y une contra la tabla. Las
+dos listas son válidas. La sexta de la base compartida es «Zona de prueba del
+equipo».
+
+### 10.5 Por qué no se copió el historial a Azure
+
+Se evaluó clonar los datos de la base compartida en Azure y **se descartó por
+dos razones**, dejando constancia aquí para no repetir el análisis.
+
+La primera es técnica. De los 51 disparadores del esquema, **32 actúan al
+insertar**, y ninguno de ellos es el escudo `historico_inmutable`. Son dos
+familias, y ambas estropean una copia: validadores escritos para un flujo en
+vivo (`validar_solicitud`, `validar_oferta`, `reserva_coherente`,
+`calificacion_elegible`…), que rechazarían registros históricos insertados
+fuera de secuencia; y disparadores con efectos (`notificar_operacion` en siete
+tablas, `comprometer_fondo`, `conciliar_ejecucion`, `cotizacion_versionada`),
+que generarían notificaciones y movimientos financieros inexistentes en el
+origen. El resultado no sería una copia, sino el historial más datos
+inventados encima. Evitarlo exige apagar los disparadores durante la carga,
+lo que requiere ser dueño de las tablas y desactivaría también el seguro de
+inmutabilidad que el equipo puso a propósito en 15 tablas.
+
+La segunda es de contenido. El historial de desarrollo incluye solicitudes como
+`uhloh`, `jdowejs` o `[EDU FINAL11] Cancelacion trabajador`. Son datos de
+trabajo, no de demostración.
+
+Las dos bases quedan separadas a propósito: la compartida para desarrollar, la
+de Azure con los datos que se decidan mostrar, creados desde la aplicación y
+por tanto coherentes sin tocar ningún disparador.
+
+### 10.6 Recorrido por la interfaz, caso por caso
+
+Cada fila se comprobó en el navegador con la cuenta indicada, sobre la base
+compartida.
+
+#### Cliente
+
+| Qué se probó | Resultado |
+| :-- | :-- |
+| Zona habitual en la solicitud nueva | Arranca con «Zona Norte» ya elegida, sin tocar nada |
+| Lista de solicitudes | 7 solicitudes con su estado y sus cuatro acciones |
+| Revisión vinculada | #40 y #29 muestran «Nueva revisión vinculada a la reserva finalizada #15» |
+| Reservas y pagos | #15 terminada con sus tres acciones; #14 con transferencia reportada, Bs 397.38 |
+| Escala de calificación | «Elige de 1 a 5 estrellas»; al marcar 4 se pintan cuatro y la quinta queda gris |
+| Catálogo por categoría | 4 categorías; Electricidad lista 2 trabajadores verificados |
+| Escala en la tarjeta | «4.17 de 5 (3 reseñas)», con nombre accesible «4.17 de 5 estrellas» |
+| Ventana «Ver perfil» | Misma escala de cinco estrellas que el catálogo, y «3 reseñas válidas» |
+
+La calificación **no se envió**: la reserva #15 sí está finalizada, de modo que
+guardarla habría dejado un registro inmutable en la base compartida.
+
+#### Trabajador
+
+| Qué se probó | Resultado |
+| :-- | :-- |
+| Panel de solicitudes y trabajos | Tres indicadores con sus cuentas reales: 1, 1 y 5 |
+| Contexto del servicio anterior | La solicitud #40 trae reserva #15, solicitud original #22, fecha, total Bs 1.399,00 y categoría |
+| Oferta de la revisión #29 | Listada con «Programar visita», sin exigir cotización previa |
+| Cotización ya registrada | «La cotización ya está registrada. El cliente debe revisarla» |
+| Servicio finalizado | «Servicio finalizado · Reserva #15» y «No hay una calificación disponible» |
+| Contacto por WhatsApp | `wa.me/59145464789`: el prefijo 591 se añade a un número de ocho cifras |
+
+#### Administración
+
+| Qué se probó | Resultado |
+| :-- | :-- |
+| Panel de administración | Diez indicadores de operación diaria |
+| Documentación de trabajadores | Cinco perfiles pendientes, cada uno con editar, aprobar y solicitar corrección |
+| Moderación, estado «pendientes» | «No hay reportes en este estado» |
+| Moderación, estado «resueltos» | Dos reportes con su decisión de invalidar y la reputación vigente |
+
+La última fila es la que cierra la trazabilidad de la reputación: el reporte #1
+invalida la calificación #4, y la ficha dice «Reputación vigente · 4.17 (3)»,
+el mismo número que pinta el catálogo del cliente. Esa calificación tiene
+puntuación **4.5**: es una de las dos que la migración 22 conservó al entrar
+como `NOT VALID`, y aquí se la ve.
+
+#### Superadministración
+
+| Qué se probó | Resultado |
+| :-- | :-- |
+| Panel de supervisión | Tres indicadores globales más el módulo de cuenta de transferencia |
+| Revisión de casos escalados | Reserva #8 · Respuesta #2, escalada el 13/12, con su formulario de decisión |
+| Cancelaciones y devoluciones escaladas | Sin casos para mostrar |
+
+#### Presentación en móvil
+
+A 375 × 812 el panel de superadministración no desborda en horizontal: ancho de
+documento y de ventana coinciden en 375 px. Los indicadores se reacomodan en
+dos columnas.
+
+### 10.7 Lo que no se comprobó
+
+- **La cotización no se emitió en ninguna de las dos bases.** En Azure se
+  verificó al nivel de la consulta: la selección que hace el repositorio
+  devuelve `regla_id=1`, y la oferta #4 tiene su visita en `realizada`, que es
+  la condición que el código exige. Falta darle al botón.
+- **El despliegue no ejecuta migraciones.** `30_regla_financiera_vigente.sql`
+  viaja dentro del paquete pero nadie la corre; en Azure se aplicó a mano. Toda
+  instalación nueva la recibirá por `migrar.cjs`.
+- **Los flujos que escriben.** Calificar, cotizar, aprobar un perfil o resolver
+  un caso escalado se dejaron sin ejecutar para no alterar la base compartida.

@@ -1,3 +1,4 @@
+import { calificacionesReserva } from './calificaciones-reserva.sql';
 import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { PoolClient } from 'pg';
 import { NuevaCotizacion, OfertaTrabajador, OfertasTrabajadorRepository } from '../CORE/ofertas-trabajador';
@@ -15,6 +16,7 @@ export class PostgresOfertasTrabajadorRepository implements OfertasTrabajadorRep
     try {
       const { rows } = await this.db.pool.query<OfertaTrabajador>(`
       SELECT o.oferta_id::text AS id, s.solicitud_id::text AS "solicitudId", s.descripcion, o.estado,
+        ${calificacionesReserva('r')},
         v.visita_id::text AS "visitaId", v.estado AS "estadoVisita", v.programada_en AS "visitaProgramada",
         c.cotizacion_id::text AS "cotizacionId", d.decision, r.reserva_id::text AS "reservaId", r.estado AS "estadoReserva",
         s.reserva_origen_id::text AS "revisionReservaId",
@@ -84,7 +86,18 @@ ${JOINS_CONTEXTO_REVISION}
 
   programarVisita(trabajadorId: string, ofertaId: string, fecha: Date) {
     return this.transaccion(async conexion => {
-      await this.validarOferta(conexion, trabajadorId, ofertaId);
+      const oferta = await this.validarOferta(conexion, trabajadorId, ofertaId);
+      // La oferta está bloqueada. Una revisión vencida sin precio puede recuperar su horario.
+      if (oferta.revision) {
+        const { rows: [actualizada] } = await conexion.query(`
+          UPDATE arreglalo.visita v SET programada_en = $2
+          WHERE v.oferta_id = $1 AND v.estado = 'programada'
+            AND v.programada_en <= clock_timestamp() AND $2 > clock_timestamp()
+            AND NOT EXISTS (SELECT 1 FROM arreglalo.cotizacion c WHERE c.visita_id = v.visita_id)
+          RETURNING v.visita_id::text AS id
+        `, [ofertaId, fecha]);
+        if (actualizada) return actualizada.id;
+      }
       const { rows: [previa] } = await conexion.query(`
         SELECT 1 FROM arreglalo.visita WHERE oferta_id = $1 AND estado <> 'cancelada' LIMIT 1
       `, [ofertaId]);
@@ -134,9 +147,13 @@ ${JOINS_CONTEXTO_REVISION}
         JOIN arreglalo.oferta o USING (oferta_id)
         JOIN arreglalo.solicitud s USING (solicitud_id)
         WHERE v.oferta_id = $1 AND (v.estado = 'realizada'
-          OR (v.estado = 'programada' AND s.reserva_origen_id IS NOT NULL))
+          OR (v.estado = 'programada' AND s.reserva_origen_id IS NOT NULL
+              AND v.programada_en > clock_timestamp()))
         ORDER BY v.visita_id DESC LIMIT 1
       `, [ofertaId]);
+      if (!visita && contexto?.revision) {
+        throw new ConflictException('Programa una visita de revisión futura antes de enviar la cotización.');
+      }
       if (!visita) throw new ConflictException('Registra primero la visita realizada.');
       const { rows: [cotizacion] } = await conexion.query<{ id: string }>(`
         INSERT INTO arreglalo.cotizacion (visita_id, version, regla_id, mano_obra, materiales, transporte, vence_en, detalle_trabajo)
@@ -163,20 +180,36 @@ ${JOINS_CONTEXTO_REVISION}
       || (oferta.revision && oferta.solicitud === 'seleccionada' && oferta.oferta === 'seleccionada'))) {
       throw new ConflictException('La oferta ya no admite cambios.');
     }
+    return oferta;
   }
 
   private async transaccion<T>(accion: (conexion: PoolClient) => Promise<T>): Promise<T> {
-    const conexion = await this.db.pool.connect();
+    const conexion = await this.db.pool.connect().catch(error => {
+      throw falloDeConsulta(this.logger, 'la conexión de ofertas', error,
+        'No se pudo conectar. Actualiza las ofertas antes de volver a intentarlo.');
+    });
+    let descartar = false;
     try {
       await conexion.query('BEGIN');
       const resultado = await accion(conexion);
       await conexion.query('COMMIT');
       return resultado;
     } catch (error) {
-      await conexion.query('ROLLBACK');
-      throw error;
+      try { await conexion.query('ROLLBACK'); } catch { descartar = true; }
+      if (error instanceof ConflictException || error instanceof NotFoundException) throw error;
+      if (error instanceof Error && 'code' in error) {
+        if (error.code === 'P0001' && error.message.includes('inspección realizada')) {
+          throw new ConflictException('Comprueba la visita. Para una revisión, reprograma el horario si ya pasó.');
+        }
+        if (error.code === '23514' && 'constraint' in error && error.constraint === 'cotizacion_check') {
+          throw new ConflictException('La vigencia de la cotización debe ser futura.');
+        }
+        if (error.code === '23505') throw new ConflictException('El registro ya existe. Actualiza las ofertas.');
+      }
+      throw falloDeConsulta(this.logger, 'el registro de la oferta, visita o cotización', error,
+        'No se pudo guardar. Actualiza las ofertas para comprobar el estado antes de reintentar.');
     } finally {
-      conexion.release();
+      conexion.release(descartar);
     }
   }
 }

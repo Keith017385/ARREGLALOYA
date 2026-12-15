@@ -162,25 +162,37 @@
     <button *ngIf="oferta.revisionReservaId && oferta.estado === 'seleccionada' && oferta.estadoReserva === 'en_ejecucion' && oferta.estadoVisita === 'programada'"
             class="btn btn-outline" type="button" (click)="realizar(oferta.id)" [disabled]="enviando">Registrar visita de revisión realizada</button>
     <p *ngIf="oferta.estadoReserva === 'cancelada'">Reserva cancelada.</p>
-    <div class="reservation-actions" *ngIf="oferta.reservaId && oferta.estadoReserva !== 'cancelada'">
+    <ng-container *ngIf="oferta.estadoReserva === 'finalizada'">
+      <p>Servicio finalizado · Reserva #{{ oferta.reservaId }}</p>
+      <a *ngFor="let nota of oferta.calificaciones" class="btn btn-outline"
+         [href]="'?opinionCalificacion=' + nota.id">
+        #{{ nota.id }} · {{ nota.puntuacion }}/5 · {{ nota.tieneOpinion ? 'Ver opinión, responder o reportar' : 'Ver calificación y reportar' }}
+      </a>
+      <p *ngIf="!oferta.calificaciones?.length">No hay una calificación disponible.</p>
+    </ng-container>
+    <div class="reservation-actions" *ngIf="oferta.reservaId && oferta.estadoReserva !== 'cancelada' && oferta.estadoReserva !== 'finalizada'">
       <a class="btn btn-outline" [href]="'?finalizarReserva=' + oferta.reservaId + '&rol=trabajador'">Iniciar o finalizar servicio</a>
       <a class="btn btn-outline" [href]="'?cancelarServicio=' + oferta.reservaId">Cancelar servicio reservado</a>
     </div>
-    <ng-container *ngIf="oferta.estado === 'presentada'">
+    <ng-container *ngIf="oferta.estado === 'presentada' || (oferta.revisionReservaId && oferta.estado === 'seleccionada' && !oferta.cotizacionId)">
       <button *ngIf="!oferta.visitaId || oferta.estadoVisita === 'cancelada'" class="btn btn-outline" type="button" (click)="abrirOferta(oferta.id)">Programar visita</button>
       <button *ngIf="oferta.estadoVisita === 'programada' && !oferta.revisionReservaId" class="btn btn-outline" type="button"
               (click)="realizar(oferta.id)" [disabled]="enviando">Registrar visita realizada</button>
-      <button *ngIf="!oferta.cotizacionId && (oferta.estadoVisita === 'realizada' || (oferta.revisionReservaId && oferta.estadoVisita === 'programada'))" class="btn btn-outline" type="button"
+      <div *ngIf="visitaVencida(oferta)">
+        <p>El horario de revisión ya pasó. Elige otra fecha y envía el presupuesto antes de la visita.</p>
+        <button class="btn" type="button" (click)="abrirOferta(oferta.id, true)">Reprogramar visita</button>
+      </div>
+      <button *ngIf="!visitaVencida(oferta) && puedeCotizar(oferta)" class="btn btn-outline" type="button"
               (click)="abrirOferta(oferta.id)">{{ oferta.revisionReservaId ? 'Cotizar revisión antes de la visita' : 'Preparar cotización' }}</button>
       <form *ngIf="ofertaEditada === oferta.id && !oferta.cotizacionId" #formOferta="ngForm"
-            (ngSubmit)="(oferta.estadoVisita === 'realizada' || (oferta.revisionReservaId && oferta.estadoVisita === 'programada')) ? cotizar(oferta.id) : programar(oferta.id)">
-        <ng-container *ngIf="oferta.estadoVisita === 'realizada' || (oferta.revisionReservaId && oferta.estadoVisita === 'programada')">
+            (ngSubmit)="!reprogramando && puedeCotizar(oferta) ? cotizar(oferta.id) : programar(oferta.id)">
+        <ng-container *ngIf="!reprogramando && puedeCotizar(oferta)">
           <label>Tipo de revisión y trabajo propuesto<textarea name="detalleTrabajo" [(ngModel)]="detalleTrabajo" maxlength="1000" required></textarea></label>
           <label>Mano de obra (BOB)<input name="manoObra" [(ngModel)]="manoObra" inputmode="decimal" required></label>
           <label>Materiales (BOB)<input name="materiales" [(ngModel)]="materiales" inputmode="decimal" required></label>
           <label>Transporte (BOB)<input name="transporte" [(ngModel)]="transporte" inputmode="decimal" required></label>
         </ng-container>
-        <label>{{ oferta.estadoVisita === 'realizada' || oferta.revisionReservaId ? 'Cotización vigente hasta' : 'Horario acordado' }}
+        <label>{{ !reprogramando && puedeCotizar(oferta) ? 'Cotización vigente hasta' : 'Fecha y hora de la visita' }}
           <input type="datetime-local" name="fecha" [(ngModel)]="fecha" required>
         </label>
         <button class="btn" type="submit" [disabled]="formOferta.invalid || enviando">Guardar</button>

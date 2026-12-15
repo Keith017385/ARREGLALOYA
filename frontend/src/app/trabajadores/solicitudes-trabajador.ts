@@ -26,6 +26,7 @@ export interface SolicitudDisponible {
 }
 
 export interface OfertaTrabajador {
+  calificaciones?: { id: string; puntuacion: number; tieneOpinion: boolean }[];
   id: string;
   solicitudId: string;
   descripcion: string;

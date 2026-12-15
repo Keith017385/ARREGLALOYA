@@ -14,9 +14,10 @@ require.extensions['.ts'] = (module, filename) => {
   });
   module._compile(outputText, filename);
 };
-let AppComponent;
+let AppComponent, SolicitudesTrabajadorComponent;
 try {
   ({ AppComponent } = require('../src/app/app.component.ts'));
+  ({ SolicitudesTrabajadorComponent } = require('../src/app/trabajadores/solicitudes-trabajador.component.ts'));
 } finally {
   if (previousLoader) require.extensions['.ts'] = previousLoader;
   else delete require.extensions['.ts'];
@@ -57,4 +58,36 @@ test('el catálogo permite buscar como visitante y presenta la categoría recibi
     if (previousWindow) global.window = previousWindow;
     else delete global.window;
   }
+});
+
+test('una reserva finalizada conserva sus opiniones en el historial del trabajador', () => {
+  const componente = new SolicitudesTrabajadorComponent();
+  const finalizada = { reservaId: '21', estadoReserva: 'finalizada', calificaciones: [{ id: '6' }, { id: '9' }] };
+  componente.ofertas = [finalizada, { reservaId: '22', estadoReserva: 'en_ejecucion' }];
+  assert.deepEqual(componente.ofertasEnSeguimiento, [finalizada]);
+  assert.equal(componente.trabajosReservados.length, 1);
+});
+
+test('el enlace de una opinión abre la calificación indicada al cargar la sesión', () => {
+  const anterior = global.window;
+  global.window = { location: { search: '?opinionCalificacion=6' }, scrollTo() {} };
+  try {
+    const app = new AppComponent({});
+    app.cargar = () => {};
+    app.cargarCuenta = () => {};
+    app.ngOnInit();
+    assert.equal(app.vista, 'opinion-servicio');
+    assert.equal(app.calificacionIdParaOpinion, '6');
+  } finally {
+    global.window = anterior;
+  }
+});
+
+test('solo una revisión programada sin precio permite reprogramar al vencer', () => {
+  const componente = new SolicitudesTrabajadorComponent();
+  const oferta = { revisionReservaId: '21', visitaProgramada: '2020-01-01T00:00:00Z', estadoVisita: 'programada' };
+  assert.equal(componente.visitaVencida(oferta), true);
+  assert.equal(componente.visitaVencida({ ...oferta, cotizacionId: '5' }), false);
+  assert.equal(componente.puedeCotizar({ ...oferta, revisionReservaId: null }), false);
+  assert.equal(componente.puedeCotizar({ ...oferta, visitaProgramada: '2099-01-01T00:00:00Z' }), true);
 });

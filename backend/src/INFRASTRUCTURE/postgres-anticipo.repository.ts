@@ -1,3 +1,4 @@
+import { calificacionesReserva } from './calificaciones-reserva.sql';
 import { consultarCaso, conciliarCaso, liquidarCaso, instalada } from './cancelacion-en-revision';
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
@@ -76,6 +77,7 @@ export class PostgresAnticipoRepository implements AnticipoRepository {
     const { rows } = await this.pool.query<ProcesoAnticipo>(
       `
       SELECT vc.reserva_id::text AS "reservaId",
+             ${calificacionesReserva('vc')},
              vc.estado AS "estadoReserva",
              sf.importe_solicitado::numeric::text AS importe,
              EXISTS (

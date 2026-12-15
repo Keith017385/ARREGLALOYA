@@ -80,6 +80,7 @@ jobs:
           cp -r frontend/dist/web paquete/web
           cp -r database paquete/database
           cp backend/scripts/migrar.cjs paquete/scripts/migrar.cjs
+          cp backend/scripts/comprobar-escala.cjs paquete/scripts/comprobar-escala.cjs
 
       # El nombre del App Service sale de una variable del repositorio, no de
       # aqui: asi se cambia en Settings > Variables, sin tocar este archivo ni

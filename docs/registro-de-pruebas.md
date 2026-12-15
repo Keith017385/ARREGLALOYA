@@ -715,28 +715,42 @@ faltaba era la otra mitad, crear uno desde dentro.
 De modo que las cuentas administrativas de la base compartida se insertaron a
 mano con SQL. No había otra vía.
 
-### 11.2 El círculo cerrado en Azure
+### 11.2 El círculo cerrado, y por qué esta instalación no cayó en él
 
-Aquí está la consecuencia que importa. `00_esquema_completo.sql` no inserta
-ninguna cuenta —a propósito, para que no viaje ninguna credencial en el
-repositorio—, y `migrar.cjs` solo corre ese archivo y los catálogos. Así que la
-base de Azure nació sin ningún usuario.
+`00_esquema_completo.sql` no inserta ninguna cuenta —a propósito, para que no
+viaje ninguna credencial en el repositorio—, y `migrar.cjs` solo corre ese
+archivo y los catálogos. Así que toda base nace sin ningún usuario.
 
-El resultado es un círculo cerrado: el registro público solo crea clientes y
-trabajadores, y la pantalla de alta de administradores exige ya ser un
-superadministrador activo. Recién desplegado se puede entrar como cliente y como
-trabajador, pero **los paneles de Administración y de Superadministración no los
-puede abrir nadie**, porque no existe ninguna cuenta que pueda hacerlo.
+Eso deja un círculo cerrado en una instalación nueva: el registro público solo
+crea clientes y trabajadores, y la pantalla de alta de administradores exige ya
+ser un superadministrador activo. Recién desplegada, se puede entrar como cliente
+y como trabajador, pero los paneles de Administración y de Superadministración no
+los puede abrir nadie.
 
-Se confirmó en la interfaz desplegada: inicio de sesión correcto como cliente y
-como trabajador, ninguna cuenta administrativa disponible.
+**La base de Azure no está en esa situación.** Queda escrito porque durante esta
+corrida se supuso lo contrario, a partir de que ninguna migración crea cuentas,
+sin comprobarlo. Consultada la base desplegada, tiene seis usuarios:
 
-`backend/scripts/crear-superadministrador.cjs` rompe ese círculo una sola vez,
-desde el propio App Service, porque el servidor está inyectado en la red virtual
-y no se alcanza desde fuera. La contraseña no se pasa por la línea de comandos,
-donde quedaría en el historial del shell y en la lista de procesos: la pide por
-teclado, sin mostrarla, y la hace repetir. No se imprime ni se escribe en ningún
-sitio. El repositorio sigue sin ninguna credencial.
+| Rol | Cuentas |
+| :-- | :-- |
+| cliente | 4 |
+| trabajador | 1 |
+| administrador | 1 |
+| superadministrador | 1 |
+
+Esas cuentas no salen de ninguna migración: se insertaron a mano, igual que las
+categorías. La consulta se hizo desde el contenedor de administración del App
+Service, único punto desde el que se alcanza el servidor, que está inyectado en
+la red virtual. De ahí que la deducción no bastara: el estado de la base no se
+sigue de lo que haya en el repositorio.
+
+`backend/scripts/crear-superadministrador.cjs` sirve para el caso en que no haya
+ninguna cuenta, que es el de cualquier instalación futura. Se ejecuta una sola
+vez desde el propio App Service. La contraseña no se pasa por la línea de
+comandos, donde quedaría en el historial del shell y en la lista de procesos: la
+pide por teclado, sin mostrarla, y la hace repetir. No se imprime ni se escribe
+en ningún sitio. Si ya existe un superadministrador, como ocurre en Azure, no
+crea nada y lo dice.
 
 ### 11.3 Comprobaciones automáticas
 
@@ -789,7 +803,8 @@ sirviéndose todavía.
 - **La pantalla con una sesión real de superadministrador.** Las rutas se
   probaron sin sesión (401) y el permiso denegado con un repositorio falso en las
   pruebas, pero nadie ha iniciado sesión como superadministrador en la aplicación
-  desplegada y creado un administrador desde la interfaz. Falta darle al botón.
+  desplegada y creado un administrador desde la interfaz. La cuenta para hacerlo
+  existe, según 11.2, así que solo falta darle al botón.
 - **El 403 en vivo.** Que un usuario con sesión pero sin el rol reciba 403 está
   cubierto por las pruebas del servicio, no contra la base desplegada.
 - **La creación efectiva por el script.** Contra la base local se detuvo donde

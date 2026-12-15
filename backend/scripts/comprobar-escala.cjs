@@ -19,6 +19,10 @@
  * encadenarlo en una comprobacion automatica.
  */
 
+// En local la conexion sale de backend/.env, como en los demas scripts. En el
+// App Service no hay .env y dotenv no hace nada: ahi mandan las variables
+// de entorno de la aplicacion.
+require('dotenv/config');
 const { Client } = require('pg');
 
 function configuracion() {
@@ -28,14 +32,10 @@ function configuracion() {
   if (faltan.length) {
     throw new Error('Faltan variables de entorno: ' + faltan.join(', '));
   }
-  return {
-    host: process.env.PGHOST,
-    port: Number(process.env.PGPORT) || 5432,
-    database: process.env.PGDATABASE,
-    user: process.env.PGUSER,
-    password: process.env.PGPASSWORD,
-    ssl: process.env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: false },
-  };
+  // No se fija host, usuario, contrasena ni ssl: pg los lee del entorno, igual
+  // que hace DbService con el pool de la aplicacion. Asi PGSSLMODE manda en los
+  // dos sitios, sin TLS en el PostgreSQL local y con TLS en Azure, que lo exige.
+  return { connectionTimeoutMillis: 5000 };
 }
 
 async function principal() {

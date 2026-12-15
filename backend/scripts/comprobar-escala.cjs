@@ -19,10 +19,23 @@
  * encadenarlo en una comprobacion automatica.
  */
 
-// En local la conexion sale de backend/.env, como en los demas scripts. En el
-// App Service no hay .env y dotenv no hace nada: ahi mandan las variables
-// de entorno de la aplicacion.
-require('dotenv/config');
+const fs = require('fs');
+const path = require('path');
+
+// En local la conexion sale de backend/.env. Se busca primero donde se ejecuto
+// el comando y luego junto al propio script, para que de igual llamarlo desde
+// backend/ o desde la raiz del repositorio. En el App Service no hay ningun
+// .env y esto no hace nada: ahi mandan las variables de la aplicacion.
+for (const candidata of [
+  path.join(process.cwd(), '.env'),
+  path.join(__dirname, '..', '.env'),
+]) {
+  if (fs.existsSync(candidata)) {
+    require('dotenv').config({ path: candidata });
+    break;
+  }
+}
+
 const { Client } = require('pg');
 
 function configuracion() {

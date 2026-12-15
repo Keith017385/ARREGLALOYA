@@ -284,7 +284,39 @@ desarrollo, arma el paquete con el frontend dentro y lo publica.
 Si las pruebas fallan, no despliega. Mejor el sitio viejo en pie que uno
 nuevo roto.
 
-## 8. Comprobar que quedó bien
+## 8. La primera cuenta administrativa
+
+Una base recién instalada no tiene ninguna cuenta: el esquema no inserta
+usuarios, a propósito, para que no viaje ninguna credencial en el repositorio.
+
+Eso deja un círculo cerrado. El registro público solo da de alta clientes y
+trabajadores, y la pantalla de alta de administradores exige ya ser un
+superadministrador activo. Así que, recién desplegado, se puede entrar como
+cliente y como trabajador, pero los paneles de Administración y de
+Superadministración no se alcanzan: no hay nadie que pueda abrirlos.
+
+`crear-superadministrador.cjs` rompe ese círculo una sola vez. Se ejecuta desde
+el propio App Service, porque el servidor está en la red virtual y no se alcanza
+desde fuera.
+
+En el portal de Azure, en la aplicación, **Development Tools > SSH**, y ahí:
+
+```
+cd /home/site/wwwroot
+node scripts/crear-superadministrador.cjs --correo tu.correo@ucb.edu.bo --nombre "Tu Nombre"
+```
+
+Pide la contraseña y la repite para confirmarla. **No se ve al teclear y no se
+pasa por la línea de comandos**, para que no quede en el historial del shell ni
+en la lista de procesos. Tampoco se imprime después.
+
+El script es prudente: si ya existe algún superadministrador no crea nada y lo
+dice, así que repetirlo por error no duplica cuentas.
+
+Hecho eso, el círculo queda roto para siempre. Los administradores se crean
+desde **Superadministración > Administradores**, sin volver a tocar la consola.
+
+## 9. Comprobar que quedó bien
 
 Con `<sitio>` la URL del App Service:
 
@@ -299,7 +331,7 @@ Ese último es el que de verdad prueba el despliegue. Si la sesión se pierde al
 recargar, mirar en este orden: que `12_sesion_http.sql` se ejecutó, que
 `NODE_ENV` vale `production` y que se entra por `https` y no por `http`.
 
-## 9. Si algo falla
+## 10. Si algo falla
 
 | Lo que se ve | Lo que suele ser |
 | :-- | :-- |

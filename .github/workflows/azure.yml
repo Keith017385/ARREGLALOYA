@@ -81,6 +81,7 @@ jobs:
           cp -r database paquete/database
           cp backend/scripts/migrar.cjs paquete/scripts/migrar.cjs
           cp backend/scripts/comprobar-escala.cjs paquete/scripts/comprobar-escala.cjs
+          cp backend/scripts/normalizar-codigos-categoria.cjs paquete/scripts/normalizar-codigos-categoria.cjs
 
       # El nombre del App Service sale de una variable del repositorio, no de
       # aqui: asi se cambia en Settings > Variables, sin tocar este archivo ni

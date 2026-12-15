@@ -87,6 +87,7 @@ jobs:
           cp backend/scripts/migrar.cjs paquete/scripts/migrar.cjs
           cp backend/scripts/comprobar-escala.cjs paquete/scripts/comprobar-escala.cjs
           cp backend/scripts/normalizar-codigos-categoria.cjs paquete/scripts/normalizar-codigos-categoria.cjs
+          cp backend/scripts/crear-superadministrador.cjs paquete/scripts/crear-superadministrador.cjs
 
       # El nombre del App Service sale de una variable del repositorio, no de
       # aqui: asi se cambia en Settings > Variables, sin tocar este archivo ni

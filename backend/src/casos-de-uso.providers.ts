@@ -102,6 +102,9 @@ import { CuentaTransferenciaRepository } from './CORE/cuenta-transferencia';
 import { FotoPerfilRepository } from './CORE/foto-perfil';
 import { FotoPerfilService } from './SERVICE/foto-perfil.service';
 import { PostgresFotoPerfilRepository } from './INFRASTRUCTURE/postgres-foto-perfil.repository';
+import { AltaAdministradorRepository } from './CORE/usuarios/alta-administrador';
+import { AltaAdministradorService } from './SERVICE/alta-administrador.service';
+import { PostgresAltaAdministradorRepository } from './INFRASTRUCTURE/postgres-alta-administrador.repository';
 import { CuentaTransferenciaService } from './SERVICE/cuenta-transferencia.service';
 import { PostgresCuentaTransferenciaRepository } from './INFRASTRUCTURE/postgres-cuenta-transferencia.repository';
 import { NotificacionesRepository } from './CORE/notificaciones';
@@ -275,4 +278,9 @@ export const casosDeUsoProviders: Provider[] = [
   // la exigen, y el repositorio solo trae los roles de la base.
   FotoPerfilService,
   { provide: FotoPerfilRepository, useClass: PostgresFotoPerfilRepository },
+  // Alta de administradores. El registro publico solo crea clientes y
+  // trabajadores, asi que esta es la unica via dentro de la aplicacion para
+  // que exista un administrador; antes se insertaban a mano con SQL.
+  AltaAdministradorService,
+  { provide: AltaAdministradorRepository, useClass: PostgresAltaAdministradorRepository },
 ];

@@ -9,6 +9,7 @@ import {
   CuentaTransferenciaPublicaController,
 } from './API/cuenta-transferencia.controller';
 import { FotoPerfilController } from './API/foto-perfil.controller';
+import { AltaAdministradorController } from './API/alta-administrador.controller';
 import { ModeracionOpinionesService } from './SERVICE/moderacion-opiniones.service';
 /**
  * Raiz de NestJS: coordina modulos y controllers, no implementa reglas de negocio.
@@ -61,6 +62,7 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
   imports: [DatabaseModule, FinalizacionModule, PagoFinalModule],
   controllers: [
     FotoPerfilController,
+    AltaAdministradorController,
     CuentaTransferenciaController,
     CuentaTransferenciaPublicaController,
     MultasController,

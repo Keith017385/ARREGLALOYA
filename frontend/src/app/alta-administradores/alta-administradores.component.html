@@ -1,0 +1,59 @@
+<section class="page-shell">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">ADMINISTRADORES</span>
+      <h1>Alta de administradores</h1>
+      <p class="muted">Crea las cuentas que atienden el panel de Administración. El registro público solo da de alta clientes y trabajadores.</p>
+    </div>
+  </div>
+
+  <p class="feedback error" role="alert" *ngIf="error">{{ error }}</p>
+  <p class="feedback" role="status" *ngIf="mensaje">{{ mensaje }}</p>
+
+  <form (ngSubmit)="crear()" #formulario="ngForm">
+    <fieldset [disabled]="guardando">
+      <label>Nombre
+        <input name="nombre" type="text" required minlength="2" maxlength="100"
+               [(ngModel)]="nombre" placeholder="Nombre y apellido">
+      </label>
+      <label>Correo de acceso
+        <input name="identificadorAcceso" type="email" required maxlength="150"
+               [(ngModel)]="identificadorAcceso" placeholder="nombre@ucb.edu.bo">
+      </label>
+      <label>Contraseña inicial
+        <input name="contrasena" type="password" required minlength="8" maxlength="72"
+               autocomplete="new-password" [(ngModel)]="contrasena"
+               placeholder="Al menos 8 caracteres">
+      </label>
+      <label>Teléfono <span class="muted">(opcional)</span>
+        <input name="telefono" type="tel" maxlength="20" [(ngModel)]="telefono" placeholder="70000000">
+      </label>
+      <label>Correo de contacto <span class="muted">(opcional)</span>
+        <input name="correoContacto" type="email" maxlength="150" [(ngModel)]="correoContacto"
+               placeholder="Si es distinto del correo de acceso">
+      </label>
+    </fieldset>
+    <button class="btn" type="submit" [disabled]="formulario.invalid || guardando">
+      {{ guardando ? 'Creando…' : 'Crear administrador' }}
+    </button>
+    <p class="muted">La contraseña se guarda cifrada y no se puede volver a consultar. Entrégala en persona o por un medio seguro.</p>
+  </form>
+
+  <h2>Administradores registrados</h2>
+  <p role="status" *ngIf="cargando">Cargando la lista…</p>
+  <p class="muted" *ngIf="!cargando && !administradores.length">Todavía no hay ningún administrador.</p>
+
+  <table *ngIf="administradores.length">
+    <caption class="muted">Cuentas con el rol administrador, de la más reciente a la más antigua.</caption>
+    <thead>
+      <tr><th scope="col">Nombre</th><th scope="col">Correo de acceso</th><th scope="col">Alta</th></tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let admin of administradores">
+        <td>{{ admin.nombre }}</td>
+        <td>{{ admin.identificadorAcceso }}</td>
+        <td>{{ admin.creadoEn | date:'dd/MM/yyyy HH:mm' }}</td>
+      </tr>
+    </tbody>
+  </table>
+</section>

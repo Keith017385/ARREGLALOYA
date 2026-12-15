@@ -72,6 +72,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
       { vista: 'revisiones-asistencia', titulo: 'Revisión de casos escalados', navTitulo: 'Revisiones', detalle: 'Resuelve revisiones excepcionales de asistencia.' },
       { vista: 'candidatos-asistencia', titulo: 'Casos para escalar', navTitulo: 'Escalamientos', detalle: 'Supervisa casos que requieren intervención global.' },
       { vista: 'cuenta-transferencia', titulo: 'Cuenta de transferencia', navTitulo: 'Cuenta', detalle: 'Edita los datos y el QR con que los clientes pagan el anticipo.', sinPendientes: true },
+      { vista: 'alta-administradores', titulo: 'Alta de administradores', navTitulo: 'Administradores', detalle: 'Crea las cuentas que atienden el panel de Administración.', sinPendientes: true },
     ],
   };
   readonly seccionesTrabajador: SeccionPanel[] = [
@@ -628,7 +629,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     if (vista === 'panel-administracion' || ['moderacion-opiniones', 'documentacion-trabajador', 'quejas-clientes', 'gestion-reclamos', 'revision-pagos', 'incidentes', 'aprobacion-desembolsos', 'apelaciones-administracion', 'verificar-anticipos', 'gestion-devoluciones'].includes(vista)) {
       return this.tieneRol('administrador');
     }
-    if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia', 'gestion-devoluciones-super', 'cuenta-transferencia'].includes(vista)) {
+    if (vista === 'panel-superadministracion' || ['revisiones-asistencia', 'candidatos-asistencia', 'gestion-devoluciones-super', 'cuenta-transferencia', 'alta-administradores'].includes(vista)) {
       return this.tieneRol('superadministrador');
     }
     return false;

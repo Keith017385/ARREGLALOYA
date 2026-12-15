@@ -37,6 +37,7 @@ import { MisAnticiposComponent } from './anticipo/mis-anticipos.component';
 
 import { SolicitudesComponent } from './solicitudes/solicitudes.component';
 import { CuentaTransferenciaModule } from './cuenta-transferencia/cuenta-transferencia.module';
+import { AltaAdministradoresModule } from './alta-administradores/alta-administradores.module';
 import { FotoPerfilModule } from './foto-perfil/foto-perfil.module';
 import { CompartidoModule } from './compartido/compartido.module';
 
@@ -51,6 +52,7 @@ import { DevolucionesComponent } from './devoluciones/devoluciones.component';
     FormsModule,
     CompartidoModule,
     CuentaTransferenciaModule,
+    AltaAdministradoresModule,
     FotoPerfilModule,
     Portada3dModule,
     CancelacionTrabajadorModule,

@@ -394,7 +394,10 @@
     </ng-template>
   </section>
   <section class="page-shell" *ngIf="vista === 'avisos-cancelacion'"><app-avisos-cancelacion></app-avisos-cancelacion></section>
-  <section class="page-shell" *ngIf="vista === 'opinion-servicio'"><app-respuesta-opinion [calificacionId]="calificacionIdParaOpinion"></app-respuesta-opinion>
+  <section class="page-shell" *ngIf="vista === 'opinion-servicio'">
+    <button class="btn btn-outline" *ngIf="acceso('mis-anticipos')" (click)="navegar('mis-anticipos')">Mis reservas y pagos</button>
+    <button class="btn btn-outline" *ngIf="acceso('solicitudes-trabajador')" (click)="navegar('solicitudes-trabajador')">Solicitudes y ofertas</button>
+    <app-respuesta-opinion [calificacionId]="calificacionIdParaOpinion"></app-respuesta-opinion>
     <app-moderacion-opiniones *ngIf="cuenta" [calificacionId]="calificacionIdParaOpinion"></app-moderacion-opiniones>
   </section>
   <section class="page-shell" *ngIf="vista === 'mi-cuenta' && cuenta">

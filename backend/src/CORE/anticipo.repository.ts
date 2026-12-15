@@ -17,6 +17,7 @@ export interface InstruccionesAnticipo {
 }
 
 export interface ProcesoAnticipo {
+  calificaciones?: { id: string; puntuacion: number; tieneOpinion: boolean }[];
   reservaId: string;
   estadoReserva: string;
   importe: string;

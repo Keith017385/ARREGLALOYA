@@ -679,3 +679,120 @@ dos columnas.
   instalación nueva la recibirá por `migrar.cjs`.
 - **Los flujos que escriben.** Calificar, cotizar, aprobar un perfil o resolver
   un caso escalado se dejaron sin ejecutar para no alterar la base compartida.
+
+## 11. Corrida del 15 de diciembre de 2026: el alta de administradores que no existía
+
+**Fecha de la corrida:** 15 de diciembre de 2026
+**Base de código:** rama `feat/alta-administradores`, cortada de `origin/main` en `d3e9ca8`; fusionada en `main` como `132247d` (PR #78)
+
+Esta corrida nació de una pregunta: si el superadministrador podía crear cuentas
+de administrador, ¿por qué no aparecía eso en el código? La respuesta resultó ser
+que no aparecía porque no existía, y buscarlo destapó un segundo problema, más
+serio, que la aplicación desplegada arrastraba desde el primer despliegue.
+
+### 11.1 Lo que faltaba
+
+El rol `superadministrador` sí está en el código, y se usa en trece archivos: la
+cuenta de transferencia, las devoluciones escaladas, la revisión de asistencia y
+los casos para escalar. Pero siempre como **autorizador**, nunca para crear
+cuentas.
+
+La búsqueda no encontró nada en los cuatro sitios donde tendría que estar:
+
+| Dónde se buscó | Resultado |
+| :-- | :-- |
+| Código que asigne el rol `administrador` | Ninguno |
+| Pantalla de alta en el frontend | Ninguna |
+| Migración de `database/` que cree administradores | Ninguna |
+| Mención en los documentos de requisitos | Ninguna |
+
+El registro público, en cambio, está deliberadamente cerrado. `RolAutoregistro`
+admite solo `'cliente' | 'trabajador'`, y el servicio corta cualquier otra cosa
+con «Selecciona cliente o trabajador para crear la cuenta». Eso está bien: es lo
+que impide que alguien se dé de alta como administrador desde fuera. Lo que
+faltaba era la otra mitad, crear uno desde dentro.
+
+De modo que las cuentas administrativas de la base compartida se insertaron a
+mano con SQL. No había otra vía.
+
+### 11.2 El círculo cerrado en Azure
+
+Aquí está la consecuencia que importa. `00_esquema_completo.sql` no inserta
+ninguna cuenta —a propósito, para que no viaje ninguna credencial en el
+repositorio—, y `migrar.cjs` solo corre ese archivo y los catálogos. Así que la
+base de Azure nació sin ningún usuario.
+
+El resultado es un círculo cerrado: el registro público solo crea clientes y
+trabajadores, y la pantalla de alta de administradores exige ya ser un
+superadministrador activo. Recién desplegado se puede entrar como cliente y como
+trabajador, pero **los paneles de Administración y de Superadministración no los
+puede abrir nadie**, porque no existe ninguna cuenta que pueda hacerlo.
+
+Se confirmó en la interfaz desplegada: inicio de sesión correcto como cliente y
+como trabajador, ninguna cuenta administrativa disponible.
+
+`backend/scripts/crear-superadministrador.cjs` rompe ese círculo una sola vez,
+desde el propio App Service, porque el servidor está inyectado en la red virtual
+y no se alcanza desde fuera. La contraseña no se pasa por la línea de comandos,
+donde quedaría en el historial del shell y en la lista de procesos: la pide por
+teclado, sin mostrarla, y la hace repetir. No se imprime ni se escribe en ningún
+sitio. El repositorio sigue sin ninguna credencial.
+
+### 11.3 Comprobaciones automáticas
+
+| Comprobación | Orden | Resultado |
+| :-- | :-- | :-- |
+| Tipos del backend | `npx tsc --noEmit` | Sin errores |
+| Pruebas del backend | `npm test` en `backend` | **166 de 166**, 6 nuevas |
+| Pruebas del frontend | `npm test` en `frontend` | 15 de 15 |
+| Compilación del frontend | `npx ng build --configuration produccion` | Sin errores, 69.7 s |
+| Integración continua | `ci.yml` sobre el PR #78 | Dos corridas en verde |
+| Despliegue | `azure.yml`, corrida 49580597624 | Correcto |
+
+Las seis pruebas nuevas cubren la normalización del nombre y el correo, que la
+contraseña nunca viaja en claro al repositorio ni vuelve en la respuesta, el
+permiso denegado, doce entradas inválidas, los campos opcionales, el conflicto
+por correo repetido y que otros fallos de la base no se disfracen de conflicto.
+
+### 11.4 Comprobación en vivo, tras el despliegue
+
+| Comprobación | Resultado |
+| :-- | :-- |
+| Portada | 200 en 0,69 s |
+| `/incidentes` (enrutador de Angular) | 200 |
+| `/api/categorias` | 200, cuatro categorías |
+| `/api/multas` sin sesión | 401 |
+| `GET /api/superadministracion/administradores` | 401 |
+| `POST /api/superadministracion/administradores` | 401 |
+
+El 401 es el resultado correcto: la ruta existe y exige sesión. Un 404 habría
+significado que no llegó a registrarse.
+
+Las categorías siguen limpias tras el despliegue: `albanileria`, `electricidad`,
+`plomeria` y `tecnicos`. Ningún código de demostración.
+
+### 11.5 Un detalle de tiempo, sin consecuencia
+
+La primera comprobación de la ruta nueva, hecha en cuanto el flujo terminó en
+verde, devolvió **404**. No era un fallo del despliegue: el App Service todavía
+servía el paquete anterior mientras reiniciaba. Un minuto después respondía 401.
+Conviene saberlo para no dar por roto un despliegue que solo está arrancando.
+
+El mismo descuido, pero local, había aparecido antes: la primera prueba de la
+ruta contra el backend de casa dio 404 porque `dist/` se había compilado antes de
+cambiar el prefijo del controlador a `superadministracion/`. Recompilar lo
+arregló. En ambos casos el síntoma es el mismo y el motivo también: código viejo
+sirviéndose todavía.
+
+### 11.6 Lo que no se comprobó
+
+- **La pantalla con una sesión real de superadministrador.** Las rutas se
+  probaron sin sesión (401) y el permiso denegado con un repositorio falso en las
+  pruebas, pero nadie ha iniciado sesión como superadministrador en la aplicación
+  desplegada y creado un administrador desde la interfaz. Falta darle al botón.
+- **El 403 en vivo.** Que un usuario con sesión pero sin el rol reciba 403 está
+  cubierto por las pruebas del servicio, no contra la base desplegada.
+- **La creación efectiva por el script.** Contra la base local se detuvo donde
+  debía, al encontrar que ya había seis superadministradores, y salió con 0; con
+  un correo inválido salió con 1. La rama que de verdad inserta la cuenta no se
+  ha ejecutado todavía en ningún sitio.

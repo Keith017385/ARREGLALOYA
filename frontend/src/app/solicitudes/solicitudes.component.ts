@@ -168,6 +168,35 @@ export class SolicitudesComponent implements OnInit {
     this.mostrarActividad = false;
   }
 
+  /**
+   * Deja el formulario a la vista y listo para cotizar con un trabajador.
+   * Hereda la zona del trabajador y la categoría del servicio que se estaba
+   * consultando, porque la cotización nace de ese servicio: repetirlas a mano
+   * sería pedirle al cliente un dato que la pantalla ya conoce. No pisa nada
+   * que el cliente haya escrito ya.
+   */
+  prepararCotizacion(trabajador: TrabajadorCatalogo): void {
+    this.mostrarActividad = false;
+    // Si ya empezó a rellenar, lo suyo manda: no se le cambia nada por detrás.
+    const empezado = !!this.descripcion || !!this.ubicacion
+      || this.servicios.length !== 1 || !!this.servicios[0].descripcion;
+    if (empezado) return;
+    // La zona solo se hereda si existe en el catálogo que devolvió el servidor.
+    if (this.zonas.some(zona => zona.id === trabajador.zonaId)) this.zonaId = trabajador.zonaId;
+    const categoria = this.categoriaConsultada();
+    if (categoria) this.servicios[0].categoriaId = categoria;
+  }
+
+  /** La categoría del servicio cuyo panel de relacionados está abierto. */
+  private categoriaConsultada(): string {
+    for (const solicitud of this.solicitudes) {
+      for (const servicio of solicitud.servicios) {
+        if (this.relacionadosClave === solicitud.id + '-' + servicio.numero) return servicio.categoriaId;
+      }
+    }
+    return '';
+  }
+
   agregarServicio(): void {
     if (this.servicios.length < 2) this.servicios.push({ categoriaId: '', descripcion: '' });
   }

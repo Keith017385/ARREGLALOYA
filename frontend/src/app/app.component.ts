@@ -613,7 +613,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.modal = '';
     this.tipoOperacion = '';
     this.navegar('solicitud');
-    this.panelSolicitudes?.ocultarMisSolicitudes();
+    const elegido = this.trabajadorElegido;
+    if (elegido) this.panelSolicitudes?.prepararCotizacion(elegido);
+    else this.panelSolicitudes?.ocultarMisSolicitudes();
   }
 
   limpiarTrabajadorElegido(): void {

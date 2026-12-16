@@ -8,6 +8,7 @@ import { ReservaInicialService } from '../SERVICE/reserva-inicial.service';
 import { SeleccionTrabajadorService } from '../SERVICE/seleccion-trabajador.service';
 import { CotizacionesService } from '../SERVICE/cotizaciones.service';
 import { SolicitudesService } from '../SERVICE/solicitudes.service';
+import { ServiciosRelacionadosService } from '../SERVICE/servicios-relacionados.service';
 
 interface SolicitudAutenticada {
   user?: { usuarioId: string };
@@ -15,7 +16,7 @@ interface SolicitudAutenticada {
 
 @Controller('solicitudes')
 export class SolicitudesController {
-  constructor(private readonly servicio: SolicitudesService, private readonly cotizaciones: CotizacionesService, private readonly reservas: ReservaInicialService, private readonly seleccion: SeleccionTrabajadorService) {}
+  constructor(private readonly servicio: SolicitudesService, private readonly cotizaciones: CotizacionesService, private readonly reservas: ReservaInicialService, private readonly seleccion: SeleccionTrabajadorService, private readonly relacionados: ServiciosRelacionadosService) {}
 
   private cliente(req: SolicitudAutenticada): string {
     if (!req.user) throw new UnauthorizedException('Inicia sesión para continuar.');
@@ -35,6 +36,15 @@ export class SolicitudesController {
   @Get(':solicitudId/historial')
   historial(@Req() req: SolicitudAutenticada, @Param('solicitudId') solicitudId: string) {
     return this.servicio.historial(this.cliente(req), solicitudId);
+  }
+
+ @Get(':solicitudId/servicios/:numero/relacionados')
+  relacionadosDeServicio(
+    @Req() req: SolicitudAutenticada,
+    @Param('solicitudId') solicitudId: string,
+    @Param('numero') numero: string,
+  ) {
+    return this.relacionados.consultar(this.cliente(req), solicitudId, numero);
   }
 
   @Put(':solicitudId')

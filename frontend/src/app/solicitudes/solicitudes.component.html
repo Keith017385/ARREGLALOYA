@@ -86,7 +86,41 @@
   <p class="solicitud-descripcion">{{ solicitud.descripcion }}</p>
   <p *ngIf="solicitud.reservaOrigenId" class="solicitud-feedback solicitud-feedback--info">Nueva revisión vinculada a la reserva finalizada #{{ solicitud.reservaOrigenId }}.</p>
   <p class="solicitud-meta">{{ solicitud.ubicacion }} · {{ solicitud.creadaEn | date:'short' }}</p>
-  <ul><li *ngFor="let servicio of solicitud.servicios">{{ servicio.descripcion }}</li></ul>
+    <ul class="solicitud-servicios">
+    <li *ngFor="let servicio of solicitud.servicios">
+      <span>{{ servicio.descripcion }}</span>
+      <button class="btn btn-outline" type="button"
+              (click)="consultarRelacionados(solicitud.id, servicio.numero)">
+        {{ panelAbierto(solicitud.id, servicio.numero) ? 'Ocultar relacionados' : 'Ver servicios relacionados' }}
+      </button>
+      <div class="solicitud-subpanel" *ngIf="panelAbierto(solicitud.id, servicio.numero)">
+        <p *ngIf="cargandoRelacionados">Buscando servicios relacionados…</p>
+        <p *ngIf="errorRelacionados" role="alert">{{ errorRelacionados }}</p>
+        <p *ngIf="!cargandoRelacionados && !errorRelacionados && relacionados.length === 0">
+          Aún no hay otros servicios publicados en esta categoría.
+        </p>
+                <article class="solicitud-oferta" *ngFor="let relacionado of relacionados">
+          <p>{{ relacionado.descripcion }}</p>
+          <p class="solicitud-meta">
+            {{ relacionado.categoriaNombre }} · {{ relacionado.publicadoEn | date:'short' }} · {{ etiquetaSolicitud(relacionado.estado) }}
+          </p>
+          <div *ngIf="relacionado.trabajador as trabajador; else sinTrabajador">
+            <p class="solicitud-meta">
+              {{ trabajador.nombre }} · {{ trabajador.zona }}
+              · {{ trabajador.puntuacion || 'sin calificaciones' }}
+              <span *ngIf="trabajador.opiniones"> · {{ trabajador.opiniones }} opiniones</span>
+              <span *ngIf="trabajador.trabajosCompletados"> · {{ trabajador.trabajosCompletados }} trabajos completados</span>
+            </p>
+            <button class="btn btn-outline" type="button" (click)="verPerfilTrabajador.emit(trabajador)">Ver perfil</button>
+            <button class="btn" type="button" (click)="cotizarConTrabajador.emit(trabajador)">Solicitar cotización</button>
+          </div>
+          <ng-template #sinTrabajador>
+            <p class="solicitud-meta">Todavía sin trabajador asignado.</p>
+          </ng-template>
+        </article>
+      </div>
+    </li>
+  </ul>
   <div class="solicitud-acciones">
   <button class="btn" type="button" (click)="consultarOfertas(solicitud.id)" [disabled]="decidiendo || guardandoReserva || cargandoReserva">Consultar ofertas</button>
   <button class="btn btn-outline" type="button" (click)="consultarHistorial(solicitud.id)">Ver historial</button>

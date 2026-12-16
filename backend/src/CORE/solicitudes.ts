@@ -2,6 +2,7 @@ import { EvidenciaRevision } from './evidencia-revision';
 export interface ServicioSolicitado {
   categoriaId: string;
   descripcion: string;
+  numero?: number;
 }
 
 export interface NuevaSolicitud {

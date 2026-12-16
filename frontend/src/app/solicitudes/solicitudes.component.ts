@@ -3,10 +3,26 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CatalogoService } from '../catalogo/catalogo.service';
 import { Categoria } from '../catalogo/categoria';
 import { etiquetaEstadoReserva } from '../reservas/estado-reserva';
+import { TrabajadorCatalogo } from '../trabajadores/trabajadores-catalogo.service';
 
 interface Servicio {
   categoriaId: string;
   descripcion: string;
+}
+
+interface ServicioPublicado {
+  categoriaId: string;
+  descripcion: string;
+  numero: number;
+}
+
+interface ServicioRelacionado {
+  id: string;
+  descripcion: string;
+  categoriaNombre: string;
+  publicadoEn: string;
+  estado: string;
+    trabajador: TrabajadorCatalogo | null;
 }
 
 interface Solicitud {
@@ -15,7 +31,7 @@ interface Solicitud {
   ubicacion: string;
   estado: string;
   creadaEn: string;
-  servicios: Servicio[];
+  servicios: ServicioPublicado[];
   reservaOrigenId?: string | null;
 }
 
@@ -77,6 +93,8 @@ export class SolicitudesComponent implements OnInit {
   @Input() zonaInicial = '';
   @Input() reservaRevisionInicial = '';
   @Output() solicitudCreada = new EventEmitter<void>();
+    @Output() verPerfilTrabajador = new EventEmitter<TrabajadorCatalogo>();
+  @Output() cotizarConTrabajador = new EventEmitter<TrabajadorCatalogo>();
   categorias: Categoria[] = [];
   zonas: Array<{ id: string; nombre: string }> = [];
   solicitudes: Solicitud[] = [];
@@ -88,6 +106,10 @@ export class SolicitudesComponent implements OnInit {
   historialId = '';
   historial: EventoSolicitud[] = [];
   errorHistorial = '';
+  relacionadosClave = '';
+  relacionados: ServicioRelacionado[] = [];
+  errorRelacionados = '';
+  cargandoRelacionados = false;
   solicitudParaTrabajadores = '';
   trabajadores: Trabajador[] = [];
   cargandoTrabajadores = false;
@@ -395,6 +417,38 @@ export class SolicitudesComponent implements OnInit {
     );
   }
 
+  consultarRelacionados(solicitudId: string, numero: number): void {
+    const clave = solicitudId + '-' + numero;
+    // El mismo botón cierra el panel si ya estaba abierto.
+    if (this.relacionadosClave === clave) {
+      this.relacionadosClave = '';
+      this.relacionados = [];
+      this.errorRelacionados = '';
+      return;
+    }
+    this.relacionadosClave = clave;
+    this.relacionados = [];
+    this.errorRelacionados = '';
+    this.cargandoRelacionados = true;
+    const url = '/api/solicitudes/' + solicitudId + '/servicios/' + numero + '/relacionados';
+    this.http.get<ServicioRelacionado[]>(url).subscribe(
+      servicios => {
+        // Si abrió otro panel mientras llegaba la respuesta, esta ya no vale.
+        if (this.relacionadosClave !== clave) return;
+        this.cargandoRelacionados = false;
+        this.relacionados = servicios;
+      },
+      error => {
+        if (this.relacionadosClave !== clave) return;
+        this.cargandoRelacionados = false;
+        this.errorRelacionados = error.error && error.error.message || 'No se pudieron consultar los servicios relacionados.';
+      },
+    );
+  }
+  
+  panelAbierto(solicitudId: string, numero: number): boolean {
+    return this.relacionadosClave === solicitudId + '-' + numero;
+  }
   cargar(): void {
     if (!this.mostrarActividad || this.cargandoSolicitudes) return;
     this.cargandoSolicitudes = true;

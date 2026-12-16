@@ -362,7 +362,9 @@
       [trabajadorInicialNombre]="trabajadorElegido ? trabajadorElegido.nombre : ''"
       [zonaInicial]="trabajadorElegido ? trabajadorElegido.zonaId : (cuenta.zonaId || '')"
       [reservaRevisionInicial]="reservaRevisionInicial"
-      (solicitudCreada)="limpiarTrabajadorElegido()"></app-solicitudes>
+      (solicitudCreada)="limpiarTrabajadorElegido()"
+      (verPerfilTrabajador)="perfil($event)"
+      (cotizarConTrabajador)="solicitar($event)"></app-solicitudes>
     <div class="empty-state" *ngIf="!cuenta">
       <h2>Inicia sesión para ver tus solicitudes</h2>
       <button class="btn" (click)="solicitar()">Iniciar sesión</button>

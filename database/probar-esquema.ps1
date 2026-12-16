@@ -17,7 +17,8 @@ $archivos = @(
     '10_historial_perfil.sql',
     '12_sesion_http.sql',
     '25_cuenta_transferencia_y_foto_perfil.sql',
-    '30_catalogo_oficios.sql'
+    '30_catalogo_oficios.sql',
+    '31_descuento_fidelidad.sql'
 )
 
 $clave = Read-Host -Prompt 'Contrasena del usuario postgres' -AsSecureString

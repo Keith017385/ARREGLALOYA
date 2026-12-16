@@ -35,6 +35,8 @@ interface Oferta {
 }
 
 interface ReservaInicial {
+  precioBase: string;
+  descuentoFidelidad: string;
   precio: string;
   anticipo: string;
   comision: string;

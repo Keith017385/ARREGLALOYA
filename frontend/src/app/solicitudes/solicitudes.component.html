@@ -142,7 +142,7 @@
       <div *ngIf="oferta.cotizacionId">
         <p *ngIf="oferta.detalleTrabajo"><strong>Revisión propuesta:</strong> {{ oferta.detalleTrabajo }}</p>
         <p *ngIf="oferta.estadoVisita !== 'cancelada' && oferta.visitaProgramada && solicitud.reservaOrigenId">Visita propuesta: {{ oferta.visitaProgramada | date:'short' }}</p>
-        <p class="importe-oferta"><strong>Bs {{ oferta.precio }}</strong>
+        <p class="importe-oferta"><strong>Precio cotizado: Bs {{ oferta.precio }}</strong>
           <span *ngIf="oferta.disponible">Vigente hasta {{ oferta.venceEn | date:'dd/MM/yyyy HH:mm' }}</span>
         </p>
         <p role="status" *ngIf="oferta.decision">Cotización {{ oferta.decision }}.</p>
@@ -156,6 +156,10 @@
           <p *ngIf="errorReserva" role="alert">{{ errorReserva }}</p>
           <ng-container *ngIf="reservaInicial">
             <dl class="solicitud-totales">
+              <ng-container *ngIf="+reservaInicial.descuentoFidelidad > 0">
+                <div><dt>Precio antes del descuento</dt><dd>Bs {{ reservaInicial.precioBase }}</dd></div>
+                <div><dt>Descuento por fidelidad (10 %)</dt><dd>− Bs {{ reservaInicial.descuentoFidelidad }}</dd></div>
+              </ng-container>
               <div><dt>Precio acordado</dt><dd>Bs {{ reservaInicial.precio }}</dd></div>
               <div><dt>Anticipo</dt><dd>Bs {{ reservaInicial.anticipo }}</dd></div>
               <div><dt>Comisión incluida en el anticipo</dt><dd>Bs {{ reservaInicial.comision }}</dd></div>

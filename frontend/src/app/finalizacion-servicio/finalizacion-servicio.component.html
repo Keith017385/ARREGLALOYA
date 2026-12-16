@@ -40,4 +40,5 @@
   </p>
 
   <p *ngIf="error" role="alert">{{ error }}</p>
+  <app-encuesta-satisfaccion *ngIf="finalizacion && rol === 'cliente'" [reservaId]="reservaId"></app-encuesta-satisfaccion>
 </section>

@@ -5,6 +5,15 @@ import { DbService } from '../INFRASTRUCTURE/db.service';
 export class EncuestaSatisfaccionService {
   constructor(private readonly db: DbService) {}
 
+  async estado(id: string, cliente: string) {
+    const { rows: [fila] } = await this.db.pool.query(
+      `SELECT c.estado = 'finalizada' AS disponible, e.volveria_a_contratar AS respuesta
+       FROM arreglalo.v_contratacion c LEFT JOIN arreglalo.encuesta_satisfaccion e USING (reserva_id)
+       WHERE c.reserva_id = $1 AND c.cliente_id = $2`, [id, cliente]);
+    if (!fila) throw new NotFoundException('Reserva no disponible.');
+    return fila;
+  }
+
   async responder(reservaId: string, clienteId: string, respuesta: boolean) {
     const { rows: [fila] } = await this.db.pool.query(
       `WITH reserva AS (

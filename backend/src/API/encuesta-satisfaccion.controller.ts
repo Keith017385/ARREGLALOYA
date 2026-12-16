@@ -6,6 +6,13 @@ import { EncuestaSatisfaccionService } from '../SERVICE/encuesta-satisfaccion.se
 export class EncuestaSatisfaccionController {
   constructor(private readonly servicio: EncuestaSatisfaccionService) {}
 
+  @Get('reservas/:id/encuesta-satisfaccion')
+  estado(@Req() solicitud: SolicitudConSesion, @Param('id') id: string) {
+    const cliente = exigirUsuario(solicitud);
+    if (!esIdValido(id)) throw new BadRequestException('Reserva inválida.');
+    return this.servicio.estado(id, cliente);
+  }
+
   @Post('reservas/:id/encuesta-satisfaccion')
   responder(@Req() solicitud: SolicitudConSesion, @Param('id') id: string,
             @Body() cuerpo?: { volveriaAContratar?: unknown }) {

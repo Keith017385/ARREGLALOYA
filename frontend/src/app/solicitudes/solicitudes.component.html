@@ -112,7 +112,7 @@
               <span *ngIf="trabajador.trabajosCompletados"> · {{ trabajador.trabajosCompletados }} trabajos completados</span>
             </p>
             <button class="btn btn-outline" type="button" (click)="verPerfilTrabajador.emit(trabajador)">Ver perfil</button>
-            <button class="btn" type="button" (click)="cotizarConTrabajador.emit(trabajador); ocultarMisSolicitudes()">Solicitar cotización</button>
+            <button class="btn" type="button" (click)="cotizarConTrabajador.emit(trabajador)">Solicitar cotización</button>
           </div>
           <ng-template #sinTrabajador>
             <p class="solicitud-meta">Todavía sin trabajador asignado.</p>

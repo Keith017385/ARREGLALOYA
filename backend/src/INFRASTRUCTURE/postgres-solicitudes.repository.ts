@@ -27,8 +27,7 @@ export class PostgresSolicitudesRepository implements SolicitudesRepository {
       SELECT s.solicitud_id::text AS id, s.descripcion, s.ubicacion_servicio AS ubicacion,
         s.reserva_origen_id::text AS "reservaOrigenId",
         s.zona_id::text AS "zonaId", s.urgente, s.creada_en AS "creadaEn", s.estado,
-        json_agg(json_build_object('categoriaId', ss.categoria_id::text, 'descripcion', ss.descripcion)
-                 ORDER BY ss.numero) AS servicios
+        json_agg(json_build_object('categoriaId', ss.categoria_id::text, 'descripcion', ss.descripcion, 'numero', ss.numero) ORDER BY ss.numero) AS servicios
       FROM arreglalo.solicitud s
       JOIN arreglalo.servicio_solicitado ss USING (solicitud_id)
       WHERE s.cliente_id = $1

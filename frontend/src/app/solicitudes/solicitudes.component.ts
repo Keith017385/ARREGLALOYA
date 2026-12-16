@@ -3,10 +3,26 @@ import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { CatalogoService } from '../catalogo/catalogo.service';
 import { Categoria } from '../catalogo/categoria';
 import { etiquetaEstadoReserva } from '../reservas/estado-reserva';
+import { TrabajadorCatalogo } from '../trabajadores/trabajadores-catalogo.service';
 
 interface Servicio {
   categoriaId: string;
   descripcion: string;
+}
+
+interface ServicioPublicado {
+  categoriaId: string;
+  descripcion: string;
+  numero: number;
+}
+
+interface ServicioRelacionado {
+  id: string;
+  descripcion: string;
+  categoriaNombre: string;
+  publicadoEn: string;
+  estado: string;
+    trabajador: TrabajadorCatalogo | null;
 }
 
 interface Solicitud {
@@ -15,7 +31,7 @@ interface Solicitud {
   ubicacion: string;
   estado: string;
   creadaEn: string;
-  servicios: Servicio[];
+  servicios: ServicioPublicado[];
   reservaOrigenId?: string | null;
 }
 
@@ -77,6 +93,8 @@ export class SolicitudesComponent implements OnInit {
   @Input() zonaInicial = '';
   @Input() reservaRevisionInicial = '';
   @Output() solicitudCreada = new EventEmitter<void>();
+    @Output() verPerfilTrabajador = new EventEmitter<TrabajadorCatalogo>();
+  @Output() cotizarConTrabajador = new EventEmitter<TrabajadorCatalogo>();
   categorias: Categoria[] = [];
   zonas: Array<{ id: string; nombre: string }> = [];
   solicitudes: Solicitud[] = [];
@@ -88,6 +106,10 @@ export class SolicitudesComponent implements OnInit {
   historialId = '';
   historial: EventoSolicitud[] = [];
   errorHistorial = '';
+  relacionadosClave = '';
+  relacionados: ServicioRelacionado[] = [];
+  errorRelacionados = '';
+  cargandoRelacionados = false;
   solicitudParaTrabajadores = '';
   trabajadores: Trabajador[] = [];
   cargandoTrabajadores = false;
@@ -144,6 +166,40 @@ export class SolicitudesComponent implements OnInit {
 
   ocultarMisSolicitudes(): void {
     this.mostrarActividad = false;
+  }
+
+  /**
+   * Deja el formulario a la vista y listo para cotizar con un trabajador.
+   * Copia lo que el cliente ya escribió en la solicitud que estaba consultando
+   * —el problema, la dirección, la categoría y el detalle— porque la cotización
+   * nace de ese mismo trabajo: volver a teclearlo sería pedirle dos veces lo
+   * mismo. La zona se toma del trabajador, que es la que garantiza que él vaya
+   * a ver la solicitud. No pisa nada que el cliente haya escrito ya.
+   */
+  prepararCotizacion(trabajador: TrabajadorCatalogo): void {
+    this.mostrarActividad = false;
+    // Si ya empezó a rellenar, lo suyo manda: no se le cambia nada por detrás.
+    const empezado = !!this.descripcion || !!this.ubicacion
+      || this.servicios.length !== 1 || !!this.servicios[0].descripcion;
+    if (empezado) return;
+    // La zona solo se hereda si existe en el catálogo que devolvió el servidor.
+    if (this.zonas.some(zona => zona.id === trabajador.zonaId)) this.zonaId = trabajador.zonaId;
+    const consultado = this.servicioConsultado();
+    if (!consultado) return;
+    this.descripcion = consultado.solicitud.descripcion;
+    this.ubicacion = consultado.solicitud.ubicacion;
+    this.servicios[0].categoriaId = consultado.servicio.categoriaId;
+    this.servicios[0].descripcion = consultado.servicio.descripcion;
+  }
+
+  /** La solicitud y el servicio cuyo panel de relacionados está abierto. */
+  private servicioConsultado(): { solicitud: Solicitud; servicio: ServicioPublicado } | null {
+    for (const solicitud of this.solicitudes) {
+      for (const servicio of solicitud.servicios) {
+        if (this.relacionadosClave === solicitud.id + '-' + servicio.numero) return { solicitud, servicio };
+      }
+    }
+    return null;
   }
 
   agregarServicio(): void {
@@ -395,6 +451,38 @@ export class SolicitudesComponent implements OnInit {
     );
   }
 
+  consultarRelacionados(solicitudId: string, numero: number): void {
+    const clave = solicitudId + '-' + numero;
+    // El mismo botón cierra el panel si ya estaba abierto.
+    if (this.relacionadosClave === clave) {
+      this.relacionadosClave = '';
+      this.relacionados = [];
+      this.errorRelacionados = '';
+      return;
+    }
+    this.relacionadosClave = clave;
+    this.relacionados = [];
+    this.errorRelacionados = '';
+    this.cargandoRelacionados = true;
+    const url = '/api/solicitudes/' + solicitudId + '/servicios/' + numero + '/relacionados';
+    this.http.get<ServicioRelacionado[]>(url).subscribe(
+      servicios => {
+        // Si abrió otro panel mientras llegaba la respuesta, esta ya no vale.
+        if (this.relacionadosClave !== clave) return;
+        this.cargandoRelacionados = false;
+        this.relacionados = servicios;
+      },
+      error => {
+        if (this.relacionadosClave !== clave) return;
+        this.cargandoRelacionados = false;
+        this.errorRelacionados = error.error && error.error.message || 'No se pudieron consultar los servicios relacionados.';
+      },
+    );
+  }
+  
+  panelAbierto(solicitudId: string, numero: number): boolean {
+    return this.relacionadosClave === solicitudId + '-' + numero;
+  }
   cargar(): void {
     if (!this.mostrarActividad || this.cargandoSolicitudes) return;
     this.cargandoSolicitudes = true;

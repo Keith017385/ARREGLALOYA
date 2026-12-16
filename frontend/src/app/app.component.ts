@@ -1,15 +1,17 @@
-import { AfterViewChecked, Component, OnDestroy, OnInit } from '@angular/core';
+import { AfterViewChecked, Component, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { Categoria } from './catalogo/categoria';
 import { CatalogoService } from './catalogo/catalogo.service';
 import { CuentaApiService, CredencialesCuenta, PerfilCuenta, ZonaRegistro } from './cuenta-api.service';
 import { ResumenAdministrativoService } from './resumen-administrativo.service';
 import { TrabajadorCatalogo, TrabajadorConocido, TrabajadoresCatalogoService } from './trabajadores/trabajadores-catalogo.service';
+import { SolicitudesComponent } from './solicitudes/solicitudes.component';
 
 interface SeccionPanel { vista: string; titulo: string; detalle: string; navTitulo?: string; sinPendientes?: boolean; }
 
 @Component({ selector: 'app-root', templateUrl: './app.component.html' })
 export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
+  @ViewChild(SolicitudesComponent) private panelSolicitudes?: SolicitudesComponent;
   vista = 'inicio'; q = ''; categorias: Categoria[] = [];
   catalogoCompleto: Categoria[] = [];
   private consulta?: Subscription;
@@ -611,6 +613,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.modal = '';
     this.tipoOperacion = '';
     this.navegar('solicitud');
+    const elegido = this.trabajadorElegido;
+    if (elegido) this.panelSolicitudes?.prepararCotizacion(elegido);
+    else this.panelSolicitudes?.ocultarMisSolicitudes();
   }
 
   limpiarTrabajadorElegido(): void {

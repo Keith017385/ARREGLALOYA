@@ -71,6 +71,10 @@ import { SolicitudesRepository } from './CORE/solicitudes';
 import { SolicitudesService } from './SERVICE/solicitudes.service';
 import { PostgresSolicitudesRepository } from './INFRASTRUCTURE/postgres-solicitudes.repository';
 
+import { ServiciosRelacionadosRepository } from './CORE/servicios-relacionados';
+import { ServiciosRelacionadosService } from './SERVICE/servicios-relacionados.service';
+import { PostgresServiciosRelacionadosRepository } from './INFRASTRUCTURE/postgres-servicios-relacionados.repository';
+
 import { CotizacionesRepository } from './CORE/cotizaciones';
 import { CotizacionesService } from './SERVICE/cotizaciones.service';
 import { PostgresCotizacionesRepository } from './INFRASTRUCTURE/postgres-cotizaciones.repository';
@@ -142,6 +146,8 @@ export const casosDeUsoProviders: Provider[] = [
   SeleccionTrabajadorService,
   { provide: SeleccionTrabajadorRepository, useClass: PostgresSeleccionTrabajadorRepository },
   CotizacionesService,
+    ServiciosRelacionadosService,
+  { provide: ServiciosRelacionadosRepository, useClass: PostgresServiciosRelacionadosRepository },
   ReservaInicialService,
   { provide: ReservaInicialRepository, useClass: PostgresReservaInicialRepository },
   { provide: CotizacionesRepository, useClass: PostgresCotizacionesRepository },

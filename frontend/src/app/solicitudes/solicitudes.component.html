@@ -9,7 +9,8 @@
     <p *ngIf="reservaRevisionInicial">Cuéntale al trabajador qué problema apareció. Se abrirá un nuevo proceso vinculado a la reserva finalizada; el trabajador propondrá el tipo de revisión, el costo y el horario. El anticipo se paga antes de la visita.</p>
   </header>
 <div class="solicitud-feedback solicitud-feedback--info" *ngIf="trabajadorInicialId">
-  Esta solicitud se vinculará con {{ trabajadorInicialNombre }}. Revisa la categoría y la zona antes de publicarla.
+  Al publicarla, {{ trabajadorInicialNombre }} quedará señalado como tu preferido. Otros trabajadores
+  de tu zona también podrán ofertar. Revisa los datos antes de publicar.
 </div>
 <form class="solicitud-nueva" #formulario="ngForm" (ngSubmit)="publicar()">
   <label class="solicitud-span">Descripción del trabajo

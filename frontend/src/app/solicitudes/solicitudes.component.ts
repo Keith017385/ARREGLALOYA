@@ -170,10 +170,11 @@ export class SolicitudesComponent implements OnInit {
 
   /**
    * Deja el formulario a la vista y listo para cotizar con un trabajador.
-   * Hereda la zona del trabajador y la categoría del servicio que se estaba
-   * consultando, porque la cotización nace de ese servicio: repetirlas a mano
-   * sería pedirle al cliente un dato que la pantalla ya conoce. No pisa nada
-   * que el cliente haya escrito ya.
+   * Copia lo que el cliente ya escribió en la solicitud que estaba consultando
+   * —el problema, la dirección, la categoría y el detalle— porque la cotización
+   * nace de ese mismo trabajo: volver a teclearlo sería pedirle dos veces lo
+   * mismo. La zona se toma del trabajador, que es la que garantiza que él vaya
+   * a ver la solicitud. No pisa nada que el cliente haya escrito ya.
    */
   prepararCotizacion(trabajador: TrabajadorCatalogo): void {
     this.mostrarActividad = false;
@@ -183,18 +184,22 @@ export class SolicitudesComponent implements OnInit {
     if (empezado) return;
     // La zona solo se hereda si existe en el catálogo que devolvió el servidor.
     if (this.zonas.some(zona => zona.id === trabajador.zonaId)) this.zonaId = trabajador.zonaId;
-    const categoria = this.categoriaConsultada();
-    if (categoria) this.servicios[0].categoriaId = categoria;
+    const consultado = this.servicioConsultado();
+    if (!consultado) return;
+    this.descripcion = consultado.solicitud.descripcion;
+    this.ubicacion = consultado.solicitud.ubicacion;
+    this.servicios[0].categoriaId = consultado.servicio.categoriaId;
+    this.servicios[0].descripcion = consultado.servicio.descripcion;
   }
 
-  /** La categoría del servicio cuyo panel de relacionados está abierto. */
-  private categoriaConsultada(): string {
+  /** La solicitud y el servicio cuyo panel de relacionados está abierto. */
+  private servicioConsultado(): { solicitud: Solicitud; servicio: ServicioPublicado } | null {
     for (const solicitud of this.solicitudes) {
       for (const servicio of solicitud.servicios) {
-        if (this.relacionadosClave === solicitud.id + '-' + servicio.numero) return servicio.categoriaId;
+        if (this.relacionadosClave === solicitud.id + '-' + servicio.numero) return { solicitud, servicio };
       }
     }
-    return '';
+    return null;
   }
 
   agregarServicio(): void {

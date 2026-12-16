@@ -24,8 +24,10 @@ export class PostgresServiciosRelacionadosRepository implements ServiciosRelacio
     `, [solicitudId, numero, usuarioId]);
     if (!propio.length) return null;
 
-     //    Se ordena por fecha de publicación, de la más reciente a la más antigua;
-    //    el identificador desempata para que el orden sea siempre el mismo.
+    // 2. Los demás servicios de la misma categoría, excluido el que se consulta.
+    //    Se ordenan poniendo delante los que ya tienen trabajador, después los
+    //    de mejor reputación y luego los más recientes; el identificador
+    //    desempata para que dos consultas iguales devuelvan el mismo orden.
     const { rows } = await this.db.pool.query<ServicioRelacionado>(`
             SELECT ss.servicio_solicitado_id::text AS id,
              ss.descripcion,

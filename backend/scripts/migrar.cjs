@@ -31,6 +31,7 @@ const ARCHIVOS = [
   '25_cuenta_transferencia_y_foto_perfil.sql',
   '30_catalogo_oficios.sql',
   '30_regla_financiera_vigente.sql',
+  '31_encuesta_satisfaccion.sql',
 ];
 
 // El paquete desplegado puede tener database/ a distinta altura que el repo.

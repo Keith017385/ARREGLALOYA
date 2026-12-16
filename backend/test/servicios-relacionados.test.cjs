@@ -40,7 +40,7 @@ test('la consulta viaja parametrizada y no expone importes ni al cliente', async
   const consultas = [];
   const db = { pool: { query: async (sql, params) => {
     consultas.push({ sql, params });
-    return { rows: consultas.length === 1 ? [{ id: '9', categoriaId: '3' }] : [] };
+    return { rows: consultas.length === 1 ? [{ id: '9', categoriaId: '3', zonaId: '7' }] : [] };
   } } };
   const repo = new PostgresServiciosRelacionadosRepository(db);
   assert.deepEqual(await repo.relacionados('5', '12', 1, 3), []);
@@ -49,9 +49,10 @@ test('la consulta viaja parametrizada y no expone importes ni al cliente', async
   assert.match(consultas[0].sql, /cliente_id = \$3/);
   assert.deepEqual(consultas[0].params, ['12', 1, '5']);
 
-  // La categoría sale del servicio encontrado, no de fuera.
-  assert.deepEqual(consultas[1].params, ['3', '9', 3]);
+  // La categoría y la zona salen del servicio encontrado, no de fuera.
+  assert.deepEqual(consultas[1].params, ['3', '9', '7', 3]);
   assert.match(consultas[1].sql, /servicio_solicitado_id <> \$2/);
+  assert.match(consultas[1].sql, /zona_id = \$3/);
 
   for (const prohibido of ['mano_obra', 'materiales', 'transporte', 'cliente_id']) {
     assert.equal(consultas[1].sql.includes(prohibido), false, prohibido);
@@ -64,4 +65,17 @@ test('un servicio ajeno corta sin llegar a la segunda consulta', async () => {
   const repo = new PostgresServiciosRelacionadosRepository(db);
   assert.equal(await repo.relacionados('5', '12', 1, 3), null);
   assert.equal(veces, 1);
+});
+test('solo relaciona servicios de la misma zona que el consultado', async () => {
+  const consultas = [];
+  const db = { pool: { query: async (sql, params) => {
+    consultas.push({ sql, params });
+    return { rows: consultas.length === 1 ? [{ id: '9', categoriaId: '3', zonaId: '11' }] : [] };
+  } } };
+  const repo = new PostgresServiciosRelacionadosRepository(db);
+  await repo.relacionados('5', '12', 1, 3);
+
+  // La zona viaja desde la solicitud consultada, no la elige quien llama.
+  assert.equal(consultas[1].params[2], '11');
+  assert.match(consultas[1].sql, /AND s\.zona_id = \$3/);
 });

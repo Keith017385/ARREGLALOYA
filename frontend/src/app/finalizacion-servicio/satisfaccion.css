@@ -18,3 +18,4 @@ progress::-moz-progress-bar { background:var(--primary); border-radius:12px; }
 .answer { padding:5px 14px; border-radius:20px; background:var(--primary); color:white; font-weight:700; }
 :host-context(.modal) .card { padding:14px; margin:12px 0; box-shadow:none; }
 :host-context(.modal) h2 { font-size:1rem; }
+.answer-negative { background:#fce8ec; color:#93243e; border:1px solid #edbdc8; }

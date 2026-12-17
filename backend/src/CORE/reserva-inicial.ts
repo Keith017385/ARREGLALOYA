@@ -1,4 +1,6 @@
 export interface ResumenReservaInicial {
+  precioBase: string;
+  descuentoFidelidad: string;
   precio: string;
   anticipo: string;
   comision: string;

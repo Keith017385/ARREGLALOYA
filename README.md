@@ -181,3 +181,14 @@ Para revisar la propuesta de refactorización SOLID sin afectar `main`, abrir la
 Consultar [docs/architecture.md](docs/architecture.md), [docs/REQUERIMIENTO_SOLICITUDES.md](docs/REQUERIMIENTO_SOLICITUDES.md) y `specs/`.
 
 Existe una rama de respaldo de `main` anterior a esta integración: `backup/main-pre-integracion-2026-11-23`.
+
+### Descuento por fidelidad
+
+Aplica `database/31_descuento_fidelidad.sql` después de instalar el esquema o sobre
+una base existente del proyecto. El usuario de migraciones debe poder modificar
+`arreglalo.reserva` y reemplazar `arreglalo.precio_reserva`. La instalación inicial
+con `backend/scripts/migrar.cjs` incluye este archivo.
+
+En una base local de ensayo, `database/verificar_descuento_fidelidad.sql` comprueba
+el umbral, el redondeo y el precio de la reserva. Usa datos ficticios dentro de
+una transacción que se revierte al terminar.

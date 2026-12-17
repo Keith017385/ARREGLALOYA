@@ -320,3 +320,8 @@
   .worker-job-heading { flex-wrap:wrap; }
   .worker-job-actions .btn { flex:1 1 100%; }
 }
+
+.importe-inicial { padding:14px; border-radius:12px; background:var(--surface-tint); color:var(--ink); }
+.importe-inicial dl { margin:8px 0 0; }
+.importe-inicial dl div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; padding:4px 0; }
+.importe-inicial dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }

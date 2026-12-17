@@ -41,6 +41,8 @@ interface AnticipoCliente {
       <a *ngIf="reserva.estadoReserva === 'en_ejecucion'" class="btn btn-outline"
         [href]="'?finalizarReserva=' + reserva.reservaId">Confirmar finalización del servicio</a>
       <a *ngIf="reserva.estadoReserva === 'finalizada'" class="btn btn-outline"
+        [href]="'?reserva=' + reserva.reservaId">Pago final y encuesta</a>
+      <a *ngIf="reserva.estadoReserva === 'finalizada'" class="btn btn-outline"
         [href]="'?calificarReserva=' + reserva.reservaId">Calificar el servicio</a>
       <a *ngFor="let nota of reserva.calificaciones" class="btn btn-outline"
         [href]="'?opinionCalificacion=' + nota.id">

@@ -1,0 +1,21 @@
+:host { display:block; min-width:0; }
+.card {
+  padding:clamp(16px,2.6vw,24px); border:1px solid var(--line); border-radius:16px;
+  background:var(--surface); box-shadow:var(--elevation-1); text-align:left;
+}
+h2,h3 { margin:0; color:var(--ink); }
+p { margin:8px 0 0; line-height:1.5; }
+.row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.heading { justify-content:space-between; }
+.score { color:var(--primary); font-size:1.5rem; font-weight:750; }
+progress { display:block; appearance:none; width:100%; height:12px; border:0; border-radius:12px; overflow:hidden; margin:14px 0 8px; background:var(--line); }
+progress::-webkit-progress-bar { background:var(--line); }
+progress::-webkit-progress-value { background:var(--primary); border-radius:12px; }
+progress::-moz-progress-bar { background:var(--primary); border-radius:12px; }
+.question { margin:18px 0; }
+.actions { margin-top:16px; }
+.actions button { min-width:96px; }
+.answer { padding:5px 14px; border-radius:20px; background:var(--primary); color:white; font-weight:700; }
+:host-context(.modal) .card { padding:14px; margin:12px 0; box-shadow:none; }
+:host-context(.modal) h2 { font-size:1rem; }
+.answer-negative { background:#fce8ec; color:#93243e; border:1px solid #edbdc8; }

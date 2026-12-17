@@ -1,3 +1,5 @@
+import { EncuestaSatisfaccionController } from './API/encuesta-satisfaccion.controller';
+import { EncuestaSatisfaccionService } from './SERVICE/encuesta-satisfaccion.service';
 import { RepositorioMultas } from './CORE/multas';
 import { MultasService } from './SERVICE/multas.service';
 import { MultasRepository } from './INFRASTRUCTURE/multas.repository';
@@ -60,7 +62,7 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
 @Module({
   // DbService se registra una sola vez en DatabaseModule.
   imports: [DatabaseModule, FinalizacionModule, PagoFinalModule],
-  controllers: [
+  controllers: [EncuestaSatisfaccionController,
     FotoPerfilController,
     AltaAdministradorController,
     CuentaTransferenciaController,
@@ -99,6 +101,6 @@ import { ApelacionSancionController } from './API/apelacion-sancion/apelacion-sa
     SoporteClienteController,
     DevolucionController,
   ],
-  providers: [BajaRepository, BajaService, MultasService, { provide: RepositorioMultas, useClass: MultasRepository }, ModeracionOpinionesService, ...casosDeUsoProviders, PropietarioTrabajadorGuard],
+  providers: [EncuestaSatisfaccionService, BajaRepository, BajaService, MultasService, { provide: RepositorioMultas, useClass: MultasRepository }, ModeracionOpinionesService, ...casosDeUsoProviders, PropietarioTrabajadorGuard],
 })
 export class AppModule {}

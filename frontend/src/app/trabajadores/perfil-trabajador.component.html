@@ -34,6 +34,7 @@
       <button class="btn" type="submit" [disabled]="guardando || formPerfil.invalid || !perfilCompleto()">Enviar cambios a revisión de Administración</button>
     </form>
   </details>
+  <app-resumen-satisfaccion [trabajadorId]="usuarioId"></app-resumen-satisfaccion>
   <section id="perfil-estado" class="profile-account-actions" tabindex="-1">
     <h2>Estado de la cuenta</h2>
     <p class="muted">Puedes suspender o reactivar tu cuenta sin perder tu perfil.</p>

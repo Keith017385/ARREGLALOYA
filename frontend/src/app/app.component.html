@@ -373,6 +373,7 @@
     <app-modificacion-precio-conectada *ngIf="cuenta && tipoOperacion === 'modificacion'" [reservaId]="reservaIdOperacion"></app-modificacion-precio-conectada>
     <app-finalizacion-servicio *ngIf="tipoOperacion === 'finalizacion'" [reservaId]="reservaIdOperacion" [rol]="rolFinalizacion"></app-finalizacion-servicio>
     <app-pago-final-reserva *ngIf="tipoOperacion === 'pago'" [reservaId]="reservaIdOperacion"></app-pago-final-reserva>
+    <app-encuesta-satisfaccion *ngIf="cuenta && tipoOperacion === 'pago'" [reservaId]="reservaIdOperacion"></app-encuesta-satisfaccion>
     <app-calificacion-opinion *ngIf="tipoOperacion === 'calificacion'" [reservaId]="reservaIdOperacion" (calificacionGuardada)="regresarAPagos()"></app-calificacion-opinion>
     <app-reclamo-formal *ngIf="tipoOperacion === 'reclamo'" [reservaId]="reservaIdOperacion"></app-reclamo-formal>
     <app-declaracion-asistencia *ngIf="tipoOperacion === 'asistencia'" [reservaId]="reservaIdOperacion"></app-declaracion-asistencia>
@@ -564,6 +565,7 @@
     <ng-container *ngIf="modal === 'perfil'">
       <div class="avatar">{{ iniciales(trabajador.nombre) }}</div>
       <h2 id="modalTitulo">{{ trabajador.nombre }}</h2>
+      <app-resumen-satisfaccion [trabajadorId]="trabajador.id"></app-resumen-satisfaccion>
       <p>{{ seleccion }} · {{ trabajador.zona }}</p>
       <p *ngIf="trabajador.puntuacion"><app-estrellas [puntuacion]="trabajador.puntuacion"></app-estrellas>&nbsp;<strong>{{ trabajador.puntuacion }} de 5</strong>&nbsp;<span class="muted">· {{ trabajador.opiniones }} {{ trabajador.opiniones === 1 ? 'reseña válida' : 'reseñas válidas' }}</span></p>
       <p class="muted" *ngIf="!trabajador.puntuacion">Aún no tiene reseñas publicadas.</p>

@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg';
 import { NuevaCotizacion, OfertaTrabajador, OfertasTrabajadorRepository } from '../CORE/ofertas-trabajador';
 import { JOINS_CONTEXTO_REVISION, TOTAL_SERVICIO_ANTERIOR } from './contexto-revision.sql';
 import { falloDeConsulta } from './fallo-consulta';
+import { RESUMEN_FIDELIDAD } from './resumen-fidelidad.sql';
 import { DbService } from './db.service';
 
 @Injectable()
@@ -16,6 +17,8 @@ export class PostgresOfertasTrabajadorRepository implements OfertasTrabajadorRep
     try {
       const { rows } = await this.db.pool.query<OfertaTrabajador>(`
       SELECT o.oferta_id::text AS id, s.solicitud_id::text AS "solicitudId", s.descripcion, o.estado,
+        resumen."precioBase"::text, resumen."descuentoFidelidad"::text,
+        resumen.precio::text, resumen.anticipo::text,
         ${calificacionesReserva('r')},
         v.visita_id::text AS "visitaId", v.estado AS "estadoVisita", v.programada_en AS "visitaProgramada",
         c.cotizacion_id::text AS "cotizacionId", d.decision, r.reserva_id::text AS "reservaId", r.estado AS "estadoReserva",
@@ -35,6 +38,7 @@ export class PostgresOfertasTrabajadorRepository implements OfertasTrabajadorRep
       LEFT JOIN LATERAL (SELECT * FROM arreglalo.cotizacion WHERE visita_id = v.visita_id ORDER BY version DESC LIMIT 1) c ON true
       LEFT JOIN arreglalo.decision_cotizacion d USING (cotizacion_id)
       LEFT JOIN arreglalo.reserva r USING (cotizacion_id)
+${RESUMEN_FIDELIDAD}
 ${JOINS_CONTEXTO_REVISION}
       WHERE o.trabajador_id = $1
       ORDER BY o.oferta_id DESC

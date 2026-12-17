@@ -1,3 +1,17 @@
+<ng-template #desglose let-item>
+  <section *ngIf="item.precio != null" class="importe-inicial" aria-label="Importes de la cotización aceptada">
+    <strong>{{ item.reservaId ? 'Importes al reservar' : 'Resumen previo a la reserva' }}</strong>
+    <dl>
+      <ng-container *ngIf="+item.descuentoFidelidad > 0">
+        <div><dt>Precio antes del descuento</dt><dd>Bs {{ item.precioBase }}</dd></div>
+        <div><dt>Descuento por fidelidad (10 %)</dt><dd>− Bs {{ item.descuentoFidelidad }}</dd></div>
+      </ng-container>
+      <div><dt>Precio acordado</dt><dd>Bs {{ item.precio }}</dd></div>
+      <div><dt>Anticipo</dt><dd>Bs {{ item.anticipo }}</dd></div>
+    </dl>
+  </section>
+</ng-template>
+
 <div class="editorial-columns worker-columns">
 
 <p *ngIf="!usuarioIdValido" class="mensaje error" role="alert">
@@ -159,6 +173,7 @@
       <p *ngIf="!oferta.decision">La cotización ya está registrada. El cliente debe revisarla; no tienes que volver a enviarla.</p>
       <p *ngIf="oferta.decision">La decisión del cliente ya fue registrada.</p>
     </div>
+    <ng-container *ngTemplateOutlet="desglose; context: { $implicit: oferta }"></ng-container>
     <button *ngIf="oferta.revisionReservaId && oferta.estado === 'seleccionada' && oferta.estadoReserva === 'en_ejecucion' && oferta.estadoVisita === 'programada'"
             class="btn btn-outline" type="button" (click)="realizar(oferta.id)" [disabled]="enviando">Registrar visita de revisión realizada</button>
     <p *ngIf="oferta.estadoReserva === 'cancelada'">Reserva cancelada.</p>
@@ -226,6 +241,7 @@
       <span class="worker-job-state">{{ etiquetaEstadoReserva(trabajo.estadoReserva) }}</span>
     </div>
     <p>{{ trabajo.descripcion }}</p>
+    <ng-container *ngTemplateOutlet="desglose; context: { $implicit: trabajo }"></ng-container>
     <p *ngIf="trabajo.revisionReservaId">Revisión de la reserva original #{{ trabajo.revisionReservaId }}.</p>
     <p *ngIf="trabajo.ubicacionServicio"><strong>Ubicación:</strong> {{ trabajo.ubicacionServicio }}</p>
     <section *ngIf="trabajo.revisionReservaId" class="revision-contexto" aria-label="Información del servicio original">

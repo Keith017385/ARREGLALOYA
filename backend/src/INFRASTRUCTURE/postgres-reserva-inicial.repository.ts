@@ -1,6 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import type { Pool, PoolClient } from 'pg';
 import { ReservaInicialRepository, ResumenReservaInicial } from '../CORE/reserva-inicial';
+import { RESUMEN_FIDELIDAD } from './resumen-fidelidad.sql';
 import { DbService } from './db.service';
 
 @Injectable()
@@ -13,28 +14,21 @@ export class PostgresReservaInicialRepository implements ReservaInicialRepositor
 
   private async resumen(conexion: Pool | PoolClient, clienteId: string, cotizacionId: string) {
     const { rows: [fila] } = await conexion.query<ResumenReservaInicial>(`
-      SELECT precio::text, base::text AS "precioBase", descuento::text AS "descuentoFidelidad",
-        round(precio * tasa_anticipo, 2)::text AS anticipo,
-        round(round(precio * tasa_anticipo, 2) * tasa_comision, 2)::text AS comision,
-        reserva_id::text AS "reservaId", estado
-      FROM (
-        SELECT base, descuento, base - descuento AS precio,
-          rf.tasa_anticipo, rf.tasa_comision, r.reserva_id, r.estado
+      SELECT resumen."precioBase"::text, resumen."descuentoFidelidad"::text,
+        resumen.precio::text, resumen.anticipo::text,
+        round(resumen.anticipo * resumen.tasa_comision, 2)::text AS comision,
+        r.reserva_id::text AS "reservaId", r.estado
         FROM arreglalo.cotizacion c
         JOIN arreglalo.decision_cotizacion d USING (cotizacion_id)
         JOIN arreglalo.visita v USING (visita_id)
         JOIN arreglalo.oferta o USING (oferta_id)
         JOIN arreglalo.solicitud s USING (solicitud_id)
-        JOIN arreglalo.regla_financiera rf USING (regla_id)
         LEFT JOIN arreglalo.reserva r USING (cotizacion_id)
-        CROSS JOIN LATERAL (SELECT round((c.mano_obra + c.materiales + c.transporte) *
-          CASE WHEN s.urgente THEN 1 + rf.tasa_urgencia ELSE 1 END, 2) AS base) monto
-        CROSS JOIN LATERAL (SELECT COALESCE(r.descuento_fidelidad,
-          arreglalo.descuento_fidelidad(s.cliente_id, monto.base)) AS descuento) fidelidad
+        ${RESUMEN_FIDELIDAD}
         WHERE c.cotizacion_id = $1 AND s.cliente_id = $2 AND d.decision = 'aceptada'
           AND (r.reserva_id IS NOT NULL OR (s.estado = 'seleccionada' AND o.estado = 'seleccionada'
             AND arreglalo.tiene_rol(o.trabajador_id, 'trabajador')))
-      ) AS aceptada
+        AND resumen.precio IS NOT NULL
     `, [cotizacionId, clienteId]);
     return fila ?? null;
   }

@@ -1,4 +1,8 @@
 export interface OfertaTrabajador {
+  precioBase: string | null;
+  descuentoFidelidad: string | null;
+  precio: string | null;
+  anticipo: string | null;
   calificaciones?: { id: string; puntuacion: number; tieneOpinion: boolean }[];
   id: string;
   solicitudId: string;

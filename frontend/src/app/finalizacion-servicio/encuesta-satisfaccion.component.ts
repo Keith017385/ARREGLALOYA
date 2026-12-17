@@ -6,14 +6,15 @@ interface EstadoEncuesta { disponible: boolean; respuesta: boolean | null; }
 
 @Component({
   selector: 'app-encuesta-satisfaccion',
+  styleUrls: ['./satisfaccion.css'],
   template: `
-    <section *ngIf="estado?.disponible" aria-label="Encuesta de satisfacción">
+    <section class="card question" *ngIf="estado?.disponible" aria-label="Encuesta de satisfacción">
       <h3>¿Volverías a contratar a este trabajador?</h3>
-      <ng-container *ngIf="estado.respuesta === null">
+      <div class="row actions" *ngIf="estado.respuesta === null">
         <button class="btn" type="button" [disabled]="enviando" (click)="responder(true)">Sí</button>
         <button class="btn btn-outline" type="button" [disabled]="enviando" (click)="responder(false)">No</button>
-      </ng-container>
-      <p role="status" *ngIf="estado.respuesta !== null">Gracias por responder. Tu respuesta fue {{ estado.respuesta ? 'Sí' : 'No' }}.</p>
+      </div>
+      <p class="row actions" role="status" *ngIf="estado.respuesta !== null"><span class="answer">✓ {{ estado.respuesta ? 'Sí' : 'No' }}</span> Gracias por compartir tu experiencia.</p>
     </section>
     <p *ngIf="error" role="alert">{{ error }} <button class="btn btn-outline" (click)="cargar()">Reintentar</button></p>`
 })
